@@ -21,6 +21,7 @@ import CamaroteLoungeViradouro from "./pages/CamaroteLoungeViradouro";
 import CamaroteAtmosfera from "./pages/CamaroteAtmosfera";
 import CamaroteRio from "./pages/CamaroteRio";
 import CamaroteExplodeCoracao from "./pages/CamaroteExplodeCoracao";
+import CamaroteBateriaNota10 from "./pages/CamaroteBateriaNota10";
 import ScrollToTop from "./components/ScrollToTop";
 import AuthModal from "./components/AuthModal";
 import { AuthProvider } from "./context/AuthContext";
@@ -64,6 +65,7 @@ function App() {
               <Route path="/camarote/atmosfera" element={<CamaroteAtmosfera />} />
               <Route path="/camarote/rio" element={<CamaroteRio />} />
               <Route path="/camarote/explode-coracao" element={<CamaroteExplodeCoracao />} />
+              <Route path="/camarote/bateria-nota-10" element={<CamaroteBateriaNota10 />} />
 
               {/* Admin panel */}
               <Route path="/donaspainel" element={<AdminLogin />} />
