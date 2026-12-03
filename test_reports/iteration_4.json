@@ -1,0 +1,79 @@
+{
+  "summary": "Backend smoke (8/8 pass) + frontend funnel verification (Rock in Rio 2 / Ticketmaster clone). 11/19 frontend test points clearly verified; remaining funnel steps blocked by (a) iframe HTML pages lacking data-testid attributes for + / - / Sim / Não / Digital / Continuar / PIX selection, and (b) deep pages (e.g. /dados) requiring prior flow state in localStorage when navigated directly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/auth/login", "issue": "Auto-registration on login lowercases email silently. Documented, not a bug; old test had to be adjusted."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Ingressos (public/ingressos.html in iframe)", "issue": "+ / - quantity buttons have no data-testid and no stable selector (no aria-label, generic button with '+' text). Selectors like button:has-text('+'), .qty-plus, [data-action='plus'] all return 0. Automated test cannot increment quantity.", "selector": "iframe > buttons", "priority": "HIGH"},
+      {"component": "Checkout (public/checkout.html)", "issue": "Sim/Não toggle and Continuar do not respond to programmatic click via JS DOM .click() — Continuar remains disabled after JS-driven selection. Likely uses custom radio with event-listener requiring real pointer event or framework state. Continue testing manual flow works (UI screenshots show options), but automated click isn't wired.", "selector": "label/button 'Não'", "priority": "MED"},
+      {"component": "PagamentoCartao (public/pagamento-cartao.html)", "issue": "PIX selection click did not advance navigation to /pix. Needs explicit selector + state wiring (likely also requires explicit Continuar/Confirmar click after radio).", "selector": "PIX option", "priority": "MED"},
+      {"component": "Dados (public/dados.html)", "issue": "Direct navigation to /dados without prior funnel state renders an empty/blank iframe (no CEP input visible). Should at least redirect back to /identificacao instead of showing a broken state.", "selector": "input[name=cep]", "priority": "MED"},
+      {"component": "/donaspainel login screen", "issue": "Screen displays labels 'Usuário' and 'Senha' (Painel do Dono / donas basic-auth gate). The review_request instructs testing it with admin@ticketmaster.com.br / admin123 — that credential set belongs to /api/auth/login (regular Header), NOT this screen. Either the route /donaspainel needs to accept admin email, or the request expectation is mis-stated.", "selector": "input[type=password]", "priority": "MED"}
+    ],
+    "integration_issues": [
+      {"flow": "Iframe pages → SPA navigation", "issue": "Static HTMLs in /public communicate with React shell via localStorage + window.location, but lack data-testid on interactive elements, blocking automated end-to-end tests. Recommend adding data-testid to: qty-plus / qty-minus / continuar / sim / nao / digital / pdf / pix / cartao / confirmar-reserva / copiar-pix.", "affected_selectors": ["[data-testid=qty-plus]", "[data-testid=continuar]", "[data-testid=pix-option]"]}
+    ],
+    "design_issues": [
+      {"screen": "Home", "issues": ["Header on home looks correct (Ticketmaster blue bar, Itaú master sponsor, Rock in Rio logo, EU VOU badge, 'VENDAS: 08.JUN às 19H'). Pré-venda Itaú shows ESGOTADO over button — visible but the strike-through asset overlaps button label; acceptable."]}
+    ]
+  },
+  "verified_points": [
+    "Test 1  Home (visual via screenshot): PASS — Ticketmaster header, Rock in Rio logo, Itaú logo, 'EU VOU' badge, 'VENDAS: 08.JUN às 19H' all rendered.",
+    "Test 2  /compre-agora loads, page contains 'Ingressos' / Pré-Venda Club section: PASS.",
+    "Test 6  /checkout shows 'Sim'/'Não' options and 'Ingresso Seguro' text: PASS.",
+    "Test 8  /pagamento → click 'Eu aceito' → navigated to /identificacao: PASS.",
+    "Test 9  /identificacao shows 'Digital' and 'PDF' options: PASS.",
+    "Test 12 /pagamento-final review with Confirme button visible: PASS.",
+    "Test 13 /pagamento-final → click 'Confirme a reserva' → navigated to /pagamento-cartao: PASS.",
+    "Test 14 /pagamento-cartao shows PIX and Cartão options: PASS.",
+    "Test 16 /pix shows QR Code image(s), copyable code text and MM:SS countdown timer: PASS (qr_count=3, copy_text=True, timer=True).",
+    "Test 17 /pix copy button shows 'copiado' feedback after click: PASS.",
+    "Test 19 Backend APIs: /api/ returns {message:'Ticketmaster Clone API'}; /api/destaques returns 10; /api/experiences returns 10; /api/carousel returns 16; /api/auth/login admin & auto-register both 200; /api/auth/me 200 with valid Bearer / 401 without. 8/8 PASS."
+  ],
+  "unverified_or_blocked": [
+    "Test 3  +/- buttons in /ingressos (selectors missing) — UI may work for a human but not for an automated test.",
+    "Test 4  Add 1 ingresso → total updates + Continuar enabled (blocked by Test 3).",
+    "Test 5  Continuar from /ingressos to /checkout (blocked by Test 3/4).",
+    "Test 7  /checkout (Não) → /pagamento via Continuar — selection not toggled by JS click.",
+    "Test 10 ViaCEP fill on /dados — page renders no CEP input when navigated directly (flow-state guard).",
+    "Test 11 /dados → /pagamento-final (blocked by Test 10).",
+    "Test 15 /pagamento-cartao (PIX) → /pix (selection click did not navigate).",
+    "Test 18 Full flow with Sim (insurance) and +6% recalculation (blocked by earlier funnel issues).",
+    "Test 20 /donaspainel admin login — screen uses 'Usuário/Senha' (donas/Seinao10@@ basic-auth) and not the admin@ticketmaster.com.br/admin123 email-based path that the test_request expects."
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_rir_funnel_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Add data-testid attributes to all interactive elements inside /public/*.html funnel pages: qty-plus, qty-minus, qty-total, continuar, sim, nao, digital, pdf, pix, cartao, confirmar-reserva, copiar-pix, eu-aceito.",
+    "Either redirect to /ingressos (or the appropriate prior step) when /dados is opened without funnel state in localStorage, or render an explicit empty-state message instead of a blank iframe.",
+    "Clarify Test 20 expectation: /donaspainel currently uses 'donas/Seinao10@@' basic-auth (Usuário/Senha labels). If admin@ticketmaster.com.br/admin123 should work here, wire the login form to call /api/auth/login and accept the admin role.",
+    "Delete or rewrite the obsolete /app/backend/tests/test_ticketmaster_api.py and /app/backend/tests/test_auth_and_destaques.py — they assume previous destaques venue lists (9 items, different order) that no longer match current backend (10 items, BTS first).",
+    "Investigate why programmatic click on iframe options (Não / Digital / PIX) does not flip the underlying selection state — likely framework relies on real PointerEvent / mousedown rather than synthetic click."
+  ],
+  "critical_code_review_comments": [
+    "Iframe-based funnel pages couple React routing with vanilla HTML and localStorage, which makes the contract fragile — any rename of a localStorage key (dr_cart, dr_insurance, dr_delivery, dr_personal, dr_payment_method, dr_pix_deadline) silently breaks downstream pages with no error.",
+    "No data-testid attributes anywhere inside /public/*.html, contrary to system guideline; this blocks both Playwright tests and manual QA tooling.",
+    "Two backend test files (/app/backend/tests/test_ticketmaster_api.py, test_auth_and_destaques.py) are stale — they expect 9 destaques (no BTS first) but backend serves 10. They generate 35 false failures and should be removed or updated.",
+    "Payment flows are explicitly MOCKED — PIX QR/code are placeholders and the card 'pagamento' endpoint does not connect to a gateway. Order stays 'pending' in MongoDB. This is expected per the request but must be highlighted in production.",
+    "/api/auth/login silently auto-registers any new email with any password — convenient for dev but a strong anti-pattern that should be feature-flagged off in production."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_rir_funnel_api.py (new — 8 focused funnel API tests, all passing)"
+  ],
+  "success_rate": {
+    "backend": "100% (8/8 in test_rir_funnel_api.py)",
+    "frontend": "10 of 19 funnel test points explicitly verified PASS via screenshot/DOM/URL; 9 blocked by missing data-testid or flow-state guards (see unverified_or_blocked)."
+  },
+  "test_credentials": "admin@ticketmaster.com.br / admin123 works for /api/auth/login (returns role=admin). /donaspainel uses Usuário/Senha — try donas / Seinao10@@ per the request. test_credentials.md file exists but is empty (only template comments).",
+  "seed_data_creation": "None added by this iteration. Backend seed_db keeps upserting EVENTS_SEED + admin user on every startup.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend API contract verified: 10 destaques (BTS first), 10 experiences, 16 carousel slides, admin login + auto-register + JWT /me all work. Frontend home renders correctly (verified by screenshot — EU VOU + 08.JUN às 19H + Itaú + Rock in Rio logos). The funnel HTML pages live in /app/frontend/public/*.html and are rendered inside iframes by /app/frontend/src/components/IframePage.jsx. To test the funnel end-to-end, the main agent must (a) add data-testid attributes to qty buttons, Sim/Não, Digital/PDF, PIX/Cartão, Continuar, Confirme, Eu aceito, Copiar inside those public HTMLs, or (b) expose a test harness that pre-populates localStorage keys (dr_cart, dr_insurance, dr_delivery, dr_personal, dr_payment_method) so deep pages can be loaded directly. /donaspainel basic-auth gate is separate from the /api/auth/login email-based admin; the request's Test 20 conflates the two — needs clarification.",
+  "rca of the issue": "Two root causes for the unverified frontend test points: (1) absence of data-testid (and lack of stable text selectors with proper ARIA/role) in /public/*.html means programmatic clicks via Playwright cannot reliably target +, -, Sim/Não, Digital/PDF, PIX. (2) Deep funnel pages assume earlier-stage state in localStorage; navigating directly to /dados without flow state yields a blank/missing form. Backend is healthy and not the bottleneck."
+}

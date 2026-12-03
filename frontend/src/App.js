@@ -1,54 +1,67 @@
-import { useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+import Home from "./pages/Home";
+import CompreAgora from "./pages/CompreAgora";
+import Ingressos from "./pages/Ingressos";
+import Checkout from "./pages/Checkout";
+import Pagamento from "./pages/Pagamento";
+import Identificacao from "./pages/Identificacao";
+import Dados from "./pages/Dados";
+import PagamentoFinal from "./pages/PagamentoFinal";
+import PagamentoCartao from "./pages/PagamentoCartao";
+import Pix from "./pages/Pix";
+import ScrollToTop from "./components/ScrollToTop";
+import AuthModal from "./components/AuthModal";
+import { AuthProvider } from "./context/AuthContext";
+// Admin panel
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminOrders from "./pages/admin/AdminOrders";
+import AdminEvents from "./pages/admin/AdminEvents";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminSettings from "./pages/admin/AdminSettings";
+import AdminProtectedRoute from "./components/AdminProtectedRoute";
+import { AdminAuthProvider } from "./context/AdminAuthContext";
 
 function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AuthProvider>
+          <AdminAuthProvider>
+            <ScrollToTop />
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/compre-agora" element={<CompreAgora />} />
+              <Route path="/ingressos" element={<Ingressos />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/pagamento" element={<Pagamento />} />
+              <Route path="/identificacao" element={<Identificacao />} />
+              <Route path="/dados" element={<Dados />} />
+              <Route path="/pagamento-final" element={<PagamentoFinal />} />
+              <Route path="/pagamento-cartao" element={<PagamentoCartao />} />
+              <Route path="/pix" element={<Pix />} />
+
+              {/* Admin panel */}
+              <Route path="/donaspainel" element={<AdminLogin />} />
+              <Route
+                element={
+                  <AdminProtectedRoute>
+                    <AdminLayout />
+                  </AdminProtectedRoute>
+                }
+              >
+                <Route path="/donaspainel/dashboard" element={<AdminDashboard />} />
+                <Route path="/donaspainel/pedidos" element={<AdminOrders />} />
+                <Route path="/donaspainel/eventos" element={<AdminEvents />} />
+                <Route path="/donaspainel/usuarios" element={<AdminUsers />} />
+                <Route path="/donaspainel/config" element={<AdminSettings />} />
+              </Route>
+            </Routes>
+            <AuthModal />
+          </AdminAuthProvider>
+        </AuthProvider>
       </BrowserRouter>
     </div>
   );
