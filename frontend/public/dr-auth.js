@@ -1028,10 +1028,11 @@
       if (personal) {
         payload.customer_name = ((personal.firstName||'') + ' ' + (personal.lastName||'')).trim();
         payload.billing = personal;
+        if (personal.email) payload.customer_email = personal.email;
       } else if (user) {
         payload.customer_name = user.name || user.email;
       }
-      if (user && user.email) payload.customer_email = user.email;
+      if (!payload.customer_email && user && user.email) payload.customer_email = user.email;
       // Ensure a stable guest id
       var guestId = null;
       try { guestId = localStorage.getItem('dr_guest_id'); if (!guestId) { guestId = 'g_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('dr_guest_id', guestId); } } catch(e){}
@@ -1040,7 +1041,11 @@
         body: JSON.stringify(payload)
       }).then(function(r){ return r.ok ? r.json() : null; }).then(function(o){
         if (o && o.id) {
-          try { localStorage.setItem('dr_order_backend_id', o.id); localStorage.setItem('dr_order_id', '#'+(o.order_number || o.id.slice(0,8))); } catch(e){}
+          try {
+            localStorage.setItem('dr_order_backend_id', o.id);
+            localStorage.setItem('dr_order_id', '#'+(o.order_number || o.id.slice(0,8)));
+            if (o.reservation_token) localStorage.setItem('dr_reservation_token', o.reservation_token);
+          } catch(e){}
         }
         return o;
       }).catch(function(){ return null; });

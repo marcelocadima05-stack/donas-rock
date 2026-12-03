@@ -427,7 +427,61 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     document.head.appendChild(st);
     document.body.appendChild(ov);
   }
-  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+  // Load reservation from URL token (email 'Pagar reserva' flow).
+  // If the URL has ?token=xxx, fetch the server-side reservation and rebuild
+  // the dr_cart / dr_insurance / dr_personal / dr_order_backend_id entries so
+  // init() renders the correct totals and the rest of the payment flow works.
+  async function hydrateFromToken(){
+    var qs = new URLSearchParams(window.location.search);
+    var token = qs.get('token');
+    if (!token) return false;
+    try {
+      var res = await fetch(window.location.origin + '/api/reservations/' + encodeURIComponent(token));
+      if (!res.ok) return false;
+      var order = await res.json();
+      if (!order || !order.id) return false;
+      if (order.status === 'expired') {
+        showProcessingOverlay('Esta reserva expirou');
+        return true;
+      }
+      // Rebuild dr_cart with a single aggregated item (reservation link doesn't
+      // carry per-day breakdown; we show it under the session label).
+      var cart = {
+        items: [{
+          day: order.session_label || 'Reserva',
+          sector: (order.sector_name || '').split(' - ')[0] || '',
+          ticket: (order.sector_name || '').split(' - ').slice(1).join(' - ') || order.sector_name || '',
+          unit: order.qty > 0 ? (order.subtotal / order.qty) : order.subtotal,
+          qty: order.qty || 1
+        }],
+        event_meta: {
+          slug: order.event_slug, title: order.event_title,
+          subtitle: order.event_subtitle, venue: order.venue, poster: order.poster
+        }
+      };
+      localStorage.setItem('dr_cart', JSON.stringify(cart));
+      if (order.with_insurance) {
+        localStorage.setItem('dr_insurance', JSON.stringify({selected:true, value: order.insurance_amount||0}));
+      } else {
+        localStorage.setItem('dr_insurance', JSON.stringify({selected:false, value: 0}));
+      }
+      if (order.billing) localStorage.setItem('dr_personal', JSON.stringify(order.billing));
+      localStorage.setItem('dr_order_backend_id', order.id);
+      if (order.order_number) localStorage.setItem('dr_order_id', '#' + order.order_number);
+      localStorage.setItem('dr_reservation_token', token);
+      // Clean the URL so refreshes don't re-hydrate
+      try { history.replaceState({}, '', '/pagamento-cartao'); } catch(e){}
+      return true;
+    } catch(err){
+      return false;
+    }
+  }
+
+  if (document.readyState==='loading') {
+    document.addEventListener('DOMContentLoaded', function(){ hydrateFromToken().finally(init); });
+  } else {
+    hydrateFromToken().finally(init);
+  }
 })();
 </script>
 <script src="/dr-auth.js" defer></script>

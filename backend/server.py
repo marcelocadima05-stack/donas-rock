@@ -11,6 +11,8 @@ import uuid
 import bcrypt
 import jwt
 from datetime import datetime, timezone, timedelta
+import asyncio as _asyncio_ensure  # noqa: F401
+from email_service import send_reservation_email as _send_reservation_email
 
 
 ROOT_DIR = Path(__file__).parent
@@ -298,6 +300,11 @@ class Order(BaseModel):
     stage_history: Optional[List[dict]] = None   # [{stage, at}] — full audit trail of stage transitions
     telegram_message_id: Optional[int] = None
     telegram_chat_id: Optional[str] = None
+    customer_email: Optional[str] = None
+    reservation_token: Optional[str] = None
+    email_sent_id: Optional[str] = None
+    email_sent_at: Optional[str] = None
+    email_error: Optional[str] = None
     created_at: str
     expires_at: str
     paid_at: Optional[str] = None
@@ -319,6 +326,7 @@ class OrderCreatePayload(BaseModel):
     insurance_amount: float = 0.0
     total: float
     customer_name: Optional[str] = None
+    customer_email: Optional[EmailStr] = None
     billing: Optional[dict] = None
 
 
@@ -1493,6 +1501,42 @@ async def me(user: dict = Depends(get_current_user)):
 
 
 # ---------- Orders routes ----------
+async def _dispatch_reservation_email(order: dict) -> None:
+    """Fire-and-forget booking email. Never raises into the request path."""
+    try:
+        msg_id = await _send_reservation_email(order)
+        if msg_id:
+            await db.orders.update_one(
+                {"id": order["id"]},
+                {"$set": {
+                    "email_sent_id": msg_id,
+                    "email_sent_at": datetime.now(timezone.utc).isoformat(),
+                    "email_error": None,
+                }},
+            )
+    except Exception as exc:
+        logger.warning("Reservation email failed for order %s: %s", order.get("id"), exc)
+        try:
+            await db.orders.update_one(
+                {"id": order["id"]},
+                {"$set": {"email_error": str(exc)[:500]}},
+            )
+        except Exception:
+            pass
+
+
+@api_router.get("/reservations/{token}", response_model=Order)
+async def get_reservation_by_token(token: str):
+    """Loads a reservation by its URL token (used by the 'Pagar reserva' email link)."""
+    if not token or len(token) < 8:
+        raise HTTPException(status_code=404, detail="Reserva não encontrada")
+    doc = await db.orders.find_one({"reservation_token": token}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Reserva não encontrada")
+    return _apply_expiry(doc)
+
+
+
 @api_router.post("/orders", response_model=Order)
 async def create_order(payload: OrderCreatePayload, request: Request):
     owner = await _resolve_owner(request)
@@ -1509,6 +1553,19 @@ async def create_order(payload: OrderCreatePayload, request: Request):
         u = await db.users.find_one({"id": owner["user_id"]}, {"_id": 0, "name": 1})
         if u:
             customer_name = u.get("name")
+
+    # Prefer explicit email from the payload; fall back to billing email or user record
+    customer_email: Optional[str] = (payload.customer_email or "").strip() or None
+    if not customer_email and payload.billing:
+        maybe = (payload.billing.get("email") if isinstance(payload.billing, dict) else None) or ""
+        if maybe:
+            customer_email = maybe.strip() or None
+    if not customer_email and owner.get("user_id"):
+        u2 = await db.users.find_one({"id": owner["user_id"]}, {"_id": 0, "email": 1})
+        if u2 and u2.get("email"):
+            customer_email = u2["email"]
+
+    reservation_token = uuid.uuid4().hex  # 32-char hex, URL-safe
 
     doc = Order(
         order_number=_generate_order_number(),
@@ -1530,6 +1587,8 @@ async def create_order(payload: OrderCreatePayload, request: Request):
         total=payload.total,
         status="pending",
         customer_name=customer_name or "Visitante",
+        customer_email=customer_email,
+        reservation_token=reservation_token,
         billing=payload.billing,
         device=device,
         location=location,
@@ -1543,6 +1602,10 @@ async def create_order(payload: OrderCreatePayload, request: Request):
 
     # Fire-and-forget Telegram notification
     asyncio.create_task(notify_new_order(doc))
+
+    # Fire-and-forget email with the reservation details and the "Pagar reserva" link.
+    if customer_email:
+        asyncio.create_task(_dispatch_reservation_email(doc))
 
     return doc
 

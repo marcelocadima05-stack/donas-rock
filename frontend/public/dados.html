@@ -137,6 +137,10 @@ Copyright (c) 2013 Daniel Eden
  <input class="form-control floating-label-field floating-label-field--s1" id=lastName name=lastName type=text required placeholder=&nbsp; value>
  <label for=lastName class=floating-label>Sobrenome</label>
  </div>
+ <div class="form-item col-xs-12 floating-label-wrap">
+ <input class="form-control floating-label-field floating-label-field--s1" id=email name=email type=email autocomplete=email required placeholder=&nbsp; value>
+ <label for=email class=floating-label>E-mail</label>
+ </div>
  <div class="form-item col-xs-12 col-sm-6 floating-label-wrap">
  <input class="form-control floating-label-field floating-label-field--s1" id=cpf name=cpf type=text required maxlength="14" inputmode="numeric" placeholder=&nbsp; value>
  <label for=cpf class=floating-label>CPF</label>
@@ -415,6 +419,9 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     var btn = $('createAddress');
     if (!btn) return;
     var basics = ['firstName','lastName','zipcode','province','city','neighborhood','street','number'].every(function(id){ return isFilled($(id)); });
+    var emailEl = $('email');
+    var emailVal = emailEl && emailEl.value ? emailEl.value.trim() : '';
+    var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
     var cpfRaw = (($('cpf')||{value:''}).value || '').replace(/\D/g,'');
     var cpfOk = cpfRaw.length === 11 && window.drValidateCPF && window.drValidateCPF(cpfRaw);
     var dobOk = (function(){
@@ -423,7 +430,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       var p = v.split('/'); var d=+p[0], m=+p[1], y=+p[2];
       return m>=1 && m<=12 && d>=1 && d<=31 && y>=1900 && y<=2026;
     })();
-    var ok = basics && cpfOk && dobOk;
+    var ok = basics && emailOk && cpfOk && dobOk;
     if (ok) { btn.classList.remove('dr-disabled'); btn.removeAttribute('disabled'); }
     else { btn.classList.add('dr-disabled'); btn.setAttribute('disabled','disabled'); }
   }
@@ -478,6 +485,28 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
   function initForm(){
     var ids = ['firstName','lastName','province','city','neighborhood','street','number','addressLine2'];
     ids.forEach(function(id){ var el = $(id); if (el) applyUppercase(el); });
+
+    // Email (lowercase, live-validation)
+    var emailEl = $('email');
+    if (emailEl){
+      // Prefill from previously-saved data
+      try {
+        var prev = JSON.parse(localStorage.getItem('dr_personal') || 'null');
+        if (prev && prev.email) emailEl.value = prev.email;
+        else {
+          var u = JSON.parse(localStorage.getItem('dr_user') || 'null');
+          if (u && u.email) emailEl.value = u.email;
+        }
+      } catch(e){}
+      emailEl.addEventListener('input', function(){
+        emailEl.value = (emailEl.value||'').toLowerCase();
+        updateContinue();
+      });
+      emailEl.addEventListener('keydown', function(ev){
+        if (ev.key && ev.key.length === 1) playTypeKey();
+        else if (ev.key === 'Backspace' || ev.key === 'Delete') playTypeKey();
+      });
+    }
 
     // CPF mask + validation
     var cpf = $('cpf');
@@ -547,6 +576,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         // Save personal data
         var personal = {
           firstName: $('firstName').value, lastName: $('lastName').value,
+          email: ($('email')||{value:''}).value.trim().toLowerCase(),
           cpf: ($('cpf')||{value:''}).value, dob: ($('dob')||{value:''}).value,
           zipcode: $('zipcode').value, province: $('province').value,
           city: $('city').value, neighborhood: $('neighborhood').value,
