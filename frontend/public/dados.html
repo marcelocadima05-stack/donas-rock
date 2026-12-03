@@ -418,48 +418,24 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
   function updateContinue(){
     var btn = $('createAddress');
     if (!btn) return;
-    var missing = [];
-    var labelOf = {
-      firstName: 'Nome', lastName: 'Sobrenome', email: 'E-mail',
-      cpf: 'CPF', dob: 'Data de nascimento',
-      zipcode: 'CEP', province: 'Estado', city: 'Cidade',
-      neighborhood: 'Bairro', street: 'Rua', number: 'Número'
-    };
-    ['firstName','lastName','zipcode','province','city','neighborhood','street','number'].forEach(function(id){
-      if (!isFilled($(id))) missing.push(labelOf[id]);
-    });
+    var basics = ['firstName','lastName','zipcode','province','city','neighborhood','street','number'].every(function(id){ return isFilled($(id)); });
     var emailEl = $('email');
     var emailVal = emailEl && emailEl.value ? emailEl.value.trim() : '';
     var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
-    if (!emailOk) missing.push(labelOf.email + (emailVal ? ' (inválido)' : ''));
     var cpfRaw = (($('cpf')||{value:''}).value || '').replace(/\D/g,'');
     var cpfOk = cpfRaw.length === 11 && window.drValidateCPF && window.drValidateCPF(cpfRaw);
-    if (!cpfOk) missing.push(labelOf.cpf + (cpfRaw.length ? ' (inválido)' : ''));
     var dobOk = (function(){
       var v = ($('dob')||{value:''}).value || '';
       if (!/^\d{2}\/\d{2}\/\d{4}$/.test(v)) return false;
       var p = v.split('/'); var d=+p[0], m=+p[1], y=+p[2];
       return m>=1 && m<=12 && d>=1 && d<=31 && y>=1900 && y<=2026;
     })();
-    if (!dobOk) missing.push(labelOf.dob);
-    var ok = missing.length === 0;
+    var ok = basics && emailOk && cpfOk && dobOk;
     if (ok) { btn.classList.remove('dr-disabled'); btn.removeAttribute('disabled'); }
     else { btn.classList.add('dr-disabled'); btn.setAttribute('disabled','disabled'); }
-    // Live hint of what's missing
-    var hint = document.getElementById('dr-missing-fields');
-    if (!hint) {
-      hint = document.createElement('div');
-      hint.id = 'dr-missing-fields';
-      hint.setAttribute('data-testid','dados-missing-hint');
-      hint.style.cssText = 'margin:14px 0 0;text-align:center;font-size:13px;color:#8a5a1e;background:#fff4e5;border:1px solid #f5c58c;border-radius:6px;padding:10px 14px;line-height:1.4;';
-      var cartHost = document.querySelector('.options-cart') || btn.parentNode;
-      if (cartHost && cartHost.parentNode) cartHost.parentNode.insertBefore(hint, cartHost.nextSibling);
-    }
-    if (ok) { hint.style.display='none'; }
-    else {
-      hint.style.display='block';
-      hint.innerHTML = '<strong>Para continuar, preencha:</strong> ' + missing.join(', ');
-    }
+    // Remove any legacy hint from older build
+    var legacyHint = document.getElementById('dr-missing-fields');
+    if (legacyHint && legacyHint.parentNode) legacyHint.parentNode.removeChild(legacyHint);
   }
 
   function applyUppercase(input){
