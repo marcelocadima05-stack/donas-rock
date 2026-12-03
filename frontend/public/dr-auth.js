@@ -612,14 +612,22 @@
 
   // Replace the hardcoded "Rock in Rio 2026" event header (title + logo)
   // on every funnel page (checkout/pagamento/identificacao/dados/pagamento-final/
-  // pagamento-cartao/pix) with the event_meta stored in dr_cart. This way,
-  // when the user comes from a Camarote page, the top strip shows
-  // "Rio Carnaval 2027 — Magia Sem Fim" with the correct logo.
+  // pagamento-cartao/pix) with the event_meta stored in dr_cart. If there is
+  // no cart (user opened a funnel URL directly), we still want the whole UI
+  // to say "Rio Carnaval 2027 — Magia Sem Fim" — the Rock in Rio template
+  // text should NEVER leak through. We use a DEFAULT_META as fallback.
+  var DEFAULT_META = {
+    slug: 'rio-carnaval-2027',
+    title: 'Rio Carnaval 2027',
+    subtitle: 'Magia Sem Fim',
+    venue: 'Sambódromo da Marquês de Sapucaí',
+    poster: '/rir-images/rio-carnaval-mapa.webp',
+  };
+
   function overrideEventHeader(){
     var cart = null;
     try { cart = JSON.parse(localStorage.getItem('dr_cart')||'null'); } catch(e){}
-    var meta = cart && cart.event_meta;
-    if (!meta) return;
+    var meta = (cart && cart.event_meta) || DEFAULT_META;
 
     var titleText = meta.title + (meta.subtitle ? ' — ' + meta.subtitle : '');
     var logoSrc = meta.poster || '/rir-images/rio-carnaval-logo.svg';

@@ -1,8 +1,6 @@
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
-import CompreAgora from "./pages/CompreAgora";
-import Ingressos from "./pages/Ingressos";
 import Checkout from "./pages/Checkout";
 import Pagamento from "./pages/Pagamento";
 import Identificacao from "./pages/Identificacao";
@@ -46,8 +44,9 @@ function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/compre-agora" element={<CompreAgora />} />
-              <Route path="/ingressos" element={<Ingressos />} />
+              {/* Old Rock in Rio routes — now redirect to Home (Carnaval) */}
+              <Route path="/compre-agora" element={<Navigate to="/" replace />} />
+              <Route path="/ingressos" element={<Navigate to="/" replace />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/pagamento" element={<Pagamento />} />
               <Route path="/identificacao" element={<Identificacao />} />
