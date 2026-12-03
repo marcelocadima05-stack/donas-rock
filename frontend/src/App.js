@@ -11,6 +11,7 @@ import PagamentoFinal from "./pages/PagamentoFinal";
 import PagamentoCartao from "./pages/PagamentoCartao";
 import Pix from "./pages/Pix";
 import CamaroteAllegria from "./pages/CamaroteAllegria";
+import CamaroteAura from "./pages/CamaroteAura";
 import ScrollToTop from "./components/ScrollToTop";
 import AuthModal from "./components/AuthModal";
 import { AuthProvider } from "./context/AuthContext";
@@ -44,6 +45,7 @@ function App() {
               <Route path="/pagamento-cartao" element={<PagamentoCartao />} />
               <Route path="/pix" element={<Pix />} />
               <Route path="/camarote/allegria" element={<CamaroteAllegria />} />
+              <Route path="/camarote/aura" element={<CamaroteAura />} />
 
               {/* Admin panel */}
               <Route path="/donaspainel" element={<AdminLogin />} />
