@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 const BRL = (n) =>
   "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -16,10 +16,25 @@ const BRL = (n) =>
 export default function CamaroteLayout({ name, slug, hero, dates, info, placeholderText }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [qty, setQty] = useState({});
+  const panelRef = useRef(null);
 
   const current = useMemo(() => dates.find((d) => d.id === selectedDate), [dates, selectedDate]);
   const inc = (id) => setQty((q) => ({ ...q, [id]: Math.min((q[id] || 0) + 1, 10) }));
   const dec = (id) => setQty((q) => ({ ...q, [id]: Math.max((q[id] || 0) - 1, 0) }));
+
+  const handleSelectDate = (id) => {
+    setSelectedDate(id);
+    // On narrow screens the ticket panel renders below the date list, so
+    // tapping a date would otherwise look like nothing happened. Scroll it
+    // into view after the render commits.
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 860px)").matches) {
+      requestAnimationFrame(() => {
+        if (panelRef.current) {
+          panelRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+  };
 
   // Cart item schema MUST match what /checkout.html reads:
   // {day, sector, ticket, unit, qty}
@@ -88,16 +103,20 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
         .cl-ticket-right { display: flex; align-items: center; gap: 20px; }
         .cl-ticket-price { font-size: 14px; color: #1a1a1a; font-weight: 600; min-width: 110px; text-align: right; }
         .cl-header-nav { display: flex; gap: 24px; font-size: 14px; }
+        .cl-summary-total { white-space: nowrap; }
         @media (max-width: 860px) {
           .cl-grid { grid-template-columns: 1fr; gap: 16px; }
           .cl-bottom-bar { padding: 10px 14px; }
-          .cl-continue { min-width: 0; padding: 12px 18px; font-size: 14px; }
+          .cl-continue { min-width: 0; padding: 12px 18px; font-size: 14px; min-height: 44px; }
         }
         @media (max-width: 480px) {
           .cl-ticket-row { flex-wrap: wrap; }
           .cl-ticket-right { width: 100%; justify-content: space-between; }
           .cl-ticket-price { min-width: 0; text-align: left; }
-          .cl-header-nav { gap: 12px; font-size: 12px; }
+          .cl-header-nav { gap: 10px; font-size: 12px; padding: 6px 8px; min-height: 44px; display: inline-flex; align-items: center; }
+          .cl-bottom-bar { gap: 8px !important; }
+          .cl-bottom-bar > div:first-child { gap: 10px !important; font-size: 12px !important; }
+          .cl-summary-total { font-size: 13px !important; }
         }
       `}</style>
       {/* Header */}
@@ -146,7 +165,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
               return (
                 <button
                   key={d.id}
-                  onClick={() => setSelectedDate(d.id)}
+                  onClick={() => handleSelectDate(d.id)}
                   data-testid={`date-${d.id}`}
                   style={{
                     width: "100%",
@@ -183,7 +202,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           </aside>
 
           {/* Right panel */}
-          <section style={{ background: "#fff", borderRadius: 8, padding: "24px 28px", minHeight: 320 }}>
+          <section ref={panelRef} style={{ background: "#fff", borderRadius: 8, padding: "24px 28px", minHeight: 320, scrollMarginTop: 80 }}>
             {!current ? (
               <div data-testid="empty-state" style={{ display: "grid", placeItems: "center", minHeight: 280, textAlign: "center", color: "#5e6473" }}>
                 <div>
@@ -216,14 +235,16 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
                           <button
                             onClick={() => dec(t.id)}
                             data-testid={`dec-${t.id}`}
-                            style={{ width: 32, height: 32, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 18, cursor: "pointer", lineHeight: 1 }}
+                            className="cl-qty-btn"
+                            style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
                             aria-label="Diminuir"
                           >−</button>
                           <span data-testid={`qty-${t.id}`} style={{ minWidth: 20, textAlign: "center", fontSize: 15, fontWeight: 600 }}>{qty[t.id] || 0}</span>
                           <button
                             onClick={() => inc(t.id)}
                             data-testid={`inc-${t.id}`}
-                            style={{ width: 32, height: 32, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 18, cursor: "pointer", lineHeight: 1 }}
+                            className="cl-qty-btn"
+                            style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
                             aria-label="Aumentar"
                           >+</button>
                         </div>
@@ -269,7 +290,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           </div>
           <div>
             <div style={{ fontSize: 12, color: "#5e6473" }}>Total</div>
-            <div data-testid="summary-total" style={{ fontWeight: 700, color: "#1a1a1a" }}>{BRL(total)}</div>
+            <div data-testid="summary-total" className="cl-summary-total" style={{ fontWeight: 700, color: "#1a1a1a" }}>{BRL(total)}</div>
           </div>
         </div>
         <button

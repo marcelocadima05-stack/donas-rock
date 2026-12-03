@@ -38,7 +38,44 @@
       padding: 16px 18px; background: #026cdf; color: #fff;
     }
     .drmh-topbar .logo { font-style: italic; font-weight: 800; font-size: 26px; letter-spacing: -.5px; }
-    .drmh-topbar .menu { font-size: 24px; line-height: 1; padding: 4px; cursor: pointer; }
+    .drmh-topbar .menu { font-size: 28px; line-height: 1; padding: 8px 10px; cursor: pointer; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #fff; }
+
+    /* Mobile nav drawer that opens when the hamburger is tapped */
+    .drmh-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: min(86vw, 320px);
+      background: #fff; color: #111;
+      box-shadow: -8px 0 24px rgba(0,0,0,.25);
+      transform: translateX(100%);
+      transition: transform .22s ease-out;
+      z-index: 100;
+      display: flex; flex-direction: column;
+      -webkit-overflow-scrolling: touch;
+    }
+    .drmh-drawer.open { transform: translateX(0); }
+    .drmh-drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; background: #026cdf; color: #fff;
+    }
+    .drmh-drawer-header .brand { font-style: italic; font-weight: 800; font-size: 22px; letter-spacing: -.5px; }
+    .drmh-drawer-close { background: transparent; border: 0; color: #fff; font-size: 26px; line-height: 1; padding: 6px 10px; min-width: 44px; min-height: 44px; }
+    .drmh-drawer nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .drmh-drawer nav a {
+      display: block; padding: 14px 20px; color: #111; text-decoration: none;
+      font-size: 15px; border-bottom: 1px solid #eee;
+    }
+    .drmh-drawer nav a:active { background: #f3f3f3; }
+    .drmh-drawer nav .section-title {
+      padding: 14px 20px 6px; font-size: 11px; font-weight: 700;
+      letter-spacing: 1.2px; color: #666; text-transform: uppercase;
+    }
+    .drmh-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      z-index: 99; opacity: 0; pointer-events: none;
+      transition: opacity .22s ease-out;
+    }
+    .drmh-backdrop.open { opacity: 1; pointer-events: auto; }
+    body.drmh-locked { overflow: hidden; }
 
     /* Hero — the ORIGINAL Ticketmaster gif (multidão + EU VOU + VENDAS 08.JUN + Rock in Rio + Itaú + PRÉ-VENDA + descrição) */
     .drmh-hero-img {
@@ -169,8 +206,28 @@
       <div class="drmh-shell">
         <div class="drmh-topbar">
           <span class="logo">ticketmaster</span>
-          <span class="menu" data-testid="drmh-menu" aria-label="Menu">&#9776;</span>
+          <button type="button" class="menu" data-testid="drmh-menu" id="drmh-menu-btn" aria-label="Abrir menu" aria-controls="drmh-drawer" aria-expanded="false">&#9776;</button>
         </div>
+
+        <div class="drmh-backdrop" id="drmh-backdrop" aria-hidden="true"></div>
+        <aside class="drmh-drawer" id="drmh-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+          <div class="drmh-drawer-header">
+            <span class="brand">ticketmaster</span>
+            <button type="button" class="drmh-drawer-close" id="drmh-drawer-close" aria-label="Fechar menu">&times;</button>
+          </div>
+          <nav>
+            <div class="section-title">Minha conta</div>
+            <a href="/identificacao" data-testid="drmh-link-entrar">Entrar / Cadastre-se</a>
+            <a href="#" data-testid="drmh-link-pedidos">Meus pedidos</a>
+            <a href="#" data-testid="drmh-link-perfil">Meu perfil</a>
+            <div class="section-title">Ajuda</div>
+            <a href="#" data-testid="drmh-link-suporte">Suporte ao Fã</a>
+            <a href="#" data-testid="drmh-link-acessibilidade">Acessibilidade</a>
+            <div class="section-title">Sobre</div>
+            <a href="#" data-testid="drmh-link-termos">Termos de Uso</a>
+            <a href="#" data-testid="drmh-link-privacidade">Política de Privacidade</a>
+          </nav>
+        </aside>
 
         <img class="drmh-hero-img" src="/rir-images/hero-mobile.gif" alt="Rock in Rio — Vendas 08.JUN às 19h" data-testid="drmh-hero"/>
 
@@ -261,6 +318,36 @@
     var wrap = document.createElement('div');
     wrap.innerHTML = html;
     document.body.appendChild(wrap.firstElementChild);
+
+    // Wire up the hamburger drawer
+    (function wireDrawer(){
+      var btn = document.getElementById('drmh-menu-btn');
+      var drawer = document.getElementById('drmh-drawer');
+      var backdrop = document.getElementById('drmh-backdrop');
+      var closeBtn = document.getElementById('drmh-drawer-close');
+      if (!btn || !drawer || !backdrop) return;
+      function open(){
+        drawer.classList.add('open');
+        backdrop.classList.add('open');
+        document.body.classList.add('drmh-locked');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+      function close(){
+        drawer.classList.remove('open');
+        backdrop.classList.remove('open');
+        document.body.classList.remove('drmh-locked');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+      btn.addEventListener('click', function(e){ e.preventDefault(); open(); });
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      backdrop.addEventListener('click', close);
+      drawer.querySelectorAll('nav a').forEach(function(a){
+        a.addEventListener('click', function(){ setTimeout(close, 50); });
+      });
+      document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape') close();
+      });
+    })();
 
     var track = document.getElementById('drmh-slider-track');
     var dots = document.getElementById('drmh-dots');
