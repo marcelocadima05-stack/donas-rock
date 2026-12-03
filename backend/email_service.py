@@ -186,9 +186,6 @@ def _build_html(order: Dict[str, Any], payment_url: str) -> str:
             <a href="{safe_url}" style="display:inline-block;padding:16px 34px;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;font-family:Arial,Helvetica,sans-serif;letter-spacing:0.3px;">Pagar reserva</a>
           </td></tr>
         </table>
-        <p style="margin:16px 0 0;font-size:12px;color:#8a96ad;">Se o bot&atilde;o n&atilde;o abrir, copie e cole este link no navegador:<br>
-          <span style="color:#026CDF;">{plain_url}</span>
-        </p>
       </td></tr>
 
       <!-- Footer -->

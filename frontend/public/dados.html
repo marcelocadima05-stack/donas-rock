@@ -586,12 +586,9 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           street: $('street').value, number: $('number').value, addressLine2: $('addressLine2').value
         };
         try { localStorage.setItem('dr_personal', JSON.stringify(personal)); } catch(e){}
-        // Create the backend order RIGHT NOW so the admin panel + Telegram
-        // notification fire as soon as the user finishes the address form.
-        // drCreateOrder is idempotent (skips if dr_order_backend_id exists).
-        try {
-          if (window.drCreateOrder) { window.drCreateOrder().catch(function(){}); }
-        } catch(err){}
+        // IMPORTANT: do NOT create the backend order here anymore.
+        // The order (and the reservation email) is created only when the user
+        // clicks "Confirme a reserva" on /pagamento-final.
         window.top.location.href = '/pagamento-final';
       });
     }
