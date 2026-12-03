@@ -23,17 +23,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
   const dec = (id) => setQty((q) => ({ ...q, [id]: Math.max((q[id] || 0) - 1, 0) }));
 
   const handleSelectDate = (id) => {
-    setSelectedDate(id);
-    // On narrow screens the ticket panel renders below the date list, so
-    // tapping a date would otherwise look like nothing happened. Scroll it
-    // into view after the render commits.
-    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 860px)").matches) {
-      requestAnimationFrame(() => {
-        if (panelRef.current) {
-          panelRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-    }
+    setSelectedDate((cur) => (cur === id ? null : id));
   };
 
   // Cart item schema MUST match what /checkout.html reads:
@@ -93,6 +83,47 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
 
   const ph = placeholderText || { title: "Escolha uma data disponível", hint: "Escolha uma data da lista para ver seus ingressos." };
 
+  // Reusable ticket panel content (used both on desktop right panel and
+  // inline below the active card on mobile).
+  const renderTicketContent = (dateObj) => (
+    <>
+      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1a1a1a" }}>{dateObj.label}</h2>
+      {dateObj.sector && (
+        <div style={{ marginTop: 18, padding: "10px 14px", background: "#f7f8fb", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13 }}>
+          <strong style={{ color: "#1a1a1a" }}>{dateObj.sector.split("·")[0].trim()}</strong>
+          {dateObj.sector.includes("·") && <span style={{ color: "#5e6473" }}>· {dateObj.sector.split("·")[1].trim()}</span>}
+        </div>
+      )}
+      <div style={{ marginTop: 22 }}>
+        {dateObj.tickets.map((t) => (
+          <div key={t.id} className="cl-ticket-row">
+            <div style={{ fontSize: 14, color: "#1a1a1a" }}>{t.label}</div>
+            <div className="cl-ticket-right">
+              <div className="cl-ticket-price">{BRL(t.price)}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button
+                  onClick={() => dec(t.id)}
+                  data-testid={`dec-${t.id}`}
+                  className="cl-qty-btn"
+                  style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
+                  aria-label="Diminuir"
+                >−</button>
+                <span data-testid={`qty-${t.id}`} style={{ minWidth: 20, textAlign: "center", fontSize: 15, fontWeight: 600 }}>{qty[t.id] || 0}</span>
+                <button
+                  onClick={() => inc(t.id)}
+                  data-testid={`inc-${t.id}`}
+                  className="cl-qty-btn"
+                  style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
+                  aria-label="Aumentar"
+                >+</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+
   return (
     <div style={{ minHeight: "100vh", background: "#f1f3f8", fontFamily: '"Averta","Mulish","Helvetica Neue",Arial,sans-serif' }}>
       <style>{`
@@ -108,6 +139,16 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           .cl-grid { grid-template-columns: 1fr; gap: 16px; }
           .cl-bottom-bar { padding: 10px 14px; }
           .cl-continue { min-width: 0; padding: 12px 18px; font-size: 14px; min-height: 44px; }
+          /* No mobile: esconde painel direito e mostra painel inline embaixo do card ativo */
+          .cl-right-panel { display: none !important; }
+          .cl-inline-panel { display: block; }
+          .cl-date-card { margin-bottom: 0 !important; border-radius: 8px 8px 0 0 !important; }
+          .cl-date-card.not-active { margin-bottom: 10px !important; border-radius: 8px !important; }
+          .cl-inline-panel-inner { background: #fff; border: 2px solid #024DDF; border-top: 0; border-radius: 0 0 8px 8px; padding: 18px 16px; margin-bottom: 10px; animation: cl-slide-down .2s ease; }
+          @keyframes cl-slide-down { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        }
+        @media (min-width: 861px) {
+          .cl-inline-panel { display: none !important; }
         }
         @media (max-width: 480px) {
           .cl-ticket-row { flex-wrap: wrap; }
@@ -163,46 +204,57 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
             {dates.map((d) => {
               const active = d.id === selectedDate;
               return (
-                <button
-                  key={d.id}
-                  onClick={() => handleSelectDate(d.id)}
-                  data-testid={`date-${d.id}`}
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    background: "#fff",
-                    border: active ? "2px solid #024DDF" : "1px solid #e4e6ec",
-                    borderRadius: 8,
-                    padding: "14px 16px",
-                    marginBottom: 10,
-                    textAlign: "left",
-                    cursor: "pointer",
-                    transition: "border-color .15s ease, box-shadow .15s ease",
-                    boxShadow: active ? "0 0 0 3px rgba(2,77,223,.08)" : "none",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: "#1a1a1a", lineHeight: 1.3 }}>{d.label}</div>
-                    {d.subtitle && <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{d.subtitle}</div>}
-                  </div>
-                  <span
-                    aria-hidden
+                <div key={d.id}>
+                  <button
+                    onClick={() => handleSelectDate(d.id)}
+                    data-testid={`date-${d.id}`}
+                    className={`cl-date-card ${active ? "active" : "not-active"}`}
                     style={{
-                      width: 28, height: 28, borderRadius: "50%",
-                      border: "1px solid #c7cbd4", display: "grid", placeItems: "center",
-                      color: "#5e6473", fontSize: 18, flex: "0 0 auto",
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      background: "#fff",
+                      border: active ? "2px solid #024DDF" : "1px solid #e4e6ec",
+                      borderRadius: 8,
+                      padding: "14px 16px",
+                      marginBottom: 10,
+                      textAlign: "left",
+                      cursor: "pointer",
+                      transition: "border-color .15s ease, box-shadow .15s ease",
+                      boxShadow: active ? "0 0 0 3px rgba(2,77,223,.08)" : "none",
                     }}
-                  >+</span>
-                </button>
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 14, color: "#1a1a1a", lineHeight: 1.3 }}>{d.label}</div>
+                      {d.subtitle && <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{d.subtitle}</div>}
+                    </div>
+                    <span
+                      aria-hidden
+                      style={{
+                        width: 28, height: 28, borderRadius: "50%",
+                        border: "1px solid #c7cbd4", display: "grid", placeItems: "center",
+                        color: "#5e6473", fontSize: 18, flex: "0 0 auto",
+                        transform: active ? "rotate(45deg)" : "none",
+                        transition: "transform .15s ease",
+                      }}
+                    >+</span>
+                  </button>
+                  {active && (
+                    <div className="cl-inline-panel" data-testid={`inline-panel-${d.id}`}>
+                      <div className="cl-inline-panel-inner">
+                        {renderTicketContent(d)}
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </aside>
 
-          {/* Right panel */}
-          <section ref={panelRef} style={{ background: "#fff", borderRadius: 8, padding: "24px 28px", minHeight: 320, scrollMarginTop: 80 }}>
+          {/* Right panel (desktop only — hidden on mobile via .cl-right-panel) */}
+          <section ref={panelRef} className="cl-right-panel" style={{ background: "#fff", borderRadius: 8, padding: "24px 28px", minHeight: 320, scrollMarginTop: 80 }}>
             {!current ? (
               <div data-testid="empty-state" style={{ display: "grid", placeItems: "center", minHeight: 280, textAlign: "center", color: "#5e6473" }}>
                 <div>
@@ -215,44 +267,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
                 </div>
               </div>
             ) : (
-              <>
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1a1a1a" }}>{current.label}</h2>
-
-                {current.sector && (
-                  <div style={{ marginTop: 18, padding: "10px 14px", background: "#f7f8fb", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13 }}>
-                    <strong style={{ color: "#1a1a1a" }}>{current.sector.split("·")[0].trim()}</strong>
-                    {current.sector.includes("·") && <span style={{ color: "#5e6473" }}>· {current.sector.split("·")[1].trim()}</span>}
-                  </div>
-                )}
-
-                <div style={{ marginTop: 22 }}>
-                  {current.tickets.map((t) => (
-                    <div key={t.id} className="cl-ticket-row">
-                      <div style={{ fontSize: 14, color: "#1a1a1a" }}>{t.label}</div>
-                      <div className="cl-ticket-right">
-                        <div className="cl-ticket-price">{BRL(t.price)}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <button
-                            onClick={() => dec(t.id)}
-                            data-testid={`dec-${t.id}`}
-                            className="cl-qty-btn"
-                            style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
-                            aria-label="Diminuir"
-                          >−</button>
-                          <span data-testid={`qty-${t.id}`} style={{ minWidth: 20, textAlign: "center", fontSize: 15, fontWeight: 600 }}>{qty[t.id] || 0}</span>
-                          <button
-                            onClick={() => inc(t.id)}
-                            data-testid={`inc-${t.id}`}
-                            className="cl-qty-btn"
-                            style={{ width: 44, height: 44, borderRadius: 4, border: "1px solid #c7cbd4", background: "#fff", color: "#5e6473", fontSize: 20, cursor: "pointer", lineHeight: 1 }}
-                            aria-label="Aumentar"
-                          >+</button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
+              renderTicketContent(current)
             )}
           </section>
         </div>
