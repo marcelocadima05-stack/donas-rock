@@ -61,12 +61,32 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
 
   return (
     <div style={{ minHeight: "100vh", background: "#f1f3f8", fontFamily: '"Averta","Mulish","Helvetica Neue",Arial,sans-serif' }}>
+      <style>{`
+        .cl-grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+        .cl-bottom-bar { padding: 14px 24px; }
+        .cl-continue { min-width: 180px; padding: 14px 28px; }
+        .cl-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eef0f4; }
+        .cl-ticket-right { display: flex; align-items: center; gap: 20px; }
+        .cl-ticket-price { font-size: 14px; color: #1a1a1a; font-weight: 600; min-width: 110px; text-align: right; }
+        .cl-header-nav { display: flex; gap: 24px; font-size: 14px; }
+        @media (max-width: 860px) {
+          .cl-grid { grid-template-columns: 1fr; gap: 16px; }
+          .cl-bottom-bar { padding: 10px 14px; }
+          .cl-continue { min-width: 0; padding: 12px 18px; font-size: 14px; }
+        }
+        @media (max-width: 480px) {
+          .cl-ticket-row { flex-wrap: wrap; }
+          .cl-ticket-right { width: 100%; justify-content: space-between; }
+          .cl-ticket-price { min-width: 0; text-align: left; }
+          .cl-header-nav { gap: 12px; font-size: 12px; }
+        }
+      `}</style>
       {/* Header */}
-      <header style={{ background: "#024DDF", color: "#fff", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <header style={{ background: "#024DDF", color: "#fff", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <a href="/" style={{ color: "#fff", fontSize: 22, fontWeight: 800, fontStyle: "italic", textDecoration: "none" }} data-testid={`${slug}-home-link`}>ticketmaster</a>
-        <nav style={{ display: "flex", gap: 24, fontSize: 14 }}>
-          <a href="javascript:void(0)" style={{ color: "#fff", textDecoration: "none" }}>Suporte ao Fã</a>
-          <a href="javascript:void(0)" style={{ color: "#fff", textDecoration: "none" }}>Entrar / Cadastre-se</a>
+        <nav className="cl-header-nav">
+          <a href="#" onClick={(e) => e.preventDefault()} style={{ color: "#fff", textDecoration: "none" }}>Suporte ao Fã</a>
+          <a href="#" onClick={(e) => e.preventDefault()} style={{ color: "#fff", textDecoration: "none" }}>Entrar / Cadastre-se</a>
         </nav>
       </header>
 
@@ -99,7 +119,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
 
       {/* Selector */}
       <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 24px 160px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: 24, alignItems: "start" }}>
+        <div className="cl-grid">
           {/* Dates list */}
           <aside>
             {dates.map((d) => {
@@ -169,19 +189,10 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
 
                 <div style={{ marginTop: 22 }}>
                   {current.tickets.map((t) => (
-                    <div
-                      key={t.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "14px 0",
-                        borderBottom: "1px solid #eef0f4",
-                      }}
-                    >
+                    <div key={t.id} className="cl-ticket-row">
                       <div style={{ fontSize: 14, color: "#1a1a1a" }}>{t.label}</div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-                        <div style={{ fontSize: 14, color: "#1a1a1a", fontWeight: 600, minWidth: 110, textAlign: "right" }}>{BRL(t.price)}</div>
+                      <div className="cl-ticket-right">
+                        <div className="cl-ticket-price">{BRL(t.price)}</div>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <button
                             onClick={() => dec(t.id)}
@@ -216,15 +227,16 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
 
       {/* Bottom summary bar */}
       <div
+        className="cl-bottom-bar"
         style={{
           position: "fixed",
           left: 0, right: 0, bottom: 0,
           background: "#fff",
           borderTop: "1px solid #e4e6ec",
-          padding: "14px 24px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: 12,
           boxShadow: "0 -2px 10px rgba(0,0,0,.05)",
           zIndex: 10,
         }}
@@ -245,17 +257,16 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           onClick={handleContinue}
           disabled={!canContinue}
           data-testid={`${slug}-continue`}
+          className="cl-continue"
           style={{
             background: canContinue ? "#024DDF" : "#c7cbd4",
             color: "#fff",
             border: 0,
-            padding: "14px 28px",
             borderRadius: 6,
             fontWeight: 700,
             fontSize: 15,
             letterSpacing: 0.5,
             cursor: canContinue ? "pointer" : "not-allowed",
-            minWidth: 180,
           }}
         >
           Continuar

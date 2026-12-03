@@ -1,0 +1,39 @@
+{
+  "summary": "Mobile (Android Pixel7 412x915 + iOS iPhone14Pro 393x852, is_mobile contexts) test of 13 /camarote/<slug> pages + home (/). The math is correct on all 13 pages and both devices (26/26 match the expected totals). The LAYOUT IS NOT RESPONSIVE on every camarote page: CamaroteLayout uses a fixed gridTemplateColumns '380px 1fr' and has no media query. Because of this, the ticket panel (+/- buttons) is pushed off-screen to the right (x≈430-740px), the layout viewport grows to 747-797px, and the fixed bottom bar's Continuar button sits at x≈723-773px, outside the phone screen. A real Playwright click on inc-* is intercepted by the aside/header on every page and device and times out; only a JS click worked. On the home page, all 13 cards are present, shown in 1 column, and route correctly (13/13). The INGRESSOS section and the banned words (Cadeiras Individuais, Box Especial, Arquibancada 9, arquibancadas especiais, cadeiras individuais, frisas, Mar) are gone. The only remaining 'INGRESSOS' text is the label on the card buttons. However, the Rio Carnaval 2027 hero DOES NOT SHOW on mobile: its visible-xs <img> tags have src='data:,' and class 'sf-hidden' (display:none!important).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CamaroteLayout selector grid (all 13 camarote pages)", "issue": "The grid uses gridTemplateColumns:'380px 1fr' with no mobile breakpoint. At 393/412px width the dates aside is 380px wide plus 24px padding, so it overflows (right edge 404px on iOS). The ticket panel starts at x=428, completely off-screen. When a date is tapped, the tickets and the +/- buttons are not visible, and the user has to scroll or pinch sideways. scrollWidth is 747-797px vs a 393/412px viewport.", "selector": "aside + section, [data-testid^='inc-'], [data-testid^='dec-']", "priority": "CRITICAL"},
+      {"component": "Bottom fixed summary bar (all 13 pages)", "issue": "The layout viewport is widened by the overflow, so the fixed bar is ~750-800px wide. The Continuar button (minWidth 180) ends at x≈723-773px, off-screen on the phone. 'Ingressos selecionados' and 'Total' are visible, but Continuar is not.", "selector": "[data-testid$='-continue']", "priority": "HIGH"},
+      {"component": "Home hero (rio-carnaval.html)", "issue": "No hero on mobile. The desktop images are .hidden-xs (hidden below 768px). The mobile images are <img class='visible-xs sf-hidden' src='data:,'>, which are leftover SingleFile placeholders with empty src, and .sf-hidden forces display:none!important. On mobile the page goes straight from the header to the intro text.", "selector": "img.visible-xs.sf-hidden", "priority": "HIGH"},
+      {"component": "CamaroteLayout header", "issue": "The header nav is not adapted for mobile: 'Suporte ao Fã' and 'Entrar / Cadastre-se' wrap onto 2 lines and sit tight against the ticketmaster logo.", "selector": "header nav", "priority": "MEDIUM"},
+      {"component": "Ticket row", "issue": "Inside the panel, the label + price (minWidth 110) + controls are laid out in a single non-wrapping flex row. Once the grid is fixed, this row will need wrapping or stacking at ≤400px.", "selector": "[data-testid^='qty-']", "priority": "MEDIUM"},
+      {"component": "Home footer (rio-carnaval.html)", "issue": "A 5px horizontal overflow inside the iframe: .row.footer-pt has -15px margins without a .container wrapper (right edge 398 on a 393px viewport). Minor.", "selector": ".row.footer-pt", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "All /camarote/* on mobile", "issues": ["Hero image scales correctly (full width, aspect 1948/690, ~139-146px tall). OK", "Date cards themselves are readable, but they touch or overflow the right edge on iOS (404px > 393px)", "Info text below the tickets is width-constrained (345-364px) and readable. OK"]}
+    ]
+  },
+  "test_report_links": ["/app/tests/mobile_camarote_check.py"],
+  "action_items": [
+    "CamaroteLayout.jsx: make the grid responsive. For example, use a CSS class with @media (max-width: 860px){grid-template-columns:1fr} or useState/matchMedia for 1 column on mobile, and place the ticket panel below the date list (ideally scroll to it after a date is tapped).",
+    "CamaroteLayout.jsx: on mobile, reduce the bottom bar's Continuar minWidth/padding so it fits within 393px, and add bottom padding so the bar does not cover the last content.",
+    "CamaroteLayout.jsx: make the header responsive (smaller nav font, or hide/collapse the nav on mobile).",
+    "CamaroteLayout.jsx: let the ticket rows wrap on narrow screens (flexWrap, or stack the label above the price and controls).",
+    "rio-carnaval.html: fix the mobile hero. Either set real src values on the visible-xs <img> tags and remove the sf-hidden class, or remove hidden-xs from the desktop images so the hero shows on <768px.",
+    "Optional: fix the 5px footer overflow in rio-carnaval.html (wrap the .row in a .container or set overflow-x:hidden on body)."
+  ],
+  "critical_code_review_comments": [
+    "CamaroteLayout uses only inline styles with fixed px widths (380px column, minWidth 110/180) and no responsive breakpoints. This is the root cause of every mobile defect across the 13 pages.",
+    "The header nav uses href='javascript:void(0)', which triggers a React warning in dev.",
+    "Totals logic (items/total memo, clamp 0..10) is correct. Portela 1333.33*2 = R$ 2.666,66 is OK."
+  ],
+  "updated_files": ["/app/tests/mobile_camarote_check.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "Totals 26/26 correct; home routing 13/13; mobile layout 0/26 page×device combos pass (overflow/off-screen panel); home mobile hero FAIL"},
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use browser.new_context(viewport=412x915 or 393x852, is_mobile=True); has_touch tap timed out in this environment. Home is an iframe at [data-testid=home-iframe]; find the frame whose url contains 'rio-carnaval', where cards are .grid_element .item_title. A pass requires window.innerWidth == device width, plus a REAL locator click on the first [data-testid^=inc-] (not a JS click) after clicking the first [data-testid^=date-]. Only 13 camarote routes exist; the brief said 14.",
+  "rca of the issue": "Camarote pages: CamaroteLayout.jsx line 102 has a fixed 'gridTemplateColumns: 380px 1fr' with no media query. On mobile this overflows to ~750-800px, so the browser widens the layout viewport and the ticket panel and Continuar land off-screen. Home hero: the SingleFile export replaced the mobile <picture>/<img> with sf-hidden placeholders (src='data:,'), while the desktop images are hidden-xs."
+}
