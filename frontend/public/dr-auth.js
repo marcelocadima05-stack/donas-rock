@@ -682,6 +682,9 @@
       if (img.dataset.drLogoSwapped) return;
       // Skip tiny tracking pixels
       if (img.width === 1 || img.height === 1) return;
+      // Skip delivery-method icons (Ingresso Digital / PDF on /identificacao)
+      if (img.closest && img.closest('.option-icon')) return;
+      if (img.src && img.src.indexOf('/img/entrega-') !== -1) return;
       img.src = logoSrc;
       img.style.objectFit = 'contain';
       img.style.background = '#fff';
