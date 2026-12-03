@@ -953,20 +953,33 @@ Estrangeiros e brasileiros que utilizarem cartão de crédito emitido no exterio
 <iframe name=__gppLocator style=display:none></iframe>
 
 
+
 <script>
 (function(){
   function qsa(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
-  function goIngressos(e){ e && e.preventDefault(); try{ (window.top||window).location.href='/ingressos'; }catch(_){ window.location.href='/ingressos'; } }
+  function slugify(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+  var CAMAROTE_ROUTES = { 'camarote-allegria': '/camarote/allegria' };
+  function targetFor(a){
+    var card = a.closest('.grid_element');
+    if (!card) return null;
+    var title = (card.querySelector('.item_title')||{}).textContent || '';
+    var slug = slugify(title.trim());
+    if (CAMAROTE_ROUTES[slug]) return CAMAROTE_ROUTES[slug];
+    return '/ingressos';
+  }
+  function go(href, e){ if(e) e.preventDefault(); try{ (window.top||window).location.href=href; }catch(_){ window.location.href=href; } }
   function hijackLinks(){
     qsa('a').forEach(function(a){
       var href = (a.getAttribute('href')||'').trim();
       var txt = (a.textContent||'').trim().toLowerCase();
-      // ticket card links or buttons labelled Ingressos / Comprar
-      if (a.closest('.grid_element') || txt === 'ingressos' || txt === 'comprar' || txt === 'comprar ingressos' || txt === 'comprar ingresso' ) {
+      if (a.closest('.grid_element')){
+        var dest = targetFor(a);
         a.setAttribute('href','javascript:void(0)');
-        a.onclick = goIngressos;
+        a.onclick = function(e){ go(dest, e); };
+      } else if (txt === 'ingressos' || txt === 'comprar' || txt === 'comprar ingressos' || txt === 'comprar ingresso') {
+        a.setAttribute('href','javascript:void(0)');
+        a.onclick = function(e){ go('/ingressos', e); };
       } else if (href.indexOf('javascript:') !== 0 && !href.startsWith('#')) {
-        // neutralize any lingering external link
         a.setAttribute('href','javascript:void(0)');
         a.onclick = function(e){ e.preventDefault(); };
       }
@@ -984,4 +997,5 @@ Estrangeiros e brasileiros que utilizarem cartão de crédito emitido no exterio
   if (document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
 </script>
+
 
