@@ -677,11 +677,17 @@
       // Only swap elements that are actually visible in the header strip
       if (r.top > 220 || r.width < 20 || r.height < 20) return;
       el.style.backgroundImage = 'url("' + logoSrc + '")';
-      el.style.backgroundSize = 'contain';
+      el.style.backgroundSize = 'cover';
       el.style.backgroundPosition = 'center';
       el.style.backgroundRepeat = 'no-repeat';
-      el.style.backgroundColor = '#ffffff';
-      el.style.borderRadius = '8px';
+      el.style.backgroundColor = '#0a0a0a';
+      el.style.borderRadius = '6px';
+      // The original .thumb is 42x42 (square). The Rio Carnaval map image
+      // is landscape (~16:9) so we widen the box to show the image nicely
+      // without distortion.
+      el.style.width = '96px';
+      el.style.height = '42px';
+      el.style.flex = '0 0 96px';
       el.dataset.drLogoSwapped = '1';
     });
 

@@ -56,7 +56,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
         title: "Rio Carnaval 2027",
         subtitle: "Magia Sem Fim",
         venue: `Camarote ${name} — Sapucaí`,
-        poster: "/rir-images/rio-carnaval-logo.svg",
+        poster: "/rir-images/rio-carnaval-mapa.webp",
       };
       localStorage.setItem(
         "dr_cart",
