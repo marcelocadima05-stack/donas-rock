@@ -655,6 +655,24 @@
       }
     });
 
+    // Catch-all: any leaf node (no children) whose text matches a
+    // Rock-in-Rio pattern. Replace with the Rio Carnaval title. This covers
+    // odd spots like <h4>Rock in Rio 2026 - Cidade do Rock</h4> on /pix,
+    // repeated <span>Rock in Rio 2026</span> on /pagamento-final, etc.
+    var rrPattern = /^\s*Rock in Rio\s*(2026)?(\s*-.*)?$/i;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var textsToReplace = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      var txt = n.nodeValue;
+      if (txt && rrPattern.test(txt.trim())) {
+        textsToReplace.push(n);
+      }
+    }
+    textsToReplace.forEach(function(node){
+      node.nodeValue = titleText;
+    });
+
     // Replace the event thumbnail/logo
     var imgNodes = document.querySelectorAll(
       '.event_container img, .body_header img, .event_image img, ' +
