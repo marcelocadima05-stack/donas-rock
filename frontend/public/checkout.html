@@ -417,7 +417,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
   function escapeHTML(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
   var ticketsTotal = 0;
   var insuranceSelected = false;
-  var INSURANCE_RATE = 0.06;
+  var INSURANCE_RATE = 0.02;
 
   function insuranceValue(){ return Math.round(ticketsTotal * INSURANCE_RATE * 100) / 100; }
 

@@ -101,3 +101,11 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+#----------------------------------------------------------------------------------------------------
+# Testing agent (backend) - camarote orders capture validation
+#----------------------------------------------------------------------------------------------------
+# BLOCKED: no tests could run. /app/backend/.env and /app/frontend/.env do NOT exist, and /app/memory/test_credentials.md is missing.
+# backend crashes at startup: server.py line 19 `os.environ['MONGO_URL']` -> KeyError (see /var/log/supervisor/backend.err.log).
+# Public URL (APP_URL from supervisor) returns 502 on /api/orders; localhost:8001 not listening.
+# Admin login route (from code): POST /api/admin/login {username,password} -> {token}; admin list: GET /api/admin/orders (Bearer). GET /api/orders is per-guest/user (X-Guest-Id), NOT admin-wide.
+# Code review: POST /api/orders (server.py ~1496) persists event_slug/title/subtitle/venue/poster/session_label/sector_name/qty/half/with_insurance/subtotal/service_fee/insurance_amount/total/customer_name; NOTE customer_email is not persisted (payload field ignored, only billing is stored) - verify in OrderCreatePayload.

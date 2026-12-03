@@ -610,10 +610,76 @@
     }
   }
 
+  // Replace the hardcoded "Rock in Rio 2026" event header (title + logo)
+  // on every funnel page (checkout/pagamento/identificacao/dados/pagamento-final/
+  // pagamento-cartao/pix) with the event_meta stored in dr_cart. This way,
+  // when the user comes from a Camarote page, the top strip shows
+  // "Rio Carnaval 2027 — Magia Sem Fim" with the correct logo.
+  function overrideEventHeader(){
+    var cart = null;
+    try { cart = JSON.parse(localStorage.getItem('dr_cart')||'null'); } catch(e){}
+    var meta = cart && cart.event_meta;
+    if (!meta) return;
+
+    var titleText = meta.title + (meta.subtitle ? ' — ' + meta.subtitle : '');
+    var logoSrc = meta.poster || '/rir-images/rio-carnaval-logo.svg';
+
+    // The template renders the event name under .event_container .info or
+    // .body_header .info as an <h1>/<h2>. Replace the text. Also swap the
+    // logo image inside .event_container .image or similar containers.
+    var nameNodes = document.querySelectorAll(
+      '.event_container .info h1, .event_container .info h2, ' +
+      '.body_header .info h1, .body_header .info h2, ' +
+      '.event_container h1.title, .body_header h1.title, ' +
+      '.event_name, .event-title, [data-event-name]'
+    );
+    nameNodes.forEach(function(n){
+      if (n.dataset.drEventName === titleText) return;
+      n.textContent = titleText;
+      n.dataset.drEventName = titleText;
+    });
+
+    // Also catch stray <span> siblings next to the h1/h2 that repeat the title
+    document.querySelectorAll('.event_container .info > span, .body_header .info > span').forEach(function(sp){
+      var t = (sp.textContent||'').trim();
+      if (/rock in rio/i.test(t) || /pr[eé]-venda club/i.test(t)) {
+        sp.textContent = meta.subtitle || '';
+      }
+    });
+
+    // Replace the event thumbnail/logo
+    var imgNodes = document.querySelectorAll(
+      '.event_container img, .body_header img, .event_image img, ' +
+      '.event-cover img, .event_thumb img'
+    );
+    imgNodes.forEach(function(img){
+      if (img.dataset.drLogoSwapped) return;
+      // Skip tiny tracking pixels
+      if (img.width === 1 || img.height === 1) return;
+      img.src = logoSrc;
+      img.style.objectFit = 'contain';
+      img.style.background = '#fff';
+      img.dataset.drLogoSwapped = '1';
+    });
+
+    // Update <title>, meta og:title, meta twitter:title for completeness
+    if (document.title && /Rock in Rio/i.test(document.title)) {
+      document.title = titleText;
+    }
+  }
+  // Run multiple times — the template may hydrate the header after our script
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', overrideEventHeader, { once: true });
+  } else { overrideEventHeader(); }
+  setTimeout(overrideEventHeader, 300);
+  setTimeout(overrideEventHeader, 1200);
+  setTimeout(overrideEventHeader, 2500);
+
   function wireAll(){
     wireCompreBanner();
     wireResumeToggle();
     removeAccessibilityWidgetOnMobile();
+    overrideEventHeader();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', wireAll, { once: true });
@@ -880,17 +946,17 @@
       var personal = JSON.parse(localStorage.getItem('dr_personal')||'null');
       var user = JSON.parse(localStorage.getItem('dr_user')||'null');
       if (!cart || !cart.items || !cart.items.length) return null;
+      var meta = cart.event_meta || {};
       var subtotal = cart.items.reduce(function(s,it){ return s + (it.unit||0)*(it.qty||0); }, 0);
       var qty = cart.items.reduce(function(s,it){ return s + (it.qty||0); }, 0);
       var insurance = (ins && ins.selected) ? (+ins.value || 0) : 0;
-      var first = cart.items[0];
       var sessionLabel = cart.items.map(function(it){ return it.day; }).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ');
       var payload = {
-        event_slug: 'rock-in-rio-2026',
-        event_title: 'Rock in Rio 2026',
-        event_subtitle: 'Cidade do Rock - Rio de Janeiro',
-        venue: 'Cidade do Rock',
-        poster: '/rir-images/slide-1.jpg',
+        event_slug: meta.slug || 'rock-in-rio-2026',
+        event_title: meta.title || 'Rock in Rio 2026',
+        event_subtitle: meta.subtitle || 'Cidade do Rock - Rio de Janeiro',
+        venue: meta.venue || 'Cidade do Rock',
+        poster: meta.poster || '/rir-images/slide-1.jpg',
         session_label: sessionLabel,
         sector_name: cart.items.map(function(it){ return (it.sector||'')+' - '+(it.ticket||''); }).join(' | '),
         qty: qty,

@@ -21,6 +21,8 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
   const inc = (id) => setQty((q) => ({ ...q, [id]: Math.min((q[id] || 0) + 1, 10) }));
   const dec = (id) => setQty((q) => ({ ...q, [id]: Math.max((q[id] || 0) - 1, 0) }));
 
+  // Cart item schema MUST match what /checkout.html reads:
+  // {day, sector, ticket, unit, qty}
   const items = useMemo(() => {
     const out = [];
     for (const d of dates) {
@@ -28,14 +30,11 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
         const c = qty[t.id] || 0;
         if (c > 0) {
           out.push({
-            id: `${d.id}:${t.id}`,
-            event: `Camarote ${name}`,
-            date: d.label,
-            section: d.sector || "",
-            label: t.label,
-            price: t.price,
+            day: d.label,
+            sector: d.sector || `Camarote ${name}`,
+            ticket: t.label,
+            unit: t.price,
             qty: c,
-            subtotal: t.price * c,
           });
         }
       }
@@ -43,16 +42,36 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
     return out;
   }, [qty, dates, name]);
 
-  const total = items.reduce((s, i) => s + i.subtotal, 0);
+  const total = items.reduce((s, i) => s + (i.unit || 0) * (i.qty || 0), 0);
   const canContinue = items.length > 0;
 
   const handleContinue = () => {
     if (!canContinue) return;
     try {
+      // Event meta is propagated through the funnel so checkout/pagamento/etc.
+      // display "Rio Carnaval 2027 — Magia Sem Fim" and the backend receives
+      // the correct event info in the order.
+      const eventMeta = {
+        slug: `camarote-${slug}`,
+        title: "Rio Carnaval 2027",
+        subtitle: "Magia Sem Fim",
+        venue: `Camarote ${name} — Sapucaí`,
+        poster: "/rir-images/rio-carnaval-logo.svg",
+      };
       localStorage.setItem(
         "dr_cart",
-        JSON.stringify({ items, total, savedAt: Date.now(), source: `camarote-${slug}` })
+        JSON.stringify({
+          items,
+          total,
+          savedAt: Date.now(),
+          source: `camarote-${slug}`,
+          event_meta: eventMeta,
+        })
       );
+      // Reset previous insurance/delivery/order from any older funnel run.
+      localStorage.removeItem("dr_insurance");
+      localStorage.removeItem("dr_order_backend_id");
+      localStorage.removeItem("dr_order_id");
     } catch (_) {}
     window.location.href = "/checkout";
   };
@@ -245,7 +264,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           <div>
             <div style={{ fontSize: 12, color: "#5e6473" }}>Ingressos selecionados</div>
             <div data-testid="summary-qty" style={{ fontWeight: 700, color: "#1a1a1a" }}>
-              {items.reduce((s, i) => s + i.qty, 0)}
+              {items.reduce((s, i) => s + (i.qty || 0), 0)}
             </div>
           </div>
           <div>
