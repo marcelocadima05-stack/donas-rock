@@ -44,7 +44,7 @@ function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<Home />} />
-              {/* Old Rock in Rio routes — now redirect to Home (Carnaval) */}
+              {/* Old Rio Carnaval 2027 routes — now redirect to Home (Carnaval) */}
               <Route path="/compre-agora" element={<Navigate to="/" replace />} />
               <Route path="/ingressos" element={<Navigate to="/" replace />} />
               <Route path="/checkout" element={<Checkout />} />

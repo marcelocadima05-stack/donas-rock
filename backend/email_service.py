@@ -1,5 +1,5 @@
 """
-Email service for Donas Rock in Rio / Ticketmaster clone.
+Email service for Donas Rio Carnaval 2027 / Ticketmaster clone.
 
 Sends the booking-confirmation email through the user's Resend account.
 Called fire-and-forget after an order is created; never blocks the request.

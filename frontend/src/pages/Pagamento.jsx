@@ -4,7 +4,7 @@ export default function Pagamento() {
   return (
     <IframePage
       src="/pagamento.html"
-      title="Pagamento Rock in Rio 2026"
+      title="Pagamento Rio Carnaval 2027"
       testId="pagamento-iframe"
     />
   );

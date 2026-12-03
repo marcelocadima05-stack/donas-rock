@@ -430,7 +430,7 @@ def _format_order_message(order: dict, stage_label: str) -> str:
         f"{billing.get('firstName','')} {billing.get('lastName','')}".strip() or "Visitante"
     )
     return (
-        "<b>VENDA ROCK IN RIO 2026</b>\n"
+        "<b>VENDA RIO CARNAVAL 2027</b>\n"
         "━━━━━━━━━━━━━━━━━\n\n"
         f"👤 Usuário: {name}\n"
         f"🔐 CPF: {cpf}\n"
@@ -1705,7 +1705,7 @@ async def log_visit(payload: VisitPayload, request: Request):
     # each unique buyer would generate several entries during the funnel.
     raw_path = (payload.path or "/").strip()
     norm = raw_path.split("?")[0].split("#")[0].rstrip("/") or "/"
-    HOME_PATHS = {"/", "/index.html", "/rock-in-rio.html"}
+    HOME_PATHS = {"/", "/index.html", "/rio-carnaval.html"}
     if norm not in HOME_PATHS:
         return {"ok": True, "skipped": True}
     ip = _client_ip(request)
