@@ -1015,3 +1015,205 @@ Estrangeiros e brasileiros que utilizarem cartão de crédito emitido no exterio
 })();
 </script>
 
+
+<!-- ===== DR MOBILE PATCH v3: menu hambúrguer + cards 2-col ===== -->
+<style id="dr-mobile-patch-v3">
+@media (max-width: 860px){
+  /* esconder as opções desktop ("Suporte ao Fã" / "Entrar / Cadastre-se") no mobile */
+  #user_data .navbar-menu.navbar-account { display: none !important; }
+
+  /* mostrar o nosso botão hambúrguer */
+  #dr-hamb-btn { display: flex !important; }
+
+  /* cards de camarote em 2 colunas no mobile */
+  .events_grid.list-grid-5,
+  .events_grid.standard {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+  }
+  .events_grid .grid_element {
+    width: calc(50% - 5px) !important;
+    max-width: calc(50% - 5px) !important;
+    flex: 0 0 calc(50% - 5px) !important;
+    margin: 0 !important;
+    float: none !important;
+  }
+  .events_grid .grid_element a {
+    display: block;
+    text-decoration: none;
+  }
+  .events_grid .grid_element .image img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 180px !important;
+    object-fit: cover !important;
+    border-radius: 6px !important;
+  }
+  .events_grid .grid_element .item_title {
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    margin: 6px 0 4px !important;
+    color: #000 !important;
+  }
+  .events_grid .grid_element .grid_link {
+    display: inline-block !important;
+    padding: 6px 14px !important;
+    font-size: 12px !important;
+    background: #026cdf !important;
+    color: #fff !important;
+    border-radius: 3px !important;
+    margin-bottom: 10px !important;
+  }
+  /* título da seção menor no mobile */
+  #heading-camarotes { font-size: 16px !important; padding: 0 10px !important; }
+}
+
+/* botão hambúrguer: 3 linhas brancas simples, somente mobile */
+#dr-hamb-btn{
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  z-index: 10002;
+  align-items: center;
+  justify-content: center;
+}
+#dr-hamb-btn span{
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  background: #fff;
+  border-radius: 2px;
+}
+#dr-hamb-btn span:nth-child(1){ top: 14px; }
+#dr-hamb-btn span:nth-child(2){ top: 21px; }
+#dr-hamb-btn span:nth-child(3){ top: 28px; }
+
+/* overlay do drawer */
+#dr-hamb-overlay{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 10000;
+  display: none;
+}
+#dr-hamb-overlay.open{ display: block; }
+
+/* drawer lateral */
+#dr-hamb-drawer{
+  position: fixed;
+  top: 0;
+  right: -280px;
+  width: 260px;
+  height: 100vh;
+  background: #fff;
+  z-index: 10001;
+  box-shadow: -2px 0 12px rgba(0,0,0,0.2);
+  transition: right 0.28s ease;
+  display: flex;
+  flex-direction: column;
+  padding: 50px 0 20px;
+}
+#dr-hamb-drawer.open{ right: 0; }
+#dr-hamb-drawer a{
+  display: block;
+  padding: 14px 22px;
+  color: #111;
+  font-size: 15px;
+  border-bottom: 1px solid #eee;
+  text-decoration: none;
+}
+#dr-hamb-drawer a:hover{ background: #f5f5f5; }
+#dr-hamb-close{
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: #111;
+  cursor: pointer;
+}
+</style>
+
+<script id="dr-mobile-patch-v3-js">
+(function(){
+  function ready(fn){
+    if (document.readyState !== 'loading') fn();
+    else document.addEventListener('DOMContentLoaded', fn);
+  }
+  ready(function(){
+    // evita duplicar se já existe
+    if (document.getElementById('dr-hamb-btn')) return;
+
+    // cria botão hambúrguer e anexa ao .navbar (header azul do Ticketmaster)
+    var navbar = document.querySelector('.navbar') || document.querySelector('header .main-section') || document.querySelector('header');
+    if (!navbar) return;
+    // garantir posicionamento
+    var cs = window.getComputedStyle(navbar);
+    if (cs.position === 'static') navbar.style.position = 'relative';
+
+    var btn = document.createElement('button');
+    btn.id = 'dr-hamb-btn';
+    btn.setAttribute('aria-label', 'Abrir menu');
+    btn.innerHTML = '<span></span><span></span><span></span>';
+    navbar.appendChild(btn);
+
+    // overlay + drawer
+    var overlay = document.createElement('div');
+    overlay.id = 'dr-hamb-overlay';
+    var drawer = document.createElement('nav');
+    drawer.id = 'dr-hamb-drawer';
+    drawer.setAttribute('aria-label', 'Menu');
+    drawer.innerHTML = ''
+      + '<button id="dr-hamb-close" aria-label="Fechar menu">\u00d7</button>'
+      + '<a href="javascript:void(0)" data-action="suporte">Suporte ao F\u00e3</a>'
+      + '<a href="javascript:void(0)" data-action="entrar">Entrar</a>'
+      + '<a href="javascript:void(0)" data-action="cadastrar">Cadastre-se</a>';
+    document.body.appendChild(overlay);
+    document.body.appendChild(drawer);
+
+    function open(){
+      overlay.classList.add('open');
+      drawer.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function close(){
+      overlay.classList.remove('open');
+      drawer.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    btn.addEventListener('click', open);
+    overlay.addEventListener('click', close);
+    drawer.querySelector('#dr-hamb-close').addEventListener('click', close);
+
+    // ações: tenta clicar no link equivalente do header desktop (reuso do modal existente)
+    drawer.addEventListener('click', function(ev){
+      var a = ev.target.closest('a[data-action]');
+      if (!a) return;
+      var action = a.getAttribute('data-action');
+      close();
+      if (action === 'entrar' || action === 'cadastrar'){
+        var login = document.getElementById('ingresar');
+        if (login) { login.click(); return; }
+      }
+      // fallback: nada acontece além de fechar
+    });
+  });
+})();
+</script>
