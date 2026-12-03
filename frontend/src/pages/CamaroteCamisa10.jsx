@@ -75,12 +75,7 @@ export default function CamaroteCamisa10() {
       name="Camisa 10"
       slug="camisa-10"
       hero={{
-        title: "CAMISA 10",
-        subtitle: "— O ESPETÁCULO DOURADO —",
-        tagline: "RIO DE JANEIRO",
-        bg: "radial-gradient(ellipse at center, #5a3410 0%, #0a0603 70%)",
-        titleColor: "#f4c75a",
-        subColor: "#d6a648",
+        image: "https://customer-assets-39nsmqrw.emergentagent.net/job_donas-rock--8yxkcwes/artifacts/4cdc69a6ac51a504_imgi_3_8be3affa-6bb2-4baa-92d8-b0c1bc1bca6a-img4569.png",
       }}
       dates={DATES}
       info={INFO}

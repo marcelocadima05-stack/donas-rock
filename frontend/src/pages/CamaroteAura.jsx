@@ -88,12 +88,7 @@ export default function CamaroteAura() {
       name="Aura"
       slug="aura"
       hero={{
-        title: "AURA",
-        subtitle: "— CAMAROTE SAPUCAÍ —",
-        tagline: "RIO DE JANEIRO",
-        bg: "radial-gradient(ellipse at center, #1a2a3a 0%, #060608 70%)",
-        titleColor: "#e4d4a8",
-        subColor: "#9fb2c7",
+        image: "https://customer-assets-39nsmqrw.emergentagent.net/job_donas-rock--8yxkcwes/artifacts/c4d178cdc12cb8eb_imgi_3_c047c8c3-5e9b-4dba-836f-a1bd52101a04-pesokok-ticketmaster---header.png",
       }}
       dates={DATES}
       info={INFO}

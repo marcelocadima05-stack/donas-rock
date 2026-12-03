@@ -93,7 +93,7 @@ export default function CamaroteAllegria() {
     <CamaroteLayout
       name="Allegria"
       slug="allegria"
-      hero={{ title: "ALLEGRIA", subtitle: "— CAMAROTE SAPUCAÍ —", tagline: "RIO DE JANEIRO" }}
+      hero={{ image: "https://customer-assets-39nsmqrw.emergentagent.net/job_donas-rock--8yxkcwes/artifacts/08cd06b466181c6a_imgi_3_6fe8c15a-3b0e-4677-914b-be3cff524976-oknovo-allegria-1.png" }}
       dates={DATES}
       info={INFO}
     />

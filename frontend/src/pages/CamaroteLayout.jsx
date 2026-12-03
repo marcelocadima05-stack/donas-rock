@@ -73,19 +73,28 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
       {/* Hero */}
       <section
         style={{
-          background: hero.bg || "radial-gradient(ellipse at center, #3a2805 0%, #0a0a0a 70%)",
+          background: hero.image
+            ? `url("${hero.image}") center/cover no-repeat, #0a0a0a`
+            : hero.bg || "radial-gradient(ellipse at center, #3a2805 0%, #0a0a0a 70%)",
           color: "#fff",
-          padding: "60px 24px",
+          aspectRatio: hero.image ? "1948 / 690" : "auto",
+          padding: hero.image ? 0 : "60px 24px",
           textAlign: "center",
           borderBottom: "1px solid #0b0b0b",
         }}
+        data-testid={`${slug}-hero`}
+        aria-label={hero.image ? `Camarote ${name}` : undefined}
       >
-        <h1 style={{ fontFamily: "'Cinzel', serif", fontSize: 72, letterSpacing: 6, margin: 0, color: hero.titleColor || "#f5d070", lineHeight: 1.05 }}>
-          {hero.title}
-        </h1>
-        <div style={{ fontSize: 56, color: hero.titleColor || "#f5d070", letterSpacing: 8, fontFamily: "'Cinzel', serif", marginTop: 4 }}>2027</div>
-        {hero.subtitle && <div style={{ marginTop: 18, letterSpacing: 4, fontSize: 13, color: hero.subColor || "#d8bf84" }}>{hero.subtitle}</div>}
-        {hero.tagline && <div style={{ marginTop: 4, letterSpacing: 2, fontSize: 11, color: hero.subColor || "#a99060" }}>{hero.tagline}</div>}
+        {!hero.image && (
+          <>
+            <h1 style={{ fontFamily: "'Cinzel', serif", fontSize: 72, letterSpacing: 6, margin: 0, color: hero.titleColor || "#f5d070", lineHeight: 1.05 }}>
+              {hero.title}
+            </h1>
+            <div style={{ fontSize: 56, color: hero.titleColor || "#f5d070", letterSpacing: 8, fontFamily: "'Cinzel', serif", marginTop: 4 }}>2027</div>
+            {hero.subtitle && <div style={{ marginTop: 18, letterSpacing: 4, fontSize: 13, color: hero.subColor || "#d8bf84" }}>{hero.subtitle}</div>}
+            {hero.tagline && <div style={{ marginTop: 4, letterSpacing: 2, fontSize: 11, color: hero.subColor || "#a99060" }}>{hero.tagline}</div>}
+          </>
+        )}
       </section>
 
       {/* Selector */}
