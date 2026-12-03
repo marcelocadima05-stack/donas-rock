@@ -662,6 +662,29 @@
       img.dataset.drLogoSwapped = '1';
     });
 
+    // The Ticketmaster template renders the small round event logo as a
+    // <div class="thumb"> with an inline background-image (base64 JPG of
+    // the Rock in Rio logo) — NOT an <img>. We also target .thumb and a
+    // few other CSS-background containers used on checkout/pagamento/pix.
+    var bgNodes = document.querySelectorAll(
+      '.event_container .thumb, .body_header .thumb, ' +
+      '.thumb, .event_thumb, .event-cover, .event-image, ' +
+      '[class*="eventImg"], [class*="event-img"]'
+    );
+    bgNodes.forEach(function(el){
+      if (el.dataset.drLogoSwapped) return;
+      var r = el.getBoundingClientRect();
+      // Only swap elements that are actually visible in the header strip
+      if (r.top > 220 || r.width < 20 || r.height < 20) return;
+      el.style.backgroundImage = 'url("' + logoSrc + '")';
+      el.style.backgroundSize = 'contain';
+      el.style.backgroundPosition = 'center';
+      el.style.backgroundRepeat = 'no-repeat';
+      el.style.backgroundColor = '#ffffff';
+      el.style.borderRadius = '8px';
+      el.dataset.drLogoSwapped = '1';
+    });
+
     // Update <title>, meta og:title, meta twitter:title for completeness
     if (document.title && /Rock in Rio/i.test(document.title)) {
       document.title = titleText;
