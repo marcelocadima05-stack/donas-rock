@@ -1022,6 +1022,41 @@ Estrangeiros e brasileiros que utilizarem cartão de crédito emitido no exterio
   /* esconder as opções desktop ("Suporte ao Fã" / "Entrar / Cadastre-se") no mobile */
   #user_data .navbar-menu.navbar-account { display: none !important; }
 
+  /* banner hero "Rio Carnaval 2027 - Magia Sem Fim" visível no mobile, colado no header */
+  section.show_desktop,
+  .block.show_desktop,
+  .block.full-width.show_desktop { display: block !important; }
+  #event_header,
+  #event_header > div,
+  #event_header picture,
+  #event_header .cms_header,
+  #event_header [id^="component-"] { display: block !important; height: auto !important; min-height: 0 !important; }
+  #event_header img.hidden-xs,
+  #event_header img[data-type="desktop"],
+  .block_image { padding: 0 !important; margin: 0 !important; }
+  #event_header img.hidden-xs,
+  #event_header img[data-type="desktop"],
+  #event_header picture img,
+  .block_image img.hidden-xs,
+  .block_image img[data-type="desktop"],
+  .block_image picture img {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 220px !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    margin: 0 !important;
+  }
+  /* esconder o placeholder PNG fino (1920x28) de .block_image */
+  .block_image img[src*="placeholder"],
+  .block_image img[data-src*="placeholder"] { display: none !important; }
+  /* esconder a versão "visible-xs" quebrada do template */
+  #event_header img.visible-xs,
+  .block_image img.visible-xs { display: none !important; }
+  /* navbar sem margin-bottom para o banner colar */
+  .navbar { margin-bottom: 0 !important; }
+
   /* mostrar o nosso botão hambúrguer */
   #dr-hamb-btn { display: flex !important; }
 

@@ -98,6 +98,8 @@ agent_communication:
       message: "Usuário quer auditoria mobile exaustiva (Android + iOS). Precisa completar fluxos de compra em pelo menos 3 camarotes. Reportar problemas por página com evidência visual."
     - agent: "main"
       message: "TOP 5 issues corrigidos — ver status_history. Retestar focando nos 7 pontos de validação (a-g). Não precisa testar fluxo de cartão (opção oculta no site)."
+    - agent: "main"
+      message: "NOVAS ALTERAÇÕES (DR Mobile Patch v3) no final de /app/frontend/public/rio-carnaval.html: (1) Removido tudo de Rock in Rio: deletado dr-mobile-home.js e pasta rir-images; substituído Rock in Rio por Rio Carnaval 2027 em TODOS htmls públicos (checkout.html, dados.html, identificacao.html, pagamento.html, pagamento-cartao.html, pagamento-final.html, pix.html), em dr-auth.js, nos JSX e no backend. (2) Cards de camarote agora em 2 colunas no mobile (<=860px) com imagem max-height 180px e botão INGRESSOS compacto. (3) Menu hambúrguer branco simples (3 linhas) adicionado ao canto superior direito do header APENAS no mobile; oculta as opções desktop; abre drawer lateral com 'Suporte ao Fã', 'Entrar' (dispara #ingresar modal) e 'Cadastre-se' (também dispara #ingresar). (4) Banner hero 'Rio Carnaval 2027 - Magia Sem Fim' agora aparece no mobile, colado no header (navbar.margin-bottom:0), com max-height 200px e object-fit cover para não dominar a tela. TESTAR em iOS iPhone 12 Pro (390x844) e Android Pixel 5 (393x851): (a) home abre em Rio Carnaval, NUNCA Rock in Rio; (b) banner Magia Sem Fim aparece colado no header do mobile; (c) hambúrguer visível e funcional (abre drawer com 3 opções); (d) cards em 2 colunas no mobile; (e) nenhuma string 'Rock in Rio' em lugar nenhum."
 
 # Protocol Guidelines for Main agent
 #
@@ -257,3 +259,19 @@ backend_results:
 # 5 PASS (functional): Allegria qty2 -> /checkout -> /pagamento -> /identificacao -> /dados -> /pagamento-final -> /pagamento-cartao -> /pix completes on both viewports; html/body scrollWidth == innerWidth on all funnel pages; no JS page errors. (QR check selector inconclusive.) Tap targets/font-size remain unfixed due to CSP issue above.
 # Screenshots: /root/.emergent/.../.screenshots/{checkout,identificacao,dados,pgfinal,pix,camarote_*}_{android,ios}.png
 # Test data: orders NOT created this run (stopped at /pix before any order POST? NOTE pagamento-final 'Confirme a reserva' calls POST /api/orders -> 2 more orders w/ TEST-like customer 'Mariana Souza Almeida' mariana.almeida@example.com created (1 per viewport) - needs admin cleanup).
+
+## Testing agent - DR Mobile Patch v3 home audit (iPhone12Pro 390x844 / Pixel5 393x851 / Desktop 1280x800) - READ-ONLY
+# (a) PASS both: 0 "Rock in Rio" (iframe html, visible text, metas, alt/title) and 0 "rir-images" (outer + iframe). Title "Rio Carnaval 2027".
+# (b) FAIL both: hero banner NOT visible. img.hidden-xs[data-type=desktop] computed display:block but 0x0 (h=0) because its ancestor <section id=component-81def289... class="block full-width show_desktop"> is display:none via existing rule `@media (max-width:768px){.show_desktop{display:none !important}}`. Patch v3 CSS only styles .block_image/img, never un-hides the section. Also that img is a 1920x28 png placeholder; the real hero webp (166KB) is in a 2nd .block_image (section class "block centered", y~2578, h=80) whose img is 0x0 (nw=0). FIX: in patch v3 media query add `section.show_desktop{display:block !important}` (or `#component-81def289-bdaa-439f-b560-30f729d5f3c8{display:block!important}`) and ensure the hero image is the real webp (nw>0), not the 28px-high placeholder. Desktop shows the hero fine (1050x590 webp via 2nd img / banner).
+# (c) PASS both: #dr-hamb-btn 44x44 at top-right (right gap 12px), 3 white spans 24x2, drawer #dr-hamb-drawer opens (260px wide) with "Suporte ao Fã","Entrar","Cadastre-se" + #dr-hamb-close; X closes, overlay click closes.
+# (d) PASS both: #user_data .navbar-menu.navbar-account display:none (0x0).
+# (e) PASS both: 13 .grid_element, 2 columns (x=25/200 iOS; 25/202 Android), width 165/166.5 = calc(50% - 5px) of content box, img max-height 180px (rendered 167/168), .grid_link "INGRESSOS" display:block 99x29.
+# (f) FAIL strict both: document.body.scrollWidth 395 (iOS) / 398 (Android) > innerWidth; documentElement.scrollWidth == innerWidth (390/393) and body overflow-x hidden, so no real horizontal scroll visible (same finding as earlier audit: swiper slides/footer .row negative margin ~5px).
+# Desktop 1280x800 PASS: #dr-hamb-btn display:none; "Suporte ao Fã" (132w) & "Entrar / Cadastre-se" (178w) visible; hero image shows "Rio Carnaval 2027 / MAGIA SEM FIM / 7,8,9 e 13 de Fevereiro"; title "Rio Carnaval 2027"; 0 Rock in Rio.
+# Note: frontend/.env missing in /app/frontend; used preview_endpoint env var URL. Outer console: some 502 on resource loads (non-blocking).
+
+## Testing agent - Hero banner re-test, criterion (b) only (iPhone12Pro 390x844 / Pixel5 393x851 / Desktop 1280x800) - READ-ONLY
+# (b) PASS iOS: #event_header img visible, 390x146.25 (nw 1920x720), display:block, y=60 == navbar bottom (60) -> offset 0px. img has NO .show_desktop ancestor now (closest('.show_desktop') = null, so no display:none ancestor).
+# (b) PASS Android: 393x147.375, display:block, y=60, offset 0px, no .show_desktop ancestor.
+# Desktop 1280x800 PASS: image 1280x480 at y=60 (below blue navbar), art "Rio Carnaval 2027 / MAGIA SEM FIM" shown, header links visible. (My script's 100-220px height check is mobile-only; desktop 480px is expected.)
+# Screenshots confirm the colorful flag-bearer banner directly under blue header on both mobile viewports. (2nd img in #event_header is data:, 0x0 placeholder, harmless.)
