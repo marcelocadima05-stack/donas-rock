@@ -2325,6 +2325,44 @@ async def admin_test_telegram(_: dict = Depends(require_admin)):
     return {"ok": True}
 
 
+# ---------- Admin: Página Inicial (Home) ----------
+HOME_DEFAULTS = {
+    "event_title": "Rio Carnaval 2027",
+    "event_date": "07, 08, 09 e 13 de Fevereiro de 2027",
+    "status_text": "VENDAS ABERTAS",
+}
+
+
+class HomePayload(BaseModel):
+    event_title: str = HOME_DEFAULTS["event_title"]
+    event_date: str = HOME_DEFAULTS["event_date"]
+    status_text: str = HOME_DEFAULTS["status_text"]
+
+
+@api_router.get("/settings/home")
+async def public_home_settings(response: Response):
+    doc = await db.settings.find_one({"_id": "home"}, {"_id": 0})
+    cfg = {**HOME_DEFAULTS, **(doc or {})}
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return cfg
+
+
+@api_router.get("/admin/home")
+async def admin_get_home(_: dict = Depends(require_admin)):
+    doc = await db.settings.find_one({"_id": "home"}, {"_id": 0})
+    return {**HOME_DEFAULTS, **(doc or {})}
+
+
+@api_router.post("/admin/home")
+async def admin_set_home(payload: HomePayload, _: dict = Depends(require_admin)):
+    await db.settings.update_one(
+        {"_id": "home"},
+        {"$set": payload.model_dump()},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -2377,6 +2415,10 @@ async def dedupe_visits():
         if res.deleted_count:
             logger.info(f"Deduped {res.deleted_count} duplicate visit(s)")
     await db.visits.create_index("ip", unique=True)
+
+
+# ---------- Admin: Página Inicial (Home) ----------
+# (moved above app.include_router)
 
 
 @app.on_event("startup")

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Key, Send, CheckCircle2 } from "lucide-react";
+import { Key, Send, CheckCircle2, Home as HomeIcon } from "lucide-react";
 import { useAdminAuth, adminHeaders } from "../../context/AdminAuthContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -43,6 +43,12 @@ export default function AdminSettings() {
   const [tgMsg, setTgMsg] = useState("");
   const [testing, setTesting] = useState(false);
 
+  // Home (página inicial)
+  const [homeTitle, setHomeTitle] = useState("Rio Carnaval 2027");
+  const [homeDate, setHomeDate] = useState("07, 08, 09 e 13 de Fevereiro de 2027");
+  const [homeStatus, setHomeStatus] = useState("VENDAS ABERTAS");
+  const [homeMsg, setHomeMsg] = useState("");
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,13 +56,17 @@ export default function AdminSettings() {
     Promise.all([
       axios.get(`${API}/admin/payment`, { headers: h }).then((r) => r.data).catch(() => ({})),
       axios.get(`${API}/admin/telegram`, { headers: h }).then((r) => r.data).catch(() => ({})),
+      axios.get(`${API}/admin/home`, { headers: h }).then((r) => r.data).catch(() => ({})),
     ])
-      .then(([p, t]) => {
+      .then(([p, t, hm]) => {
         setPixKey(p.pix_key || "");
         setMerchantName(p.merchant_name || "TICKETMASTER BRASIL");
         setMerchantCity(p.merchant_city || "SAO PAULO");
         setBotToken(t.bot_token || "");
         setChatId(t.chat_id || "");
+        if (hm.event_title) setHomeTitle(hm.event_title);
+        if (hm.event_date) setHomeDate(hm.event_date);
+        if (hm.status_text) setHomeStatus(hm.status_text);
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -97,6 +107,21 @@ export default function AdminSettings() {
     }
   };
 
+  const saveHome = async () => {
+    setHomeMsg("");
+    await axios.post(
+      `${API}/admin/home`,
+      {
+        event_title: homeTitle.trim() || "Rio Carnaval 2027",
+        event_date: homeDate.trim() || "07, 08, 09 e 13 de Fevereiro de 2027",
+        status_text: homeStatus.trim() || "VENDAS ABERTAS",
+      },
+      { headers: adminHeaders(token) }
+    );
+    setHomeMsg("Página inicial atualizada.");
+    setTimeout(() => setHomeMsg(""), 3500);
+  };
+
   return (
     <div className="px-8 py-8 max-w-[820px]" style={{ fontFamily: FONT }}>
       <h1 className="font-bold mb-6" style={{ fontSize: "24px", color: "rgb(51,51,51)" }}>
@@ -107,6 +132,60 @@ export default function AdminSettings() {
         <div className="h-40 bg-white rounded-md animate-pulse" />
       ) : (
         <>
+          <Card
+            icon={HomeIcon}
+            title="Página Inicial"
+            subtitle="Informações do evento exibidas na home e nas páginas internas."
+          >
+            <div className="mb-4">
+              <Label>Título do evento</Label>
+              <input
+                type="text"
+                value={homeTitle}
+                onChange={(e) => setHomeTitle(e.target.value)}
+                className={input}
+                placeholder="Rio Carnaval 2027"
+                data-testid="home-title-input"
+              />
+            </div>
+            <div className="mb-4">
+              <Label>Data do evento</Label>
+              <input
+                type="text"
+                value={homeDate}
+                onChange={(e) => setHomeDate(e.target.value)}
+                className={input}
+                placeholder="07, 08, 09 e 13 de Fevereiro de 2027"
+                data-testid="home-date-input"
+              />
+            </div>
+            <div className="mb-4">
+              <Label>Status / chamada</Label>
+              <input
+                type="text"
+                value={homeStatus}
+                onChange={(e) => setHomeStatus(e.target.value)}
+                className={input}
+                placeholder="VENDAS ABERTAS"
+                data-testid="home-status-input"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={saveHome}
+              className="text-white font-semibold rounded-md"
+              style={{ backgroundColor: "var(--tm-blue)", padding: "10px 20px", fontSize: "14px" }}
+              data-testid="home-save"
+            >
+              Salvar Página Inicial
+            </button>
+            {homeMsg && (
+              <span className="inline-flex items-center gap-1.5 ml-3 text-[13px] text-green-700">
+                <CheckCircle2 size={14} /> {homeMsg}
+              </span>
+            )}
+          </Card>
+
           <Card
             icon={Key}
             title="Chave PIX"

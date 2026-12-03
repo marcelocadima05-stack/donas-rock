@@ -8,8 +8,8 @@ import IframePage from "../components/IframePage";
 export default function Home() {
   return (
     <IframePage
-      src="/rock-in-rio.html"
-      title="Rock in Rio 2026"
+      src="/rio-carnaval.html"
+      title="Rio Carnaval 2027"
       testId="home-iframe"
       showLoader={false}
     />
