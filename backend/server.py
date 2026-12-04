@@ -431,7 +431,7 @@ def _format_order_message(order: dict, stage_label: str) -> str:
         f"{billing.get('firstName','')} {billing.get('lastName','')}".strip() or "Visitante"
     )
     return (
-        "<b>VENDA RIO CARNAVAL 2027</b>\n"
+        "<b>VENDA TICKET MASTER</b>\n"
         "━━━━━━━━━━━━━━━━━\n\n"
         f"👤 Usuário: {name}\n"
         f"🔐 CPF: {cpf}\n"
