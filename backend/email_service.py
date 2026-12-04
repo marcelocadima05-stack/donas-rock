@@ -420,3 +420,469 @@ async def send_payment_reminder_email(order: Dict[str, Any]) -> Optional[str]:
         return response.json().get("id")
     except Exception:
         return None
+
+
+# ============================================================================
+# TICKET / VOUCHER EMAIL — sent ~4 minutes after the buyer lands on /pix
+# ============================================================================
+
+import base64
+import random
+import string
+from io import BytesIO
+from datetime import datetime, timezone, timedelta
+
+try:
+    import qrcode
+except Exception:  # pragma: no cover
+    qrcode = None
+
+
+RESPONSIBLE_SELLER = "TICKETMASTER BRASIL LTDA"
+RESPONSIBLE_CNPJ = "42.789.521/0001-10"
+PRODUCER_NAME = "Planeta Entretenimento LTDA"
+PRODUCER_CNPJ = "11.942.138/0001-26"
+AGE_RATING_LINE = "16 anos desacompanhados. 10 a 15 anos com os pais ou responsáveis."
+AGE_RATING_LABEL = "16 ANOS"
+
+
+def _random_locator() -> str:
+    """Ex: '1316315 | 708638'."""
+    a = random.randint(1000000, 9999999)
+    b = random.randint(100000, 999999)
+    return f"{a} | {b}"
+
+
+def _random_ticket_code() -> str:
+    """Opaque short code — 22 chars, mixed case + digits (nSa3GCIBROqmfc6gd8a0sE)."""
+    alphabet = string.ascii_letters + string.digits
+    return "".join(random.choice(alphabet) for _ in range(22))
+
+
+def _qr_png_data_uri(text: str) -> str:
+    """Return a data: URI with a PNG QR code, or empty string on failure."""
+    if qrcode is None:
+        return ""
+    try:
+        img = qrcode.make(text, box_size=6, border=2)
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+    except Exception:
+        return ""
+
+
+def _fmt_date_pt(dt: datetime) -> str:
+    months = [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    ]
+    return f"{dt.day:02d} de {months[dt.month-1]} de {dt.year} às {dt.hour:02d}:{dt.minute:02d}"
+
+
+def _parse_event_datetime(order: Dict[str, Any]) -> Optional[datetime]:
+    """Try to extract a real datetime from order.session_label.
+    Examples we support: '15/02/2027 às 20:00', '15/02/2027 20:00', '15/02/2027'.
+    """
+    import re
+    s = (order.get("session_label") or "").strip()
+    if not s:
+        return None
+    m = re.search(r"(\d{1,2})[/\.-](\d{1,2})[/\.-](\d{2,4})(?:[^0-9]+(\d{1,2}):(\d{2}))?", s)
+    if not m:
+        return None
+    day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if year < 100:
+        year += 2000
+    hh = int(m.group(4)) if m.group(4) else 20
+    mm = int(m.group(5)) if m.group(5) else 0
+    try:
+        return datetime(year, month, day, hh, mm)
+    except Exception:
+        return None
+
+
+def _cpf_from_billing(billing: Dict[str, Any]) -> str:
+    cpf = (billing.get("cpf") or billing.get("document") or billing.get("fiscalId") or "").strip()
+    return cpf or "—"
+
+
+def _full_name_from_billing(billing: Dict[str, Any], fallback: str) -> str:
+    full = (billing.get("fullName") or "").strip()
+    if full:
+        return full
+    name = ((billing.get("firstName") or "") + " " + (billing.get("lastName") or "")).strip()
+    return name or fallback or "—"
+
+
+def _address_line(billing: Dict[str, Any]) -> str:
+    parts = []
+    street = (billing.get("street") or "").strip()
+    number = (billing.get("number") or "").strip()
+    if street or number:
+        parts.append(f"{street}, {number}".strip(", "))
+    neighborhood = (billing.get("neighborhood") or "").strip()
+    city = (billing.get("city") or "").strip()
+    state = (billing.get("province") or billing.get("state") or "").strip()
+    cep = (billing.get("zipcode") or billing.get("cep") or "").strip()
+    local = []
+    if neighborhood:
+        local.append(neighborhood)
+    if city and state:
+        local.append(f"{city} - {state}")
+    elif city:
+        local.append(city)
+    elif state:
+        local.append(state)
+    if cep:
+        local.append(cep)
+    if local:
+        parts.append(", ".join(local))
+    return " · ".join(parts) or "—"
+
+
+def _build_ticket_card_html(
+    *,
+    index: int,
+    total: int,
+    event_title: str,
+    event_datetime_str: str,
+    doors_str: str,
+    venue_name: str,
+    address_line: str,
+    sector: str,
+    ticket_type: str,
+    buyer_name: str,
+    buyer_cpf: str,
+    holder_name: str,
+    holder_cpf: str,
+    unit_price_str: str,
+    service_fee_str: str,
+    purchase_date_str: str,
+    locator: str,
+    ticket_code: str,
+    qr_data_uri: str,
+    poster_url: str,
+) -> str:
+    """Render ONE ticket card as inline HTML table, Ticketmaster-style."""
+    poster_block = (
+        f'<img src="{html.escape(poster_url)}" alt="" width="220" height="150" '
+        f'style="display:block;width:220px;height:150px;object-fit:cover;border-radius:6px;border:0;">'
+        if poster_url else ""
+    )
+    qr_img = (
+        f'<img src="{qr_data_uri}" alt="QR Code" width="140" height="140" '
+        f'style="display:block;width:140px;height:140px;border:1px solid #e5e9f1;background:#fff;">'
+        if qr_data_uri else
+        '<div style="width:140px;height:140px;background:#f2f4f8;border:1px solid #e5e9f1;"></div>'
+    )
+
+    return f"""
+<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0"
+  style="max-width:720px;width:100%;background:#ffffff;border:1px solid #e5e9f1;border-radius:8px;overflow:hidden;margin:0 auto 22px;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
+  <!-- Logo bar -->
+  <tr><td style="padding:18px 22px 6px;" valign="top">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td style="font-size:26px;font-weight:900;color:#0a47e1;letter-spacing:-0.5px;font-family:Arial,Helvetica,sans-serif;">
+          ticketmaster<span style="color:#0a47e1;">®</span>
+        </td>
+        <td align="right" style="font-size:12px;color:#8a96ad;">{index}/{total}</td>
+      </tr>
+    </table>
+  </td></tr>
+
+  <!-- Main row: poster + event info -->
+  <tr><td style="padding:10px 22px 14px;" valign="top">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td width="240" valign="top" style="padding-right:18px;width:240px;">
+          {poster_block}
+        </td>
+        <td valign="top" style="font-size:14px;color:#1f2a44;line-height:1.45;">
+          <div style="font-size:19px;font-weight:800;color:#1f2a44;margin:0 0 4px;">{html.escape(event_title)}</div>
+          <div style="font-size:14px;color:#1f2a44;margin:0 0 10px;">{html.escape(event_datetime_str)}</div>
+          <div style="font-size:12px;color:#5a6480;margin:0 0 2px;font-weight:700;">Local:</div>
+          <div style="font-size:12px;color:#1f2a44;margin:0 0 12px;">{html.escape(venue_name)}<br>{html.escape(address_line)}</div>
+          <div style="font-size:12px;color:#5a6480;font-weight:700;">Setor:</div>
+          <div style="font-size:14px;color:#1f2a44;margin:0 0 10px;">{html.escape(sector)}</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td style="font-size:12px;color:#5a6480;font-weight:700;padding-right:12px;">Tipo de ingresso:</td>
+              <td style="font-size:12px;color:#5a6480;font-weight:700;">Horário de abertura:</td>
+            </tr>
+            <tr>
+              <td style="font-size:14px;color:#1f2a44;padding-top:2px;padding-right:12px;">{html.escape(ticket_type)}</td>
+              <td style="font-size:14px;color:#1f2a44;padding-top:2px;">{html.escape(doors_str)}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+
+  <!-- QR + buyer/holder -->
+  <tr><td style="padding:14px 22px;border-top:1px solid #e5e9f1;" valign="top">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td width="170" align="center" valign="top" style="width:170px;padding-right:20px;">
+          {qr_img}
+          <div style="font-family:'Courier New',monospace;font-size:12px;color:#1f2a44;margin-top:8px;word-break:break-all;">{html.escape(ticket_code)}</div>
+          <div style="font-size:11px;color:#5a6480;margin-top:10px;font-weight:700;">Localizador da venda:</div>
+          <div style="font-size:13px;color:#1f2a44;font-weight:700;margin-top:2px;">{html.escape(locator)}</div>
+          <div style="font-size:10px;color:#8a96ad;margin-top:6px;">Ingresso válido como documento fiscal</div>
+        </td>
+        <td valign="top" style="font-size:13px;color:#1f2a44;line-height:1.5;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td style="padding:0 10px 10px 0;width:50%;" valign="top">
+                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Comprador:</div>
+                <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_name)}</div>
+                <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_cpf)}</div>
+              </td>
+              <td style="padding:0 0 10px 0;width:50%;" valign="top">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right:18px;" valign="top">
+                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Valor do ingresso:</div>
+                      <div style="font-size:13px;color:#1f2a44;">R$ {unit_price_str}</div>
+                    </td>
+                    <td valign="top">
+                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Taxa de conveniência:</div>
+                      <div style="font-size:13px;color:#1f2a44;">R$ {service_fee_str}</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:10px 10px 0 0;border-top:1px solid #e5e9f1;" valign="top">
+                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Portador:</div>
+                <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_name)}</div>
+                <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_cpf)}</div>
+              </td>
+              <td style="padding:10px 0 0 0;border-top:1px solid #e5e9f1;" valign="top">
+                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados da venda:</div>
+                <div style="font-size:13px;color:#1f2a44;"><b>Canal:</b> Site</div>
+                <div style="font-size:13px;color:#1f2a44;"><b>Data da compra:</b> {html.escape(purchase_date_str)}</div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding:12px 0 0;" valign="top">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right:18px;" valign="top" width="50%">
+                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Responsável pela venda:</div>
+                      <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {RESPONSIBLE_SELLER}</div>
+                      <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {RESPONSIBLE_CNPJ}</div>
+                    </td>
+                    <td valign="top" width="50%">
+                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Informações do produtor:</div>
+                      <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {PRODUCER_NAME}</div>
+                      <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {PRODUCER_CNPJ}</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+
+  <!-- Age rating strip -->
+  <tr><td style="padding:12px 22px 18px;border-top:1px solid #e5e9f1;background:#fafbfd;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td width="48" valign="middle" style="width:48px;padding-right:12px;">
+          <div style="width:40px;height:40px;background:#17a4e0;color:#fff;font-weight:900;font-size:14px;text-align:center;line-height:40px;border-radius:4px;">16</div>
+        </td>
+        <td valign="middle" style="font-size:12px;color:#1f2a44;line-height:1.5;">
+          <div style="font-weight:700;">{AGE_RATING_LABEL}</div>
+          <div>{AGE_RATING_LINE}</div>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+</table>
+"""
+
+
+def _build_tickets_html(order: Dict[str, Any]) -> str:
+    customer_name = (order.get("customer_name") or "").strip() or "Cliente"
+    event_title = (order.get("event_title") or "").strip() or "Evento"
+    qty = max(1, int(order.get("qty") or 1))
+    sector = (order.get("sector_name") or "CAMAROTE").strip() or "CAMAROTE"
+    session_label = (order.get("session_label") or "").strip()
+    venue = (order.get("venue") or "").strip() or "—"
+    poster = (order.get("poster") or "").strip()
+
+    # Event datetime + doors (1h before)
+    evt_dt = _parse_event_datetime(order)
+    if evt_dt:
+        event_datetime_str = _fmt_date_pt(evt_dt)
+        doors_dt = evt_dt - timedelta(hours=1)
+        doors_str = f"{doors_dt.hour:02d}:{doors_dt.minute:02d}"
+    else:
+        event_datetime_str = session_label or "—"
+        doors_str = "—"
+
+    billing = order.get("billing") or {}
+    buyer_name = _full_name_from_billing(billing, customer_name).upper() or customer_name.upper()
+    buyer_cpf = _cpf_from_billing(billing)
+    address_line = _address_line(billing)
+    # For MVP, holder = buyer. Could be split later if the UI collects per-ticket holders.
+    holder_name = buyer_name
+    holder_cpf = buyer_cpf
+
+    subtotal = float(order.get("subtotal") or 0)
+    service_fee = float(order.get("service_fee") or 0)
+    unit_price = subtotal / qty if qty else subtotal
+    unit_fee = service_fee / qty if qty else service_fee
+    unit_price_str = _money(unit_price)
+    service_fee_str = _money(unit_fee)
+
+    created_iso = order.get("created_at") or datetime.now(timezone.utc).isoformat()
+    try:
+        created_dt = datetime.fromisoformat(created_iso.replace("Z", "+00:00"))
+    except Exception:
+        created_dt = datetime.now(timezone.utc)
+    purchase_date_str = created_dt.strftime("%d/%m/%Y")
+
+    poster_url = poster if poster.startswith("http") else ""
+
+    cards_html = []
+    for i in range(1, qty + 1):
+        locator = _random_locator()
+        ticket_code = _random_ticket_code()
+        qr_data = _qr_png_data_uri(ticket_code)
+        cards_html.append(_build_ticket_card_html(
+            index=i, total=qty,
+            event_title=event_title,
+            event_datetime_str=event_datetime_str,
+            doors_str=doors_str,
+            venue_name=venue,
+            address_line=address_line,
+            sector=sector,
+            ticket_type="Solidário",
+            buyer_name=buyer_name,
+            buyer_cpf=buyer_cpf,
+            holder_name=holder_name,
+            holder_cpf=holder_cpf,
+            unit_price_str=unit_price_str,
+            service_fee_str=service_fee_str,
+            purchase_date_str=purchase_date_str,
+            locator=locator,
+            ticket_code=ticket_code,
+            qr_data_uri=qr_data,
+            poster_url=poster_url,
+        ))
+
+    info_block = f"""
+<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0"
+  style="max-width:720px;width:100%;margin:0 auto 24px;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
+  <tr><td style="padding:10px 22px;">
+    <div style="font-size:16px;font-weight:800;color:#1f2a44;margin:0 0 10px;">Informações importantes</div>
+    <div style="font-size:12px;color:#4b5a7a;line-height:1.55;">
+      A não utilização do bilhete não dá direito à troca ou reembolso.<br>
+      Classificação etária indicativa: 16 Anos.<br>
+      Ao comparecer ao evento, você autoriza e cede o uso gratuito de sua imagem, nome e voz, sem limitação, sem que caracterize uso indevido de imagem e sem que deste uso decorra qualquer ônus e/ou indenização.<br>
+      Caso esse evento requeira alvarás específicos, consulte em www.ticketmaster.com.br/alvaras e acompanhe as atualizações de expedição.<br>
+      O uso abusivo de álcool é prejudicial à saúde e o consumo de drogas é crime.<br>
+      Ao adquirir esse ingresso, você está concordando com os Termos de Uso e Política de Privacidade, dispostos no ato da transferência.
+    </div>
+  </td></tr>
+</table>
+"""
+
+    greeting = f"""
+<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0"
+  style="max-width:720px;width:100%;margin:0 auto 18px;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
+  <tr><td style="padding:20px 22px 4px;">
+    <div style="font-size:22px;font-weight:800;color:#0a47e1;margin:0 0 6px;">Pagamento confirmado! 🎉</div>
+    <div style="font-size:14px;color:#4b5a7a;line-height:1.55;">
+      Olá, <b>{html.escape(customer_name)}</b>! Aqui {'estão seus ingressos' if qty > 1 else 'está seu ingresso'} para <b>{html.escape(event_title)}</b>.<br>
+      Apresente o QR Code na entrada do evento. Guarde este e-mail — ele vale como seu ingresso digital.
+    </div>
+  </td></tr>
+</table>
+"""
+
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Seus ingressos — {BRAND_NAME}</title></head>
+<body style="margin:0;padding:0;background:#eef1f6;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f6;padding:24px 0;">
+  <tr><td align="center">
+    {greeting}
+    {''.join(cards_html)}
+    {info_block}
+  </td></tr>
+</table>
+</body></html>"""
+
+
+def _build_tickets_text(order: Dict[str, Any]) -> str:
+    qty = int(order.get("qty") or 1)
+    name = (order.get("customer_name") or "Cliente").strip()
+    evt = (order.get("event_title") or "").strip()
+    return (
+        f"Olá, {name}!\n\n"
+        f"Pagamento confirmado para {evt}. Em anexo, {qty} ingresso(s) com QR Code.\n"
+        f"Apresente o QR Code na entrada do evento.\n\n"
+        f"Qualquer dúvida, responda este e-mail.\n— {BRAND_NAME}"
+    )
+
+
+async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
+    """Sends the ticket/voucher email with one card per purchased ticket.
+    Returns Resend message id, or None if skipped."""
+    customer_email = (order.get("customer_email") or "").strip()
+    if not customer_email:
+        return None
+
+    api_key = os.environ.get("RESEND_API_KEY")
+    sender = os.environ.get("RESEND_FROM_EMAIL")
+    if not api_key or not sender:
+        raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
+
+    subject = f"🎟️ Seus ingressos — {order.get('event_title','') or BRAND_NAME} (#{order.get('order_number','')})"
+    html_body = _build_tickets_html(order)
+    text_body = _build_tickets_text(order)
+
+    _assert_safe_email(subject, html_body)
+
+    payload = {
+        "from": sender,
+        "to": [customer_email],
+        "subject": subject,
+        "html": html_body,
+        "text": text_body,
+    }
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Idempotency-Key": f"tickets/{order.get('id') or order.get('reservation_token')}",
+    }
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
+        response = None
+        for attempt in range(3):
+            response = await client.post(RESEND_URL, headers=headers, json=payload)
+            if response.status_code != 429:
+                break
+            delay = float(response.headers.get("retry-after", 2 ** attempt))
+            await asyncio.sleep(min(delay, 10))
+
+    if response is None:
+        raise RuntimeError("Resend: no response")
+    if response.status_code >= 400:
+        raise RuntimeError(
+            f"Resend ticket send failed: HTTP {response.status_code}: {response.text[:400]}"
+        )
+    try:
+        return response.json().get("id")
+    except Exception:
+        return None

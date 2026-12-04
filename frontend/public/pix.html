@@ -502,6 +502,21 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-pix-qr .copy-btn { display:inline-block; margin-top:14px; padding:10px 20px; background:#eaf1fe; color:#0a47e1; border-radius:8px; font-weight:700; cursor:pointer; font-size:1rem; border:0; transition: background .15s ease; }
 .dr-pix-qr .copy-btn:hover { background:#dde7fb; }
 .dr-pix-qr .copy-btn.dr-copied { background:#0a47e1 !important; color:#fff !important; }
+
+/* === Ticket email notice card (shows up on /pix) === */
+.dr-ticket-email-card {
+  display:flex; align-items:flex-start; gap:12px;
+  margin:14px 0 18px; padding:14px 16px;
+  background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px;
+}
+.dr-ticket-email-card .dr-tec-icon { font-size:22px; line-height:1; flex-shrink:0; margin-top:2px; }
+.dr-ticket-email-card .dr-tec-title { font-size:1rem; font-weight:700; color:#0a47e1; margin:0 0 4px; }
+.dr-ticket-email-card .dr-tec-text  { font-size:.92rem; color:#3a4665; line-height:1.5; }
+@media (max-width: 768px) {
+  .dr-ticket-email-card { padding:12px 14px; }
+  .dr-ticket-email-card .dr-tec-title { font-size:.95rem; }
+  .dr-ticket-email-card .dr-tec-text  { font-size:.85rem; }
+}
 </style>
 <script src="/qrcode.min.js"></script>
 <script id="dr-pix-script">
@@ -568,31 +583,67 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     // Normally the order is already created on /pagamento-final ("Confirme a
     // reserva"), so we only call drCreateOrder() here as a safety net for
     // users that landed directly on /pix without coming through the funnel.
-    try {
-      var existingId = null;
-      try { existingId = localStorage.getItem('dr_order_backend_id'); } catch(e){}
-      if (!existingId && window.drCreateOrder) {
-        window.drCreateOrder().then(function(o){
-          if (o && o.order_number) {
-            var formatted = '#' + o.order_number;
-            var oel = document.getElementById('dr-order-id'); if (oel) oel.textContent = formatted;
-            var pel = document.getElementById('dr-payment-id'); if (pel) pel.textContent = formatted;
-          }
-          // Bump stage to "pix_generated" since the buyer is now on the PIX page.
-          if (window.drUpdateStage) window.drUpdateStage('pix_generated');
-        });
-      } else {
-        // Order already exists — reflect the saved order number in the UI
-        // and ensure the stage is bumped to "pix_generated".
-        try {
-          var dispId = localStorage.getItem('dr_order_id');
-          if (dispId) {
-            var oel2 = document.getElementById('dr-order-id'); if (oel2) oel2.textContent = dispId;
-            var pel2 = document.getElementById('dr-payment-id'); if (pel2) pel2.textContent = dispId;
-          }
-        } catch(e){}
-        if (window.drUpdateStage) window.drUpdateStage('pix_generated');
+    // We cache the in-flight promise so scheduleTicketEmail can reuse it
+    // (avoids creating a duplicate order on first /pix load).
+    function ensureOrderCreated(){
+      if (window.__drOrderPromise) return window.__drOrderPromise;
+      var saved = null;
+      try { saved = localStorage.getItem('dr_order_backend_id'); } catch(e){}
+      if (saved) {
+        window.__drOrderPromise = Promise.resolve({ id: saved, _existing: true });
+        return window.__drOrderPromise;
       }
+      if (!window.drCreateOrder) {
+        window.__drOrderPromise = Promise.resolve(null);
+        return window.__drOrderPromise;
+      }
+      window.__drOrderPromise = Promise.resolve(window.drCreateOrder()).catch(function(){ return null; });
+      return window.__drOrderPromise;
+    }
+    try {
+      ensureOrderCreated().then(function(o){
+        if (o && o.order_number) {
+          var formatted = '#' + o.order_number;
+          var oel = document.getElementById('dr-order-id'); if (oel) oel.textContent = formatted;
+          var pel = document.getElementById('dr-payment-id'); if (pel) pel.textContent = formatted;
+        } else {
+          try {
+            var dispId = localStorage.getItem('dr_order_id');
+            if (dispId) {
+              var oel2 = document.getElementById('dr-order-id'); if (oel2) oel2.textContent = dispId;
+              var pel2 = document.getElementById('dr-payment-id'); if (pel2) pel2.textContent = dispId;
+            }
+          } catch(e){}
+        }
+        if (window.drUpdateStage) window.drUpdateStage('pix_generated');
+      });
+    } catch(e){}
+
+    // === Schedule ticket email (sent ~4 minutes after we land on /pix) ===
+    // Fire-and-forget. Backend is idempotent — safe to call multiple times.
+    function scheduleTicketEmail(orderBackendId) {
+      if (!orderBackendId) return;
+      try {
+        var guestId = '';
+        try { guestId = localStorage.getItem('dr_guest_id') || ''; } catch(e){}
+        fetch(window.location.origin + '/api/orders/' + encodeURIComponent(orderBackendId) + '/schedule-ticket-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Guest-Id': guestId,
+          },
+        }).catch(function(){});
+      } catch(e){}
+    }
+    // Reuse the SAME promise that ensureOrderCreated() uses — no duplicate order.
+    try {
+      ensureOrderCreated().then(function(o){
+        var id = (o && o.id) || null;
+        if (!id) {
+          try { id = localStorage.getItem('dr_order_backend_id'); } catch(e){}
+        }
+        if (id) scheduleTicketEmail(id);
+      });
     } catch(e){}
     var now = new Date();
     var deadline = new Date(now.getTime() + 60*60*1000); // 60 min
@@ -667,6 +718,13 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
               '<h3>Prazo para pagamento</h3>'+
               '<p class="date" id="dr-deadline-2">'+deadlineStr+'</p>'+
               '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 60:00</span>'+
+            '</div>'+
+            '<div class="dr-ticket-email-card" data-testid="ticket-email-notice">'+
+              '<div class="dr-tec-icon" aria-hidden="true">✉️</div>'+
+              '<div class="dr-tec-body">'+
+                '<div class="dr-tec-title">Ingresso por e-mail</div>'+
+                '<div class="dr-tec-text">Após o pagamento ser confirmado, você receberá um e-mail com o(s) seu(s) ingresso(s) contendo o QR Code para leitura na entrada do evento.</div>'+
+              '</div>'+
             '</div>'+
             '<ol class="dr-pix-steps">'+
               '<li><span class="num">1</span><span>Abra o app do seu banco ou seu app de pagamentos.</span></li>'+

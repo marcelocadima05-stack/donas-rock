@@ -14,6 +14,7 @@ import jwt
 from datetime import datetime, timezone, timedelta
 import asyncio as _asyncio_ensure  # noqa: F401
 from email_service import send_reservation_email as _send_reservation_email
+from email_service import send_ticket_email as _send_ticket_email
 
 
 ROOT_DIR = Path(__file__).parent
@@ -306,6 +307,11 @@ class Order(BaseModel):
     email_sent_id: Optional[str] = None
     email_sent_at: Optional[str] = None
     email_error: Optional[str] = None
+    ticket_email_scheduled_at: Optional[str] = None
+    ticket_email_send_at: Optional[str] = None
+    ticket_email_sent_id: Optional[str] = None
+    ticket_email_sent_at: Optional[str] = None
+    ticket_email_error: Optional[str] = None
     created_at: str
     expires_at: str
     paid_at: Optional[str] = None
@@ -1642,6 +1648,91 @@ async def update_stage_endpoint(order_id: str, payload: dict, request: Request):
         raise HTTPException(status_code=400, detail="stage inválido")
     asyncio.create_task(update_order_stage(order_id, stage))
     return {"ok": True}
+
+
+# ---- Ticket email scheduling (4 minutes after /pix was reached) ----
+# Default to 240s but allow overriding via env (useful for dev/testing).
+TICKET_EMAIL_DELAY_SECONDS = int(os.environ.get("TICKET_EMAIL_DELAY_SECONDS", "240"))
+
+
+async def _dispatch_ticket_email_after_delay(order_id: str, delay_seconds: int) -> None:
+    """Background task: wait `delay_seconds`, then send the ticket email.
+    Idempotent — bails out if ticket_email_sent_at is already set."""
+    try:
+        await asyncio.sleep(max(0, delay_seconds))
+        doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
+        if not doc:
+            logger.warning("Ticket email: order %s not found at send time", order_id)
+            return
+        if doc.get("ticket_email_sent_at"):
+            return  # already sent
+        try:
+            msg_id = await _send_ticket_email(doc)
+        except Exception as exc:
+            logger.warning("Ticket email send failed for order %s: %s", order_id, exc)
+            await db.orders.update_one(
+                {"id": order_id},
+                {"$set": {"ticket_email_error": str(exc)[:500]}},
+            )
+            return
+        if msg_id:
+            await db.orders.update_one(
+                {"id": order_id},
+                {"$set": {
+                    "ticket_email_sent_id": msg_id,
+                    "ticket_email_sent_at": datetime.now(timezone.utc).isoformat(),
+                    "ticket_email_error": None,
+                }},
+            )
+    except asyncio.CancelledError:  # pragma: no cover
+        raise
+    except Exception as exc:
+        logger.warning("Ticket email scheduler error for order %s: %s", order_id, exc)
+
+
+@api_router.post("/orders/{order_id}/schedule-ticket-email")
+async def schedule_ticket_email(order_id: str, request: Request):
+    """Idempotent endpoint called when the buyer lands on /pix.
+    Schedules the ticket/voucher email to go out ~4 minutes later."""
+    owner = await _resolve_owner(request)
+    doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    # Ownership check. For a user-order, require the same user_id.
+    # For a guest-order (user_id null), require the same guest_id.
+    if doc.get("user_id"):
+        if doc["user_id"] != owner.get("user_id"):
+            raise HTTPException(status_code=403, detail="Sem permissão")
+    else:
+        if doc.get("guest_id") and doc.get("guest_id") != owner.get("guest_id"):
+            raise HTTPException(status_code=403, detail="Sem permissão")
+
+    # Already sent? Return idempotently.
+    if doc.get("ticket_email_sent_at"):
+        return {"ok": True, "scheduled": False, "already_sent": True}
+    # Already scheduled? Return idempotently.
+    if doc.get("ticket_email_scheduled_at"):
+        return {"ok": True, "scheduled": False, "already_scheduled": True,
+                "send_at": doc.get("ticket_email_send_at")}
+
+    # No email on file → nothing to send.
+    if not (doc.get("customer_email") or "").strip():
+        return {"ok": False, "reason": "no_email"}
+
+    now = datetime.now(timezone.utc)
+    send_at = now + timedelta(seconds=TICKET_EMAIL_DELAY_SECONDS)
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {
+            "ticket_email_scheduled_at": now.isoformat(),
+            "ticket_email_send_at": send_at.isoformat(),
+        }},
+    )
+    asyncio.create_task(_dispatch_ticket_email_after_delay(order_id, TICKET_EMAIL_DELAY_SECONDS))
+    return {"ok": True, "scheduled": True, "delay_seconds": TICKET_EMAIL_DELAY_SECONDS,
+            "send_at": send_at.isoformat()}
+
+
 
 
 @api_router.get("/orders", response_model=List[Order])
