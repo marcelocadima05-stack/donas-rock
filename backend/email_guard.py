@@ -4,10 +4,13 @@ from html.parser import HTMLParser
 from urllib.parse import urlparse
 
 _SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "goo.gl", "rebrand.ly")
-_CRED_ASK = ("reply with your password", "reply with the code", "send your password", "cvv",
+_CRED_ASK = ("reply with your password", "reply with the code", "send your password",
              "send us your password", "enter your password below", "confirm your card number",
              "your full card number", "seed phrase", "recovery phrase", "verify your card",
              "social security number", "confirm your bank details")
+# Word-boundary patterns (so a random substring like "cvv" inside a name/UUID won't trip)
+_CRED_ASK_WORDS = (r"\bcvv\b",)
+_CRED_ASK_RE = re.compile("|".join(_CRED_ASK_WORDS), re.I)
 _HOSTISH = re.compile(r"\b(?:https?://)?((?:[a-z0-9-]+\.)+[a-z]{2,})", re.I)
 
 
@@ -61,9 +64,16 @@ def _assert_safe_email(subject: str, html: str) -> None:
     for p in _CRED_ASK:
         if p in body:
             raise ValueError(f"Email asks the recipient for credentials: {p!r} (G2)")
+    m = _CRED_ASK_RE.search(body)
+    if m:
+        raise ValueError(f"Email asks the recipient for credentials: {m.group(0)!r} (G2)")
     for url in scan.urls:
         low = url.strip().lower()
         if low.startswith(("mailto:", "tel:", "cid:", "#")):
+            continue
+        # Allow inline data: images (e.g. server-generated QR code PNG embedded
+        # as base64). We only allow data:image/* — never data:text/html or data:application/*.
+        if low.startswith("data:image/"):
             continue
         if not low.startswith("https://"):
             raise ValueError(f"Email links/assets must be absolute https: {url!r} (G3)")

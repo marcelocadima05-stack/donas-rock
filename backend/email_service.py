@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 RESEND_URL = "https://api.resend.com/emails"
 BRAND_NAME = "Ticketmaster"
-SENDER_DISPLAY_NAME = "TICKETMASTER BRASIL"
+SENDER_DISPLAY_NAME = "Ticketmaster Brasil"
 
 
 def _format_sender(sender: str) -> str:

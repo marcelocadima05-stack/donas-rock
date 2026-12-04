@@ -1733,6 +1733,45 @@ async def schedule_ticket_email(order_id: str, request: Request):
             "send_at": send_at.isoformat()}
 
 
+async def _reschedule_pending_ticket_emails() -> None:
+    """On backend startup, pick up orders that had the ticket email scheduled
+    but were not sent yet (because the previous process was killed/restarted
+    before the 4-min timer finished). Reschedule each for the remaining time
+    (0s if the send_at already passed)."""
+    try:
+        cursor = db.orders.find(
+            {
+                "ticket_email_scheduled_at": {"$ne": None},
+                "ticket_email_sent_at": None,
+            },
+            {"_id": 0, "id": 1, "ticket_email_send_at": 1, "customer_email": 1},
+        )
+        now = datetime.now(timezone.utc)
+        count = 0
+        async for doc in cursor:
+            if not (doc.get("customer_email") or "").strip():
+                continue
+            send_at_iso = doc.get("ticket_email_send_at")
+            delay = 0
+            if send_at_iso:
+                try:
+                    send_at_dt = datetime.fromisoformat(send_at_iso.replace("Z", "+00:00"))
+                    delay = max(0, int((send_at_dt - now).total_seconds()))
+                except Exception:
+                    delay = 0
+            # Clear any previous error so a retry can succeed.
+            await db.orders.update_one(
+                {"id": doc["id"]},
+                {"$set": {"ticket_email_error": None}},
+            )
+            asyncio.create_task(_dispatch_ticket_email_after_delay(doc["id"], delay))
+            count += 1
+        if count:
+            logger.info("Rescheduled %d pending ticket email(s) on startup", count)
+    except Exception as exc:
+        logger.warning("Failed to reschedule pending ticket emails: %s", exc)
+
+
 
 
 @api_router.get("/orders", response_model=List[Order])
@@ -2691,6 +2730,7 @@ async def on_startup():
     # await seed_db()
     await seed_admin()
     await dedupe_visits()
+    await _reschedule_pending_ticket_emails()
 
 
 @app.on_event("shutdown")
