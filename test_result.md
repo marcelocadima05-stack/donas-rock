@@ -281,3 +281,7 @@ backend_results:
 # C1 PASS (right-panel display:none, 0 .cl-inline-panel). C2 PASS (nextElementSibling=.cl-inline-panel; iPhone panel top=471.9<600, bottom 855.4 <= next card top 865.4; Pixel top=472.9, next 866.5; icon matrix(.707,.707,-.707,.707)=rotate45; cards 07..13 pushed 865/962/1058/1155/1251). 
 # C3 PASS (qty 1, R$ 2.140,00). C4 PASS (06 panel removed; 07 panel has R$ 4.040,00 / R$ 4.540,00). C5 PASS (0 panels after toggle). C6 PASS (scrollY stays 0 after expand; wheel 200 -> panel & card move together dy=200). C7 PASS (aside x=74 w=380, right-panel x=478 w=728, empty-state shown, inline display:none, right panel switches 06/07).
 # Minor: ticket data-testids (inc-fem-06 etc.) are duplicated on mobile (hidden .cl-right-panel + inline panel) -> page.locator('[data-testid="inc-fem-06"]') hits strict mode; scope to '.cl-inline-panel'.
+
+## Testing agent (backend) - Admin login re-test (donas-rock) - /app/backend_test_admin.py
+# 20/20 PASS: POST /api/admin/login donas/Seinao10@@ -> 200 + JWT; wrong pw/wrong user -> 401 detail "Usuário ou senha inválidos"; /api/admin/{stats,visits,users,orders,events} -> 200 with token, 401 without token, 401 with garbage token; non-admin user JWT -> 403. Backend running fine after backend/.env creation. TEST user (test_admincheck@example.com) created by auto-register login was deleted by id.
+# Note: test_credentials.md lists admin@ticketmaster.com.br/admin123 as seeded user (email login is separate from panel login; panel login uses donas/Seinao10@@).
