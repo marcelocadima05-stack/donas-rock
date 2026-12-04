@@ -310,3 +310,6 @@ agent_communication:
 
 ## Testing agent re-verify (duplicate title fix, 1280x800)
 # Disk: all 6 html have `<span></span>` correct, 0 malformed. Screenshots of /identificacao,/dados,/pagamento-final,/pagamento-cartao,/checkout,/pagamento: title appears ONCE ("Rio Carnaval 2027 — Magia Sem Fim") in blue header, content laid out below header in the same layout as /checkout, no blank left side, no black logo block. pagamento-cartao also shows timer on right. PASS.
+
+## Testing agent (backend) - Resend email after APP_PUBLIC_URL fix (/app/backend_test_email.py)
+# PASS: POST /api/orders (X-Guest-Id header required) with customer_email=delivered@resend.dev -> 200; after ~6s admin GET shows email_sent_id=01a23e87-bf0d-7b87-a9a9-6ca627c1865d, email_sent_at 2026-12-04T00:50:13Z, email_error=null. backend.err.log shows `httpx POST https://api.resend.com/emails "HTTP/1.1 200 OK"`; no 'Reservation email failed'/'APP_PUBLIC_URL' errors after test. Order without email -> 200, customer_email/email_sent_id/email_sent_at/email_error all null (no email attempted). Both TEST_ orders deleted by id.
