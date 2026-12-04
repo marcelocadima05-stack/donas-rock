@@ -488,6 +488,20 @@ def _qr_png_data_uri(text: str) -> str:
         return ""
 
 
+def _qr_png_base64(text: str) -> str:
+    """Return the raw base64 PNG of a QR code (no 'data:' prefix),
+    for use as an email attachment with a Content-ID (cid:) reference."""
+    if qrcode is None:
+        return ""
+    try:
+        img = qrcode.make(text, box_size=6, border=2)
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        return base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+
 def _fmt_date_pt(dt: datetime) -> str:
     months = [
         "janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -579,17 +593,21 @@ def _build_ticket_card_html(
     ticket_code: str,
     qr_data_uri: str,
     poster_url: str,
+    qr_src: Optional[str] = None,
 ) -> str:
-    """Render ONE ticket card as inline HTML table, Ticketmaster-style."""
+    """Render ONE ticket card as inline HTML table, Ticketmaster-style.
+    `qr_src` wins when provided (e.g. 'cid:qr_0' for an attached PNG). Falls
+    back to `qr_data_uri` for callers that still embed the QR as a data URI."""
     poster_block = (
         f'<img src="{html.escape(poster_url)}" alt="" width="220" height="150" '
         f'style="display:block;width:220px;height:150px;object-fit:cover;border-radius:6px;border:0;">'
         if poster_url else ""
     )
+    src = qr_src or qr_data_uri
     qr_img = (
-        f'<img src="{qr_data_uri}" alt="QR Code" width="140" height="140" '
+        f'<img src="{html.escape(src) if qr_src else src}" alt="QR Code" width="140" height="140" '
         f'style="display:block;width:140px;height:140px;border:1px solid #e5e9f1;background:#fff;">'
-        if qr_data_uri else
+        if src else
         '<div style="width:140px;height:140px;background:#f2f4f8;border:1px solid #e5e9f1;"></div>'
     )
 
@@ -725,7 +743,11 @@ def _build_ticket_card_html(
 """
 
 
-def _build_tickets_html(order: Dict[str, Any]) -> str:
+def _build_tickets_html(order: Dict[str, Any]) -> tuple:
+    """Build the ticket email HTML plus the list of QR attachments (one per
+    ticket). Each attachment is `{filename, content, content_id}` where
+    `content` is a raw base64 PNG. The HTML references them via `cid:qr_{i}`,
+    which Gmail/Outlook/Apple Mail render inline from the attached parts."""
     customer_name = (order.get("customer_name") or "").strip() or "Cliente"
     event_title = (order.get("event_title") or "").strip() or "Evento"
     qty = max(1, int(order.get("qty") or 1))
@@ -769,10 +791,21 @@ def _build_tickets_html(order: Dict[str, Any]) -> str:
     poster_url = poster if poster.startswith("http") else ""
 
     cards_html = []
+    attachments: list = []
     for i in range(1, qty + 1):
         locator = _random_locator()
         ticket_code = _random_ticket_code()
-        qr_data = _qr_png_data_uri(ticket_code)
+        qr_b64 = _qr_png_base64(ticket_code)
+        cid = f"qr_{i}"
+        if qr_b64:
+            attachments.append({
+                "filename": f"qr_{i}.png",
+                "content": qr_b64,
+                "content_id": cid,
+            })
+            qr_src = f"cid:{cid}"
+        else:
+            qr_src = ""
         cards_html.append(_build_ticket_card_html(
             index=i, total=qty,
             event_title=event_title,
@@ -791,8 +824,9 @@ def _build_tickets_html(order: Dict[str, Any]) -> str:
             purchase_date_str=purchase_date_str,
             locator=locator,
             ticket_code=ticket_code,
-            qr_data_uri=qr_data,
+            qr_data_uri="",
             poster_url=poster_url,
+            qr_src=qr_src,
         ))
 
     info_block = f"""
@@ -825,7 +859,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> str:
 </table>
 """
 
-    return f"""<!doctype html>
+    html_doc = f"""<!doctype html>
 <html lang="pt-BR">
 <head><meta charset="utf-8"><title>Seus ingressos — {BRAND_NAME}</title></head>
 <body style="margin:0;padding:0;background:#eef1f6;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
@@ -837,6 +871,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> str:
   </td></tr>
 </table>
 </body></html>"""
+    return html_doc, attachments
 
 
 def _build_tickets_text(order: Dict[str, Any]) -> str:
@@ -864,7 +899,7 @@ async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
         raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
 
     subject = f"🎟️ Seus ingressos — {order.get('event_title','') or BRAND_NAME} (#{order.get('order_number','')})"
-    html_body = _build_tickets_html(order)
+    html_body, attachments = _build_tickets_html(order)
     text_body = _build_tickets_text(order)
 
     _assert_safe_email(subject, html_body)
@@ -876,6 +911,10 @@ async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
         "html": html_body,
         "text": text_body,
     }
+    if attachments:
+        # Resend accepts attachments inline when they have a content_id; email
+        # clients then render them via `<img src="cid:...">` in the HTML.
+        payload["attachments"] = attachments
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",

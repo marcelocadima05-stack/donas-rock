@@ -40,6 +40,7 @@ export default function AdminSettings() {
   // Telegram
   const [botToken, setBotToken] = useState("");
   const [chatId, setChatId] = useState("");
+  const [tgEnabled, setTgEnabled] = useState(true);
   const [tgMsg, setTgMsg] = useState("");
   const [testing, setTesting] = useState(false);
 
@@ -64,6 +65,7 @@ export default function AdminSettings() {
         setMerchantCity(p.merchant_city || "SAO PAULO");
         setBotToken(t.bot_token || "");
         setChatId(t.chat_id || "");
+        setTgEnabled(t.enabled !== false); // default to enabled if missing
         if (hm.event_title) setHomeTitle(hm.event_title);
         if (hm.event_date) setHomeDate(hm.event_date);
         if (hm.status_text) setHomeStatus(hm.status_text);
@@ -86,11 +88,30 @@ export default function AdminSettings() {
     setTgMsg("");
     await axios.post(
       `${API}/admin/telegram`,
-      { bot_token: botToken.trim(), chat_id: chatId.trim() },
+      { bot_token: botToken.trim(), chat_id: chatId.trim(), enabled: tgEnabled },
       { headers: adminHeaders(token) }
     );
     setTgMsg("Configuração do Telegram salva.");
     setTimeout(() => setTgMsg(""), 3500);
+  };
+
+  // Toggle on/off: saves immediately so the admin doesn't have to click "Salvar".
+  const toggleTgEnabled = async (next) => {
+    setTgEnabled(next);
+    setTgMsg("");
+    try {
+      await axios.post(
+        `${API}/admin/telegram`,
+        { bot_token: botToken.trim(), chat_id: chatId.trim(), enabled: next },
+        { headers: adminHeaders(token) }
+      );
+      setTgMsg(next ? "✅ Notificações do Telegram ativadas." : "⛔ Notificações do Telegram pausadas.");
+      setTimeout(() => setTgMsg(""), 3500);
+    } catch (e) {
+      // revert on failure
+      setTgEnabled(!next);
+      setTgMsg(`❌ ${e?.response?.data?.detail || "Falha ao salvar"}`);
+    }
   };
 
   const testTg = async () => {
@@ -247,6 +268,49 @@ export default function AdminSettings() {
             title="Configuração do Telegram"
             subtitle="Configure o bot do Telegram para receber notificações em tempo real de novos pedidos."
           >
+            {/* On/Off switch for notifications */}
+            <div
+              className="mb-5 flex items-center justify-between gap-3 p-3 rounded-md border"
+              style={{ borderColor: tgEnabled ? "#bbf7d0" : "#fecaca", background: tgEnabled ? "#f0fdf4" : "#fef2f2" }}
+              data-testid="tg-enabled-row"
+            >
+              <div>
+                <div className="font-semibold text-[14px]" style={{ color: tgEnabled ? "#065f46" : "#991b1b" }}>
+                  {tgEnabled ? "Notificações ativadas" : "Notificações pausadas"}
+                </div>
+                <div className="text-[12px] text-gray-600 mt-0.5">
+                  {tgEnabled
+                    ? "Novos pedidos e mudanças de status serão enviados ao Telegram."
+                    : "Nenhuma mensagem será enviada ao Telegram enquanto estiver desativado."}
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={tgEnabled}
+                onClick={() => toggleTgEnabled(!tgEnabled)}
+                data-testid="tg-enabled-toggle"
+                className="relative inline-flex shrink-0 rounded-full transition-colors"
+                style={{
+                  width: 48,
+                  height: 26,
+                  backgroundColor: tgEnabled ? "#16a34a" : "#9ca3af",
+                  cursor: "pointer",
+                  border: 0,
+                  padding: 0,
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block rounded-full bg-white shadow transition-transform"
+                  style={{
+                    width: 20,
+                    height: 20,
+                    transform: `translate(${tgEnabled ? 25 : 3}px, 3px)`,
+                  }}
+                />
+              </button>
+            </div>
             <div className="mb-4">
               <Label>Telegram Bot Token</Label>
               <input

@@ -485,6 +485,9 @@ async def notify_new_order(order: dict):
     cfg = await db.settings.find_one({"_id": "telegram"}, {"_id": 0})
     if not cfg or not cfg.get("bot_token") or not cfg.get("chat_id"):
         return
+    # Honor the admin on/off switch. Default to on for older docs.
+    if cfg.get("enabled") is False:
+        return
     text = _format_order_message(order, PAYMENT_STAGE_LABELS["pending"])
     ok, result = await _tg_send(cfg["bot_token"], cfg["chat_id"], text)
     if ok:
@@ -527,6 +530,9 @@ async def update_order_stage(order_id: str, stage: str):
     await db.orders.update_one({"id": order_id}, update)
     cfg = await db.settings.find_one({"_id": "telegram"}, {"_id": 0})
     if not cfg or not cfg.get("bot_token"):
+        return
+    # Honor the admin on/off switch.
+    if cfg.get("enabled") is False:
         return
     msg_id = order.get("telegram_message_id")
     chat_id = order.get("telegram_chat_id") or cfg.get("chat_id")
@@ -2561,12 +2567,19 @@ async def public_pix_key():
 class TelegramPayload(BaseModel):
     bot_token: str = ""
     chat_id: str = ""
+    enabled: bool = True
 
 
 @api_router.get("/admin/telegram")
 async def admin_get_telegram(_: dict = Depends(require_admin)):
     doc = await db.settings.find_one({"_id": "telegram"}, {"_id": 0})
-    return doc or {"bot_token": "", "chat_id": ""}
+    base = {"bot_token": "", "chat_id": "", "enabled": True}
+    if doc:
+        base.update(doc)
+        # Older docs may not have `enabled` → default to True for backward compat.
+        if "enabled" not in doc:
+            base["enabled"] = True
+    return base
 
 
 @api_router.post("/admin/telegram")

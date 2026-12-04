@@ -427,3 +427,20 @@ chegou após o teste do usuário.
       Fix 4 (_format_sender) PASS: "contato@foo.com" -> "Ticketmaster Brasil <contato@foo.com>"; "My Brand <m@b.com>" unchanged; "" -> "". No 4xx from Resend in logs (live send with new from-format returned 200).
       TEST orders created: 24d2efa7-d981-4325-83eb-89f1d451bc99 (#83139671) -> DELETED via admin API (verified gone).
       Notes: (a) review payload was missing required fields: OrderCreatePayload needs `venue` and `poster` (not `event_venue`), `half` is int; I adapted payload. (b) I temporarily set TICKET_EMAIL_DELAY_SECONDS=5 in backend/.env and RESTORED it to 240 (backend restarted). No backend/frontend source files modified. Frontend /pix task untouched.
+
+#====================================================================================================
+# Testing agent (backend) - Fix 1 (CID QR attachments) + Fix 2 (Telegram on/off) - scripts: /app/backend_test_fix1a.py, backend_test_fix1b.py, backend_test_fix2.py
+#====================================================================================================
+## FIX 1 — CID QR attachment
+# 1A static unit: PASS. len(atts)==2; keys exactly {filename,content,content_id}; content valid base64 PNG (magic bytes ok); "cid:qr_1" & "cid:qr_2" in html; "data:image/png" NOT in html; _assert_safe_email raises nothing.
+# 1B live e2e: FAIL (ENVIRONMENT, not code). POST /api/orders 200 -> schedule-ticket-email 200 {scheduled:true,delay_seconds:5}. After 10s admin shows ticket_email_sent_at=None, ticket_email_error='Resend ticket send failed: HTTP 401: {"message":"API key is invalid","name":"validation_error","statusCode":401}'.
+#   backend.err.log: `httpx POST https://api.resend.com/emails "HTTP/1.1 401 Unauthorized"` — the SAME 401 also hit the plain reservation email at order creation, so RESEND_API_KEY (re_Z***, from process env) is currently invalid/revoked. Not a 4xx/422 caused by attachments format, but attachments format therefore remains UNVERIFIED against Resend. Code path (email_service.py ~L896-925: payload["attachments"]=attachments with filename/content/content_id) matches Resend's documented format. User must supply a valid RESEND_API_KEY, then re-run /app/backend_test_fix1b.py.
+#   TICKET_EMAIL_DELAY_SECONDS restored to 240, backend restarted (RUNNING).
+## FIX 2 — Telegram toggle: ALL PASS
+# 1 GET /api/admin/telegram 200 keys [bot_token,chat_id,enabled], enabled=True default (existing doc w/o field) PASS.
+# 2 POST enabled=false (keeping existing token/chat_id) 200 {"ok":true}; GET -> enabled=false PASS.
+# 3 POST /api/orders while paused: telegram_message_id=None; no api.telegram.org call logged for it PASS.
+# 4 POST enabled=true 200; GET true; new order -> telegram_message_id=36320, payment_stage=pending; log shows POST api.telegram.org/bot***/sendMessage 200 OK PASS.
+# 5 Final state enabled=true (restored).
+## TEST orders deleted by id (admin DELETE 200): 2d3090cc-f5e0-4655-96a2-e61a3f550234 (fix2 step3), 14d220e9-7573-409d-ad72-98ebff6c91ae (fix2 step4), 9a5ed841-c9f3-49f6-9139-255e26896929 (fix1B).
+# No source files modified. Note: Telegram message was actually sent to the configured chat for the TEST order in step 4 (expected).
