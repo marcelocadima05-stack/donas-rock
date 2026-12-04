@@ -69,7 +69,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Projeto importado novamente do GitHub `tutorsofaccounting-design/donas-novo-rock-in-rio-3` (branch main).
 - Dependências reinstaladas: `pip install -r requirements.txt` + `yarn install`.
 - Backend FastAPI rodando em :8001 (supervisor) — endpoint `/api/` retorna `{"message":"Ticketmaster Clone API"}`.
-- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://projeto-aqui-3--4nkmk9g4.preview.emergentagent.com.
+- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://meu-projeto-44--5sqznfwe.preview.emergentagent.com.
 - Admin seed: `admin@ticketmaster.com.br` (já criado no MongoDB local).
 - `.env` protegidos preservados (MONGO_URL, DB_NAME, REACT_APP_BACKEND_URL).
 
