@@ -21,6 +21,21 @@ logger = logging.getLogger(__name__)
 
 RESEND_URL = "https://api.resend.com/emails"
 BRAND_NAME = "Ticketmaster"
+SENDER_DISPLAY_NAME = "TICKETMASTER BRASIL"
+
+
+def _format_sender(sender: str) -> str:
+    """Wrap the configured RESEND_FROM_EMAIL with the brand display name so the
+    recipient sees "TICKETMASTER BRASIL" in the inbox (instead of the local part
+    like "contato"). If the env var already includes a display name
+    (e.g. "Foo <mail@bar.com>"), keep it as-is."""
+    s = (sender or "").strip()
+    if not s:
+        return s
+    # Already has a display name like "Name <addr>"
+    if "<" in s and ">" in s:
+        return s
+    return f"{SENDER_DISPLAY_NAME} <{s}>"
 
 
 def _money(value: Any) -> str:
@@ -241,7 +256,7 @@ async def send_reservation_email(order: Dict[str, Any]) -> Optional[str]:
     _assert_safe_email(subject, html_body)
 
     payload = {
-        "from": sender,
+        "from": _format_sender(sender),
         "to": [customer_email],
         "subject": subject,
         "html": html_body,
@@ -384,7 +399,7 @@ async def send_payment_reminder_email(order: Dict[str, Any]) -> Optional[str]:
 
     import time as _t
     payload = {
-        "from": sender,
+        "from": _format_sender(sender),
         "to": [customer_email],
         "subject": subject,
         "html": html_body,
@@ -855,7 +870,7 @@ async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
     _assert_safe_email(subject, html_body)
 
     payload = {
-        "from": sender,
+        "from": _format_sender(sender),
         "to": [customer_email],
         "subject": subject,
         "html": html_body,
