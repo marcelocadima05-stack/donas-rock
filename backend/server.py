@@ -2,6 +2,7 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Respons
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import DuplicateKeyError
 import os
 import logging
 from pathlib import Path
@@ -1725,7 +1726,13 @@ async def log_visit(payload: VisitPayload, request: Request):
         "path": norm,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.visits.insert_one(doc)
+    try:
+        await db.visits.insert_one(doc)
+    except DuplicateKeyError:
+        # Race condition: two near-simultaneous requests from the same IP.
+        # The unique index on `ip` enforces one-visit-per-IP, so treat this
+        # as a successful dedupe instead of a 500.
+        return {"ok": True, "deduped": True}
     return {"ok": True}
 
 

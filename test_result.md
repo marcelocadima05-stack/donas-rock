@@ -285,3 +285,8 @@ backend_results:
 ## Testing agent (backend) - Admin login re-test (donas-rock) - /app/backend_test_admin.py
 # 20/20 PASS: POST /api/admin/login donas/Seinao10@@ -> 200 + JWT; wrong pw/wrong user -> 401 detail "Usuário ou senha inválidos"; /api/admin/{stats,visits,users,orders,events} -> 200 with token, 401 without token, 401 with garbage token; non-admin user JWT -> 403. Backend running fine after backend/.env creation. TEST user (test_admincheck@example.com) created by auto-register login was deleted by id.
 # Note: test_credentials.md lists admin@ticketmaster.com.br/admin123 as seeded user (email login is separate from panel login; panel login uses donas/Seinao10@@).
+
+## Testing agent - Visit tracking fix verification (Home.jsx POST /api/visits)
+# PASS: new browser context on / fired POST /api/visits {"path":"/"} -> 200 {"ok":true}; total_visits 2 -> 3 (API + dashboard "ACESSOS" card = 3); modal "Acessos — visitas ao site" lists rows IP/Localização/Dispositivo/Página "/"/Data-Hora (new IP 34.170.12.145 on top). Reload -> POST 200 {"ok":true,"deduped":true}, count stays 3.
+# NOT DONE (by design): did NOT call DELETE /api/admin/visits (bulk delete of existing real data, forbidden by test rules); baseline was 2 visits instead of 0.
+# Minor: home fires TWO concurrent POST /api/visits on load (Home.jsx useEffect + likely rio-carnaval.html/StrictMode). Race: both pass find_one, second insert_one hits unique index ip_1 -> DuplicateKeyError -> HTTP 500 (seen in backend.err.log, console "Failed to load resource 500"). Count remains correct, UI unaffected. Fix: wrap insert_one in try/except DuplicateKeyError -> return {"ok":True,"deduped":True} (or use update_one upsert with $setOnInsert).
