@@ -290,3 +290,23 @@ backend_results:
 # PASS: new browser context on / fired POST /api/visits {"path":"/"} -> 200 {"ok":true}; total_visits 2 -> 3 (API + dashboard "ACESSOS" card = 3); modal "Acessos — visitas ao site" lists rows IP/Localização/Dispositivo/Página "/"/Data-Hora (new IP 34.170.12.145 on top). Reload -> POST 200 {"ok":true,"deduped":true}, count stays 3.
 # NOT DONE (by design): did NOT call DELETE /api/admin/visits (bulk delete of existing real data, forbidden by test rules); baseline was 2 visits instead of 0.
 # Minor: home fires TWO concurrent POST /api/visits on load (Home.jsx useEffect + likely rio-carnaval.html/StrictMode). Race: both pass find_one, second insert_one hits unique index ip_1 -> DuplicateKeyError -> HTTP 500 (seen in backend.err.log, console "Failed to load resource 500"). Count remains correct, UI unaffected. Fix: wrap insert_one in try/except DuplicateKeyError -> return {"ok":True,"deduped":True} (or use update_one upsert with $setOnInsert).
+
+## Testing agent (duplicate title visual fix) 
+frontend:
+  - task: "Remove duplicate event title in identificacao/dados/pagamento-final/pagamento-cartao headers"
+    implemented: true
+    working: true
+    file: "frontend/public/{identificacao,dados,pagamento-final,pagamento-cartao}.html"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "Duplicate title IS gone (title appears once on all 6 pages; /checkout and /pagamento regression OK; no black logo block). BUT the edit introduced malformed HTML: line 235 is `<span></span` (missing closing `>`) in all 4 files. The parser swallows the following `</div>` so div.info is never closed and the rest of the page (reserve bar, steps, form, footer) nests inside .order-top/.order-detail. Result: layout broken on these 4 pages - left half of page blank, form content shifted right and overlapping/under the blue header (DOM: .order-top outerHTML 8088 chars vs 464 on checkout; #cooldown_reservation is inside .order-detail instead of .order-top). Fix: change `<span></span` to `<span></span>` in all 4 files (git diff HEAD shows original had `</span>`)."
+agent_communication:
+  - agent: "testing"
+    message: "Duplicate title fixed but fix introduced a regression: missing '>' in `<span></span` on line 235 of the 4 html files breaks page layout. Add the '>' ."
+
+## Testing agent re-verify (duplicate title fix, 1280x800)
+# Disk: all 6 html have `<span></span>` correct, 0 malformed. Screenshots of /identificacao,/dados,/pagamento-final,/pagamento-cartao,/checkout,/pagamento: title appears ONCE ("Rio Carnaval 2027 — Magia Sem Fim") in blue header, content laid out below header in the same layout as /checkout, no blank left side, no black logo block. pagamento-cartao also shows timer on right. PASS.
