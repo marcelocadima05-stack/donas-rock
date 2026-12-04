@@ -1,4 +1,4 @@
-import { X, User, MapPin, CreditCard, QrCode, Download, History, Check, Ban, KeyRound } from "lucide-react";
+import { X, User, MapPin, CreditCard, QrCode, Download, History, Check, Ban, KeyRound, Send } from "lucide-react";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { formatOrderTxt, downloadTxt } from "../../lib/exportOrders";
@@ -86,6 +86,7 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
   const { token } = useAdminAuth();
   const [acting, setActing] = useState(null); // "decline" | "approve" | null
   const [order, setOrder] = useState(initial);
+  const [sendingReminder, setSendingReminder] = useState(false);
 
   // Keep the modal synced with the database every 1s so the admin sees new
   // verification codes / stage changes without closing and reopening.
@@ -117,6 +118,28 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
     } catch (e) {
       alert(kind === "decline" ? "Falha ao recusar cartão." : "Falha ao aprovar pagamento.");
       setActing(null);
+    }
+  };
+
+  const sendReminder = async () => {
+    if (sendingReminder) return;
+    if (!(order.customer_email || "").trim()) {
+      alert("Este pedido não tem e-mail cadastrado.");
+      return;
+    }
+    if (order.status === "paid") {
+      alert("Este pedido já está pago.");
+      return;
+    }
+    if (!window.confirm(`Enviar lembrete de pagamento para ${order.customer_email}?`)) return;
+    setSendingReminder(true);
+    try {
+      await axios.post(`${API}/admin/orders/${order.id}/remind`, {}, { headers: adminHeaders(token) });
+      alert("Lembrete enviado com sucesso!");
+    } catch (e) {
+      alert("Falha ao enviar lembrete: " + (e?.response?.data?.detail || e?.message || "erro"));
+    } finally {
+      setSendingReminder(false);
     }
   };
 
@@ -394,7 +417,7 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-gray-200 flex justify-between items-center gap-3">
+        <div className="px-5 py-3 border-t border-gray-200 flex justify-between items-center gap-3 flex-wrap">
           <button
             onClick={() => {
               const txt = formatOrderTxt(order);
@@ -407,14 +430,29 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
             <Download size={15} />
             Baixar dados
           </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-md text-[13px] font-semibold text-white"
-            style={{ backgroundColor: "var(--tm-blue)" }}
-            data-testid="close-details-footer"
-          >
-            Fechar
-          </button>
+          <div className="flex items-center gap-2">
+            {order.status !== "paid" && (order.customer_email || "").trim() && (
+              <button
+                onClick={sendReminder}
+                disabled={sendingReminder}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: "#7c3aed" }}
+                data-testid="send-reminder-single"
+                title="Enviar e-mail lembrando o pagamento deste pedido"
+              >
+                <Send size={15} className={sendingReminder ? "animate-pulse" : ""} />
+                {sendingReminder ? "Enviando..." : "Enviar Lembrete"}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-md text-[13px] font-semibold text-white"
+              style={{ backgroundColor: "var(--tm-blue)" }}
+              data-testid="close-details-footer"
+            >
+              Fechar
+            </button>
+          </div>
         </div>
       </div>
     </div>

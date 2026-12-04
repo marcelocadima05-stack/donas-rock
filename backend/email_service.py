@@ -275,3 +275,148 @@ async def send_reservation_email(order: Dict[str, Any]) -> Optional[str]:
         return data.get("id")
     except Exception:
         return None
+
+
+def _build_reminder_html(order: Dict[str, Any], payment_url: str) -> str:
+    customer_name = html.escape((order.get("customer_name") or "Cliente").strip())
+    event_title = html.escape((order.get("event_title") or "").strip())
+    event_subtitle = html.escape((order.get("event_subtitle") or "").strip())
+    session_label = html.escape((order.get("session_label") or "").strip())
+    sector_name = html.escape((order.get("sector_name") or "").strip())
+    qty = int(order.get("qty") or 0)
+    total = _money(order.get("total"))
+    order_number = html.escape(str(order.get("order_number") or ""))
+
+    event_line = event_title
+    if event_subtitle:
+        event_line = f"{event_title} &mdash; {event_subtitle}"
+
+    session_block = ""
+    if session_label or sector_name or qty:
+        detail_parts = []
+        if session_label:
+            detail_parts.append(session_label)
+        if sector_name:
+            detail_parts.append(sector_name)
+        if qty:
+            detail_parts.append(f"{qty} ingresso(s)")
+        session_block = f'<p style="margin:0 0 8px 0;color:#1f2a44;font-size:14px;">{" &middot; ".join(detail_parts)}</p>'
+
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Lembrete de pagamento</title></head>
+<body style="margin:0;padding:0;background:#f1f3f8;font-family:Helvetica,Arial,sans-serif;color:#1f2a44;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f3f8;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:12px;overflow:hidden;">
+<tr><td style="background:#024DDF;padding:24px;text-align:center;">
+<h1 style="margin:0;font-size:22px;color:#fff;font-weight:700;">Lembrete de pagamento</h1>
+<p style="margin:6px 0 0 0;color:#dbe7ff;font-size:13px;">{BRAND_NAME}</p>
+</td></tr>
+<tr><td style="padding:28px 24px 8px 24px;">
+<p style="margin:0 0 14px 0;font-size:16px;color:#1f2a44;">Ol&aacute;, <strong>{customer_name}</strong>!</p>
+<p style="margin:0 0 14px 0;font-size:15px;color:#1f2a44;line-height:1.5;">
+Notamos que sua reserva <strong>#{order_number}</strong> ainda est&aacute; com <strong>pagamento pendente</strong>.
+Para garantir seus ingressos, finalize o pagamento o quanto antes &mdash; vagas s&atilde;o limitadas.
+</p>
+<div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin:16px 0;">
+<p style="margin:0 0 6px 0;color:#024DDF;font-size:15px;font-weight:700;">{event_line}</p>
+{session_block}
+<p style="margin:0;color:#1f2a44;font-size:18px;font-weight:700;">Total: R$ {total}</p>
+</div>
+<p style="margin:16px 0 20px 0;font-size:15px;color:#1f2a44;line-height:1.5;">
+Clique no bot&atilde;o abaixo para abrir sua reserva e finalizar o pagamento em poucos cliques:
+</p>
+<p style="text-align:center;margin:24px 0;">
+<a href="{payment_url}" style="display:inline-block;background:#024DDF;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 32px;border-radius:8px;font-size:15px;">Pagar agora</a>
+</p>
+<p style="margin:16px 0 0 0;font-size:12px;color:#6b7280;line-height:1.5;">
+Caso j&aacute; tenha efetuado o pagamento, por favor desconsidere este e-mail. Este &eacute; um lembrete autom&aacute;tico.
+</p>
+</td></tr>
+<tr><td style="padding:16px 24px 24px 24px;text-align:center;border-top:1px solid #f1f3f8;">
+<p style="margin:0;color:#6b7280;font-size:12px;">&copy; {BRAND_NAME}</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>"""
+
+
+def _build_reminder_text(order: Dict[str, Any], payment_url: str) -> str:
+    name = (order.get("customer_name") or "Cliente").strip()
+    return (
+        f"Olá, {name}!\n\n"
+        f"Sua reserva #{order.get('order_number','')} ({order.get('event_title','')}) "
+        f"ainda está com pagamento pendente.\n"
+        f"Total: R$ {_money(order.get('total'))}.\n\n"
+        f"Para finalizar, acesse: {payment_url}\n\n"
+        "Se já pagou, desconsidere este lembrete.\n"
+    )
+
+
+async def send_payment_reminder_email(order: Dict[str, Any]) -> Optional[str]:
+    """
+    Sends the payment-reminder email for a pending order. Returns the Resend
+    message id on success, or None if the email was skipped (no address).
+    Raises RuntimeError on provider failures so the caller can log.
+    """
+    customer_email = (order.get("customer_email") or "").strip()
+    if not customer_email:
+        return None
+
+    token = order.get("reservation_token")
+    if not token:
+        raise RuntimeError("reservation_token missing on order")
+
+    api_key = os.environ.get("RESEND_API_KEY")
+    sender = os.environ.get("RESEND_FROM_EMAIL")
+    if not api_key or not sender:
+        raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
+
+    payment_url = _build_payment_url(token)
+    subject = f"Lembrete: finalize o pagamento do pedido #{order.get('order_number','')}"
+    html_body = _build_reminder_html(order, payment_url)
+    text_body = _build_reminder_text(order, payment_url)
+
+    _assert_safe_email(subject, html_body)
+
+    import time as _t
+    payload = {
+        "from": sender,
+        "to": [customer_email],
+        "subject": subject,
+        "html": html_body,
+        "text": text_body,
+    }
+    # Use a time-based idempotency key so each manual reminder is deduped per
+    # minute (keeps Resend happy if the admin double-clicks) but still allows
+    # multiple reminders over time.
+    stamp = int(_t.time() // 60)
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Idempotency-Key": f"reminder/{order.get('id') or token}/{stamp}",
+    }
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
+        response = None
+        for attempt in range(3):
+            response = await client.post(RESEND_URL, headers=headers, json=payload)
+            if response.status_code != 429:
+                break
+            delay = float(response.headers.get("retry-after", 2 ** attempt))
+            await asyncio.sleep(min(delay, 10))
+
+    if response is None:
+        raise RuntimeError("Resend: no response")
+
+    if response.status_code >= 400:
+        raise RuntimeError(
+            f"Resend send failed: HTTP {response.status_code}: {response.text[:400]}"
+        )
+    try:
+        return response.json().get("id")
+    except Exception:
+        return None

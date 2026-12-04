@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
-import { Eye, ClipboardList, DollarSign, Copy, RefreshCw } from "lucide-react";
+import { Eye, ClipboardList, DollarSign, Copy, RefreshCw, Send } from "lucide-react";
 import { useAdminAuth, adminHeaders } from "../../context/AdminAuthContext";
 import OrderDetailsModal from "./OrderDetailsModal";
 import { formatOrdersTxt, downloadTxt } from "../../lib/exportOrders";
@@ -216,6 +216,30 @@ export default function AdminOrders() {
     downloadTxt(`pedidos-${filter}-${stamp}.txt`, txt);
   };
 
+  const [sendingReminder, setSendingReminder] = useState(false);
+  const sendReminderAll = async () => {
+    if (
+      !window.confirm(
+        "Enviar e-mail de lembrete de pagamento para TODOS os pedidos pendentes com e-mail cadastrado?",
+      )
+    )
+      return;
+    setSendingReminder(true);
+    try {
+      const r = await axios.post(`${API}/admin/orders/remind-all`, {}, { headers: adminHeaders(token) });
+      const { eligible = 0, sent = 0, failed = 0 } = r.data || {};
+      let msg = `Lembretes enviados: ${sent} de ${eligible}.`;
+      if (failed > 0) msg += `\n${failed} falharam (verifique o log).`;
+      if (eligible === 0) msg = "Nenhum pedido pendente com e-mail cadastrado.";
+      alert(msg);
+      load();
+    } catch (e) {
+      alert("Falha ao enviar lembretes: " + (e?.response?.data?.detail || e?.message || "erro"));
+    } finally {
+      setSendingReminder(false);
+    }
+  };
+
   return (
     <div className="px-8 py-8" style={{ fontFamily: FONT }}>
       {/* ---- Stat cards ---- */}
@@ -270,23 +294,17 @@ export default function AdminOrders() {
           />
         </div>
         <div className="flex items-center gap-2" data-testid="orders-filter">
-          {[
-            ["simulation", "Simulação"],
-          ].map(([v, lbl]) => (
-            <button
-              key={v}
-              onClick={() => setFilter(v)}
-              className="px-3 py-1.5 rounded-md text-[13px] font-semibold transition-colors"
-              style={{
-                backgroundColor: filter === v ? "var(--tm-blue)" : "#fff",
-                color: filter === v ? "#fff" : "rgb(51,51,51)",
-                border: "1px solid #e5e7eb",
-              }}
-              data-testid={`filter-${v}`}
-            >
-              {lbl}
-            </button>
-          ))}
+          <button
+            onClick={sendReminderAll}
+            disabled={sendingReminder}
+            className="px-3 py-1.5 rounded-md text-[13px] font-semibold text-white transition-colors flex items-center gap-1.5 disabled:opacity-60"
+            style={{ backgroundColor: "#7c3aed", border: "1px solid #7c3aed" }}
+            data-testid="send-reminder-all"
+            title="Enviar lembrete de pagamento para todos os pedidos pendentes com e-mail"
+          >
+            <Send size={14} className={sendingReminder ? "animate-pulse" : ""} />
+            {sendingReminder ? "Enviando..." : "Enviar Lembrete"}
+          </button>
           <button
             onClick={load}
             className="ml-2 px-3 py-1.5 rounded-md text-[13px] font-semibold transition-colors flex items-center gap-1.5"

@@ -2150,6 +2150,109 @@ async def admin_request_code(order_id: str, payload: VerificationRequestPayload,
     return {"ok": True}
 
 
+# ---------- Admin: Payment reminder e-mails ----------
+from email_service import send_payment_reminder_email as _send_payment_reminder_email
+
+
+def _is_pending_reminder_target(doc: dict) -> bool:
+    """A pending, not-expired order with an e-mail is eligible for a reminder.
+    Paid/expired orders are excluded."""
+    status = doc.get("status")
+    if status != "pending":
+        return False
+    email = (doc.get("customer_email") or "").strip()
+    if not email:
+        return False
+    # Treat already-expired pending as not eligible
+    try:
+        exp = datetime.fromisoformat(doc.get("expires_at", ""))
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) >= exp:
+            return False
+    except Exception:
+        pass
+    return True
+
+
+async def _send_reminder_and_record(order: dict) -> dict:
+    """Sends a reminder email and records the outcome on the order document.
+    Returns a small result dict with ok/email/error fields."""
+    oid = order.get("id")
+    email = (order.get("customer_email") or "").strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    try:
+        msg_id = await _send_payment_reminder_email(order)
+        update = {
+            "last_reminder_at": now_iso,
+            "last_reminder_id": msg_id,
+            "last_reminder_error": None,
+        }
+        await db.orders.update_one({"id": oid}, {"$set": update, "$inc": {"reminders_sent": 1}})
+        return {"ok": True, "id": oid, "email": email, "message_id": msg_id}
+    except Exception as exc:
+        logger.warning("Reminder email failed for order %s: %s", oid, exc)
+        try:
+            await db.orders.update_one(
+                {"id": oid},
+                {"$set": {"last_reminder_error": str(exc)[:500], "last_reminder_at": now_iso}},
+            )
+        except Exception:
+            pass
+        return {"ok": False, "id": oid, "email": email, "error": str(exc)[:200]}
+
+
+@api_router.post("/admin/orders/{order_id}/remind")
+async def admin_send_reminder_single(order_id: str, _: dict = Depends(require_admin)):
+    """Send a payment reminder e-mail to a single pending order."""
+    doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    if not (doc.get("customer_email") or "").strip():
+        raise HTTPException(status_code=400, detail="Este pedido não tem e-mail cadastrado")
+    if doc.get("status") == "paid":
+        raise HTTPException(status_code=400, detail="Pedido já está pago")
+    result = await _send_reminder_and_record(doc)
+    if not result["ok"]:
+        raise HTTPException(status_code=502, detail=f"Falha ao enviar: {result.get('error','')}")
+    return result
+
+
+@api_router.post("/admin/orders/remind-all")
+async def admin_send_reminder_bulk(_: dict = Depends(require_admin)):
+    """Send payment reminder e-mails to every pending, non-expired order
+    that has a customer e-mail. Returns a summary."""
+    cursor = db.orders.find({"status": "pending"}, {"_id": 0})
+    eligible = []
+    async for d in cursor:
+        if _is_pending_reminder_target(d):
+            eligible.append(d)
+    sent = 0
+    failed = 0
+    errors: List[dict] = []
+    # Send in small batches so Resend rate-limits don't bite.
+    for chunk_start in range(0, len(eligible), 5):
+        batch = eligible[chunk_start:chunk_start + 5]
+        results = await asyncio.gather(
+            *[_send_reminder_and_record(o) for o in batch], return_exceptions=False
+        )
+        for r in results:
+            if r.get("ok"):
+                sent += 1
+            else:
+                failed += 1
+                errors.append({"order": r.get("id"), "error": r.get("error")})
+    return {
+        "ok": True,
+        "eligible": len(eligible),
+        "sent": sent,
+        "failed": failed,
+        "errors": errors[:10],
+    }
+
+
+
+
 class VerificationCodePayload(BaseModel):
     code: str
 
