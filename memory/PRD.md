@@ -78,6 +78,13 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Novo cálculo: desconto de 10% sobre o subtotal dos ingressos (não incide sobre o seguro), linha `data-testid=pc-pix-discount` no resumo, já subtraído do total exibido em `#summary-total`.
 - Testado via testing_agent: 11/11 (100%) — cenários com/sem seguro, carrinho vazio, clique no PIX ainda navega para /pix normalmente.
 
+## /pagamento-cartao — ajuste 3 (05/Dez/2026)
+- NOTA: `html{font-size:62.5%}` nessa página → 1rem = 10px (por isso valores pequenos antes).
+- Fontes aumentadas (~21px títulos, ~16-17px textos), PIX 46% / Resumo 54% de largura, ícone do PIX removido.
+- Cronômetro "A reserva expira em" agora real: 30 min decrescente (localStorage `dr_reservation_deadline`); ao zerar limpa carrinho e redireciona para `/`; clique no PIX remove a chave.
+- Widget de acessibilidade A-/A+ removido de todas as telas/viewports (dr-auth.js).
+- Testado (iteration_9): 100%. Pendência opcional: voltar após expirar reinicia 30 min em vez de redirecionar.
+
 ## Histórico de implementações
 - 2026-06-04: Projeto trazido do GitHub e dependências instaladas.
 - 2026-06-04: Botões COMPRE AGORA / ESCOLHA SEU DIA da home corrigidos.

@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only test of /pagamento-cartao changes (iframe pagamento-cartao.html inside React wrapper). All 8 requested checks PASS: real 30:00 countdown ticks every second (30:00->29:59->29:58->29:57), deadline in localStorage is ~now+30min and survives reload (29:54 after reload, not reset); a deadline 6s in the future expires and the top window goes to '/' with dr_cart/dr_insurance/dr_reservation_deadline all removed; PIX click shows 'Processando pagamento PIX' overlay, removes dr_reservation_deadline, and goes to /pix; desktop 1920 layout: PIX card 552px (~46%) next to a wider Resumo card, PIX h2 21px, p 16px, resumo h2 21px, discount row 17px, badge visible; the .option-icon is display:none with no visible icon/img (only the fa-tag inside the badge); A-/A+ widget is gone from the DOM (0 nodes, no 'A+' text) on /, /checkout, /pagamento-cartao, /pagamento, /identificacao, /dados, /pagamento-final, /pix at both 1920 and 390; total is R$ 5.244,00 (5700+114-570); mobile 390 stacks correctly with no horizontal overflow and the countdown ticks.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/pagamento-cartao mobile 390", "issues": ["The countdown 'A reserva expira em 29:56' wraps onto 2 lines and the event title is cut off ('Rio Carnaval 2027 — ...'). This is cosmetic; a smaller countdown font or white-space:nowrap on mobile would fix it."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: decide what should happen when a user comes back after the deadline has passed. Right now startReservationCountdown() sees deadline <= Date.now() on load and quietly starts a new 30-minute deadline. A user who closes the tab and returns after expiry gets a fresh 30:00 instead of being sent home. To enforce expiry on revisit, redirect when an expired key is found and only create a new deadline when the key is missing.",
+    "Optional: on mobile, stop the countdown text in the header strip from wrapping."
+  ],
+  "critical_code_review_comments": [
+    "pagamento-cartao.html startReservationCountdown: it treats an expired deadline the same as a missing one and resets it (see action item).",
+    "The 'Reserva expirada' text is replaced by the redirect almost immediately (no delay), so users barely see it. That is acceptable, but a 1-2s delay would show the message.",
+    "dr-auth.js: the function name removeAccessibilityWidgetOnMobile is misleading now that it runs on every viewport. Consider renaming it."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None created directly. The PIX click test went through to /pix, which showed order #67916823 (existing pix_generated flow). If that page or drUpdateStage saves an order or lead on the backend, there may be one test record from this run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The iframe document is the frame whose url contains 'pagamento-cartao.html' (page.main_frame url also contains 'pagamento-cartao', so match on '.html'). Countdown element is #countdown inside that frame. Home '/' and '/ingressos' redirect to '/'; accessibility widget checked across all frames."
+}
