@@ -164,6 +164,10 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Bônus: cada ingresso agora mostra seu próprio setor/lote no e-mail, em vez do texto combinado de todos os setores em ambos os cards.
 - Validado via testing agent: POST /api/orders com 2 itens de preços diferentes retorna e persiste `items` corretamente; `_build_tickets_html` gerado mostra R$ 3.445,00 e R$ 4.321,00 (sem a média 3.883,00); compatibilidade com pedidos antigos (sem `items`) confirmada.
 
+## Ajuste fino /pagamento-cartao — fontes do "Resumo da seleção" (06/Dez/2026)
+- Reduzidos os tamanhos de fonte do card "Resumo da seleção" em `pagamento-cartao.html` (`<style id="dr-pc-style">`): itens do carrinho de 1.7rem para 1.4rem, título do dia/camarote de 1.9rem para 1.6rem, cabeçalho "Resumo da seleção" de 2.1rem para 1.8rem, linha "Total" de 2rem para 1.7rem, badge de quantidade de 1.8rem para 1.5rem.
+- Validado visualmente injetando 3 itens de carrinho (camarotes diferentes) via localStorage — texto legível, não ficou pequeno demais.
+
 ## Migração (06/Dez/2026, nova sessão)
 - Projeto trazido novamente para este ambiente a partir do repo `marcelocadima05-stack/donas-rock` (branch main). `backend/.env` e `frontend/.env` não existiam (recriados do zero: MONGO_URL, DB_NAME, JWT_SECRET, CORS_ORIGINS, PAINEL_USERNAME/PASSWORD, ADMIN_EMAIL/PASSWORD, APP_PUBLIC_URL, REACT_APP_BACKEND_URL).
 - `node_modules` do frontend já existia; `pip install -r requirements.txt` executado para o backend.
