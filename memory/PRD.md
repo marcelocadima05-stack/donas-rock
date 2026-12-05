@@ -62,6 +62,15 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Backend (`/api/`) e frontend validados no ar; login admin (`donas` / `Seinao10@@`) testado com sucesso.
 - Observação: home atual exibe conteúdo "Rio Carnaval 2027" (dado dinâmico vindo do admin/backend), e não mais o banner Rock in Rio — reflete o último estado salvo no banco, não é bug.
 
+## E-mails (Resend) — revisão e ajuste do lembrete (05/Dez/2026)
+- Estrutura dos 3 e-mails revisada com o usuário: (1) confirmação de reserva (link "Pagar reserva" para /pagamento-cartao?token=), (2) ingressos com QR Code 4 min após /pix (sem nenhum link, QR anexado via cid:), (3) lembrete de pagamento pendente (link "Pagar agora").
+- RESEND_API_KEY/RESEND_FROM_EMAIL ainda NÃO configurados (chave do usuário suspensa temporariamente) — e-mails reais não saem até a chave ser adicionada.
+- Mudança: lembrete de pagamento (individual e em massa) agora só é elegível para pedidos com status PENDENTE de verdade (status=pending, não expirado, payment_stage != pix_generated/pix_copied). Antes, qualquer pedido não pago era elegível, mesmo já com PIX gerado/copiado.
+- Novo filtro de status no painel (`/admin/orders?ui_status=pendente|gerado|copiado|pago`) + dropdown na UI (AdminOrders.jsx).
+- Bug corrigido: badge de status não diferenciava pedido PAGO (mostrava PENDENTE); agora mostra "PAGO" quando status=='paid'.
+- Testado via testing_agent: 13/13 backend; frontend 95% (só o badge PAGO, já corrigido).
+- Backlog menor não implementado (baixa prioridade): `/admin/orders/{id}/remind` individual não verifica expiração como o remind-all.
+
 ## Histórico de implementações
 - 2026-06-04: Projeto trazido do GitHub e dependências instaladas.
 - 2026-06-04: Botões COMPRE AGORA / ESCOLHA SEU DIA da home corrigidos.

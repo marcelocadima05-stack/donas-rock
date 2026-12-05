@@ -24,6 +24,7 @@ function OrderStatusBadge({ order }) {
   //   GERADO    → user clicked the "Pagar com PIX" button (payment_stage = pix_generated)
   //   COPIADO   → user copied the PIX code (payment_stage = pix_copied)
   const stage = order.payment_stage;
+  if (order.status === "paid") return pill("#dcfce7", "#15803d", "PAGO", `status-${order.order_number}`);
   if (stage === "pix_copied") return pill("#dcfce7", "#15803d", "COPIADO", `status-${order.order_number}`);
   if (stage === "pix_generated") return pill("#dbeafe", "#1d4ed8", "GERADO", `status-${order.order_number}`);
   return pill("#fef3c7", "#b45309", "PENDENTE", `status-${order.order_number}`);

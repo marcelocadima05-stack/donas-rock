@@ -1,0 +1,36 @@
+{
+  "summary": "Tested the new admin STATUS filter (ui_status) and the rule that limits payment reminders to PENDENTE orders. Backend: 13/13 pytest pass. Login, the ui_status filter (pendente/gerado/copiado/pago), single /remind returns 400 for pix_generated, pix_copied and paid, 404 for an unknown order, and a pending order gets past the eligibility check (502 because Resend is not configured, as expected). The pure function _is_pending_reminder_target was unit-tested too. Frontend with Playwright: login works, the dropdown has all 5 options, each choice calls ?ui_status=X and the table filters correctly, the single send-reminder button shows only for the PENDENTE order (hidden for GERADO, COPIADO and paid), and the send-reminder-all button is visible with a confirm dialog. One UI bug: paid orders show a yellow 'PENDENTE' badge, so the 'Pago' filter lists only rows labelled PENDENTE.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/orders/{id}/remind", "issue": "Does not check expiry. An expired pending order (status pending, expires_at in the past) still passes and tries to send, while remind-all leaves it out. The two endpoints use different rules; the single one should reuse _is_pending_reminder_target or check expires_at."},
+      {"endpoint": "GET /api/admin/orders?ui_status=pendente", "issue": "Also returns expired pending orders. They show the PENDENTE badge but cannot get a reminder from remind-all. Acceptable, but expired orders could get their own badge or be excluded."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminOrders statusBadge()", "issue": "Paid orders get payment_stage='paid' from mark-paid, and the badge logic only knows pix_copied and pix_generated, with PENDENTE as the default. So paid orders show a yellow PENDENTE badge, and the new 'Pago' filter lists only rows labelled PENDENTE, which is confusing. Add a PAGO badge when order.status==='paid' (checked first).", "selector": "[data-testid=status-{order_number}]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "OrderDetailsModal", "issues": ["The send-reminder-single button still shows for expired orders (status 'expired' is not 'paid' and the stage is not pix), even though they are not eligible in bulk."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_admin_status_filter_reminder.py", "/app/test_reports/pytest/admin_status_filter.xml"],
+  "action_items": [
+    "Add a PAGO badge (status==='paid') to the status badge in AdminOrders.jsx so the 'Pago' filter shows consistent labels",
+    "Optional: make POST /admin/orders/{id}/remind and the modal button follow the same expiry rule as _is_pending_reminder_target"
+  ],
+  "critical_code_review_comments": [
+    "admin_orders: if both ui_status and stage/status/method params are sent, the later ones silently overwrite query['status'] and query['payment_stage'] (for example ui_status=pendente plus stage=X). It works today because the UI sends only ui_status plus method, but it is fragile.",
+    "The payment-stage rule ('pix_generated','pix_copied') is written in 3 places in the backend and 2 in the frontend. Move it to one constant."
+  ],
+  "updated_files": ["/app/backend/tests/test_admin_status_filter_reminder.py"],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "95% (badge label for paid orders wrong)"},
+  "test_credentials": "/app/memory/test_credentials.md is MISSING. Admin credentials used came from the briefing: donas / Seinao10@@ at /donaspainel",
+  "seed_data_creation": "Created temporary TEST_ orders through POST /api/orders (emails @example.com) at the pending, pix_generated, pix_copied and paid stages. All were deleted by id afterwards. The only real order (#97472060, BRENO GOUVEIA) was not touched. Note: creating orders fires the app's Telegram new-order notification to the admin channel.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "I did NOT actually call POST /api/admin/orders/remind-all. The DB had one real customer order that was still eligible (pending, not expired, real e-mail). Calling it would try to e-mail that customer and write last_reminder_error to the real order. remind-all eligibility was checked through a unit test of _is_pending_reminder_target, which remind-all uses directly, plus code review. In the UI the bulk confirm dialog was dismissed. To check the 'eligible' count end to end, do it when there are no real eligible orders.",
+  "rca of the issue": "Paid badge: AdminOrders.jsx statusBadge ignores order.status, and mark-paid sets payment_stage='paid', which falls through to the default PENDENTE label."
+}
