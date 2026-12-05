@@ -59,7 +59,7 @@ def _build_payment_url(token: str) -> str:
     return f"{_public_base_url()}/pagamento-cartao?token={quote(token, safe='')}"
 
 
-def _build_html(order: Dict[str, Any], payment_url: str) -> str:
+def _build_html(order: Dict[str, Any]) -> str:
     customer_name = html.escape((order.get("customer_name") or "Cliente").strip())
     event_title = html.escape((order.get("event_title") or "").strip())
     event_subtitle = html.escape((order.get("event_subtitle") or "").strip())
@@ -113,12 +113,8 @@ def _build_html(order: Dict[str, Any], payment_url: str) -> str:
             '</tr>'
         )
 
-    safe_url = html.escape(payment_url, quote=True)
-    plain_url = html.escape(payment_url)
-
     return f"""<!doctype html>
-<html lang="pt-BR">
-<head>
+<html lang="pt-BR"><head>
 <meta charset="utf-8">
 <title>Sua reserva — {BRAND_NAME}</title>
 </head>
@@ -194,15 +190,6 @@ def _build_html(order: Dict[str, Any], payment_url: str) -> str:
         <div style="font-size:13px;color:#1f2a44;line-height:1.55;">{billing_html}</div>
       </td></tr>
 
-      <!-- CTA -->
-      <tr><td style="padding:28px 32px 10px;" align="center">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-          <tr><td align="center" bgcolor="#026CDF" style="border-radius:6px;">
-            <a href="{safe_url}" style="display:inline-block;padding:16px 34px;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;font-family:Arial,Helvetica,sans-serif;letter-spacing:0.3px;">Pagar reserva</a>
-          </td></tr>
-        </table>
-      </td></tr>
-
       <!-- Footer -->
       <tr><td style="padding:24px 32px 28px;background:#f6f8fc;border-top:1px solid #e5e9f1;">
         <p style="margin:0;font-size:12px;color:#8a96ad;line-height:1.6;">
@@ -217,14 +204,13 @@ def _build_html(order: Dict[str, Any], payment_url: str) -> str:
 </html>"""
 
 
-def _build_text(order: Dict[str, Any], payment_url: str) -> str:
+def _build_text(order: Dict[str, Any]) -> str:
     name = (order.get("customer_name") or "Cliente").strip()
     return (
         f"Olá, {name}!\n\n"
         f"Recebemos sua reserva #{order.get('order_number','')} ({order.get('event_title','')}).\n"
         f"Total: R$ {_money(order.get('total'))}.\n\n"
         "Esta reserva só será confirmada após o pagamento.\n"
-        f"Pagar reserva: {payment_url}\n"
     )
 
 
@@ -238,19 +224,14 @@ async def send_reservation_email(order: Dict[str, Any]) -> Optional[str]:
     if not customer_email:
         return None
 
-    token = order.get("reservation_token")
-    if not token:
-        raise RuntimeError("reservation_token missing on order")
-
     api_key = os.environ.get("RESEND_API_KEY")
     sender = os.environ.get("RESEND_FROM_EMAIL")
     if not api_key or not sender:
         raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
 
-    payment_url = _build_payment_url(token)
     subject = f"Sua reserva #{order.get('order_number','')} — pagamento pendente"
-    html_body = _build_html(order, payment_url)
-    text_body = _build_text(order, payment_url)
+    html_body = _build_html(order)
+    text_body = _build_text(order)
 
     # G2/G3 guard on structure and link hygiene.
     _assert_safe_email(subject, html_body)
