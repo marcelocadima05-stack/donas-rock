@@ -2005,6 +2005,8 @@ async def admin_stats(_: dict = Depends(require_admin)):
     total_events = await db.events.count_documents({})
     total_users = await db.users.count_documents({})
     total_orders = await db.orders.count_documents({})
+    all_totals_docs = await db.orders.find({}, {"total": 1, "_id": 0}).to_list(10000)
+    total_orders_value = sum(float(d.get("total", 0)) for d in all_totals_docs)
     # Flip expired on-the-fly for accurate counts
     pending_docs = await db.orders.find({"status": "pending"}, {"expires_at": 1, "total": 1, "payment_stage": 1, "_id": 0}).to_list(10000)
     pending = 0
@@ -2049,6 +2051,7 @@ async def admin_stats(_: dict = Depends(require_admin)):
         "total_events": total_events,
         "total_users": total_users,
         "total_orders": total_orders,
+        "total_orders_value": round(total_orders_value, 2),
         "total_visits": total_visits,
         "orders_pending": not_copied,
         "orders_pending_total": pending,

@@ -13,6 +13,7 @@ const br = (n) => (n || 0).toLocaleString("pt-BR", { style: "currency", currency
 const STATS_DEFAULT = {
   total_visits: 0,
   total_orders: 0,
+  total_orders_value: 0,
   pix_generated_count: 0,
   pix_generated_total: 0,
   pix_copied_count: 0,
@@ -149,8 +150,8 @@ export default function AdminDashboard() {
         />
         <StatCard
           label="Total de pedidos"
-          value={(stats.total_orders || 0).toLocaleString("pt-BR")}
-          subtitle="Pedidos cadastrados"
+          value={br(stats.total_orders_value)}
+          subtitle={`${stats.total_orders || 0} pedido${(stats.total_orders || 0) === 1 ? "" : "s"}`}
           color={{ iconBg: "#dbeafe", iconFg: "#1d4ed8", bar: "#3b82f6" }}
           icon={<ClipboardList size={18} />}
           testid="stat-card-orders"
