@@ -610,13 +610,39 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     // Email (lowercase, live-validation)
     var emailEl = $('email');
     if (emailEl){
-      // Prefill from previously-saved data
+      // Prefill ALL fields from previously-saved data (same browser => localStorage;
+      // otherwise fall back to the profile saved server-side for this guest/user, so
+      // a returning buyer only has to confirm the data instead of retyping it).
+      var FIELD_MAP = {firstName:'firstName', lastName:'lastName', email:'email', cpf:'cpf', dob:'dob', zipcode:'zipcode', province:'province', city:'city', neighborhood:'neighborhood', street:'street', number:'number', addressLine2:'addressLine2'};
+      function applySavedPersonal(p){
+        if (!p) return;
+        Object.keys(FIELD_MAP).forEach(function(key){
+          var el = $(FIELD_MAP[key]);
+          if (el && p[key] && !el.value) el.value = p[key];
+        });
+        ['province','city'].forEach(function(id){ var el = $(id); if (el) el.removeAttribute('disabled'); });
+        try { updateContinue(); } catch(e){}
+      }
       try {
         var prev = JSON.parse(localStorage.getItem('dr_personal') || 'null');
-        if (prev && prev.email) emailEl.value = prev.email;
-        else {
+        if (prev) {
+          applySavedPersonal(prev);
+        } else {
           var u = JSON.parse(localStorage.getItem('dr_user') || 'null');
           if (u && u.email) emailEl.value = u.email;
+          // No local copy (new device / cleared storage) — ask the backend for the
+          // last profile saved for this guest/user id.
+          var guestId = null;
+          try { guestId = localStorage.getItem('dr_guest_id'); } catch(e){}
+          var headers = {};
+          if (guestId) headers['X-Guest-Id'] = guestId;
+          try { var raw = localStorage.getItem('dr_token'); if (raw) headers['Authorization'] = 'Bearer ' + raw; } catch(e){}
+          if (guestId || headers['Authorization']) {
+            fetch(window.location.origin + '/api/profile', {headers: headers})
+              .then(function(r){ return r.ok ? r.json() : null; })
+              .then(function(data){ if (data && data.billing) applySavedPersonal(data.billing); })
+              .catch(function(){});
+          }
         }
       } catch(e){}
       emailEl.addEventListener('input', function(){

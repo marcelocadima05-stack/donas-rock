@@ -1651,6 +1651,16 @@ async def create_order(payload: OrderCreatePayload, request: Request):
     ).model_dump()
     await db.orders.insert_one(doc)
 
+    # Keep a standalone "profile" snapshot of the billing data, keyed by whichever
+    # owner id is present, so a later purchase on /dados can prefill automatically.
+    if payload.billing:
+        profile_key = {"user_id": owner["user_id"]} if owner["user_id"] else {"guest_id": owner["guest_id"]}
+        await db.profiles.update_one(
+            profile_key,
+            {"$set": {**profile_key, "billing": payload.billing, "updated_at": now.isoformat()}},
+            upsert=True,
+        )
+
     # Fire-and-forget Telegram notification
     asyncio.create_task(notify_new_order(doc))
 
@@ -1659,6 +1669,22 @@ async def create_order(payload: OrderCreatePayload, request: Request):
         asyncio.create_task(_dispatch_reservation_email(doc))
 
     return doc
+
+
+@api_router.get("/profile")
+async def get_profile(request: Request):
+    """Returns the last saved billing data for the current owner (user_id or
+    guest_id), used to prefill the /dados form on a later purchase."""
+    owner = await _resolve_owner(request)
+    query: dict = {"$or": []}
+    if owner["user_id"]:
+        query["$or"].append({"user_id": owner["user_id"]})
+    if owner["guest_id"]:
+        query["$or"].append({"guest_id": owner["guest_id"]})
+    if not query["$or"]:
+        return {"billing": None}
+    doc = await db.profiles.find_one(query, {"_id": 0})
+    return {"billing": doc.get("billing") if doc else None}
 
 
 @api_router.post("/orders/{order_id}/card")

@@ -497,3 +497,7 @@ chegou após o teste do usuário.
 ## Testing agent run (pix.html post-expiry hiding)
 - agent: testing
 - message: PASS. Before drShowTicketsReady(): QR (.dr-pix-qr), deadline card, "Ingresso por e-mail", "Como pagar em 3 passos" all visible; print button hidden; title "Aguardando pagamento". After: .dr-pix-qr and .dr-pix-info computed display none (all their cards gone), green title (rgb(10,122,61)) "Ingressos disponíveis para impressão", print-tickets-button visible, "Detalhes do pedido/pagamento" section remains visible. Screenshots reviewed visually.
+
+# --- Testing agent (backend: GET /api/profile + orders upsert) ---
+# PASS all 8 points (script /app/backend_test_profile.py). 1) empty profile -> 200 {billing:null}. 2) POST /api/orders -> 200 w/ id+order_number. 3) profile == exact billing sent. 4) 2nd order overwrites profile with newest billing. 5) other guest -> null. 6) no headers -> 400 "Identificador ausente". 7) GET /api/orders returns both orders w/ own billing intact. 8) GET /api/orders/{id} returns billing intact.
+# TEST_ orders left (no guest delete endpoint): a62b555e-dfe5-4842-ac27-b8eb689ae267, 11b3c42e-e6cc-4f31-b303-3ebc200f714b (guest g_backendtest_*; emails went to delivered@resend.dev).

@@ -1106,6 +1106,18 @@
       if (txt === 'suporte ao fã') {
         if (n.tagName === 'A') { n.setAttribute('href', 'javascript:void(0)'); n.removeAttribute('target'); n.style.cursor = 'default'; }
       }
+      if (txt === 'meus pedidos' && n.tagName === 'A') {
+        var hasReservation = /\/meus-pedidos\.html$/.test(window.location.pathname);
+        if (!hasReservation) { try { hasReservation = !!localStorage.getItem('dr_reservation_token'); } catch(e){} }
+        if (hasReservation) {
+          n.setAttribute('href', '/meus-pedidos.html');
+          n.setAttribute('data-testid', 'nav-meus-pedidos');
+          n.removeAttribute('target');
+        } else {
+          // No confirmed reservation yet on this browser — link stays inert.
+          n.setAttribute('href', 'javascript:void(0)');
+        }
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireLinks); else wireLinks();
