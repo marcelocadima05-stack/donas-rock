@@ -493,3 +493,7 @@ chegou após o teste do usuário.
 # --- Testing agent (backend: reservation email itemized summary) ---
 # PASS all 5 points (script /app/backend_test_email_summary.py). 1) POST /api/orders multi-item (3 camarotes) -> 200 w/ id+order_number. 2a) 3 separate blue bold day headers; 2b) per-ticket lines correct (2x 3.445,00=6.890,00; 1x 1.800,50; 3x 999,90=2.999,70); 2c) subtotal/fee/insurance/total correct; 2d) send_reservation_email to delivered@resend.dev returned message id. 3) legacy (no items/[]/None) renders Sessão/Setor/Quantidade fallback, no error, send OK. 4) single-item order -> 1 header, 1 line, send OK. 5) No tracebacks in backend logs from email_service (only stale startup errors from earlier); backend RUNNING.
 # TEST_ orders left (no guest delete endpoint): ed9a86e1-d2c1-49a4-bfae-c1b5b8752d7e, 19c62383-27fd-4c5e-9d41-dcb0e693f76e
+
+## Testing agent run (pix.html post-expiry hiding)
+- agent: testing
+- message: PASS. Before drShowTicketsReady(): QR (.dr-pix-qr), deadline card, "Ingresso por e-mail", "Como pagar em 3 passos" all visible; print button hidden; title "Aguardando pagamento". After: .dr-pix-qr and .dr-pix-info computed display none (all their cards gone), green title (rgb(10,122,61)) "Ingressos disponíveis para impressão", print-tickets-button visible, "Detalhes do pedido/pagamento" section remains visible. Screenshots reviewed visually.

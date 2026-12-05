@@ -861,9 +861,15 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           var title = document.getElementById('dr-pix-main-title');
           var subtitle = document.getElementById('dr-pix-main-subtitle');
           var btn = document.getElementById('dr-print-tickets-btn');
+          var qrBox = document.querySelector('.dr-pix-qr');
+          var infoBox = document.querySelector('.dr-pix-info');
           if (title){ title.textContent = 'Ingressos disponíveis para impressão'; title.style.setProperty('color', '#0a7a3d', 'important'); }
           if (subtitle){ subtitle.textContent = 'Seus ingressos já foram enviados para o seu e-mail. Clique no botão abaixo para abrir e imprimir uma via.'; }
           if (btn){ btn.style.display = 'inline-flex'; }
+          // Once tickets are ready, the QR/prazo/e-mail/how-to cards no longer
+          // apply — only the title + print button stay visible up top.
+          if (qrBox){ qrBox.style.display = 'none'; }
+          if (infoBox){ infoBox.style.display = 'none'; }
         };
       }
     } catch(e){ console.warn('dr layout', e); }
