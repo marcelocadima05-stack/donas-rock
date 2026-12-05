@@ -55,6 +55,13 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - P2: Validação de CPF + DDD/Telefone em `/dados` com máscara automática.
 - P2: Botão "Gerar novo PIX" quando o cronômetro expira em `/pix`.
 
+## Migração (05/Dez/2026)
+- Projeto trazido novamente para o ambiente a partir do repositório `marcelocadima05-stack/donas-rock` (branch main).
+- Recriados `backend/.env` (MONGO_URL, DB_NAME, JWT_SECRET) e `frontend/.env` (REACT_APP_BACKEND_URL), que não existiam no checkout.
+- `pip install -r requirements.txt` e `yarn install` executados (node_modules estava vazio).
+- Backend (`/api/`) e frontend validados no ar; login admin (`donas` / `Seinao10@@`) testado com sucesso.
+- Observação: home atual exibe conteúdo "Rio Carnaval 2027" (dado dinâmico vindo do admin/backend), e não mais o banner Rock in Rio — reflete o último estado salvo no banco, não é bug.
+
 ## Histórico de implementações
 - 2026-06-04: Projeto trazido do GitHub e dependências instaladas.
 - 2026-06-04: Botões COMPRE AGORA / ESCOLHA SEU DIA da home corrigidos.
@@ -69,7 +76,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Projeto importado novamente do GitHub `tutorsofaccounting-design/donas-novo-rock-in-rio-3` (branch main).
 - Dependências reinstaladas: `pip install -r requirements.txt` + `yarn install`.
 - Backend FastAPI rodando em :8001 (supervisor) — endpoint `/api/` retorna `{"message":"Ticketmaster Clone API"}`.
-- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://projeto-email-1--9wdbyak4.preview.emergentagent.com.
+- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://meu-projeto-45--9wm2hrlg.preview.emergentagent.com.
 - Admin seed: `admin@ticketmaster.com.br` (já criado no MongoDB local).
 - `.env` protegidos preservados (MONGO_URL, DB_NAME, REACT_APP_BACKEND_URL).
 
