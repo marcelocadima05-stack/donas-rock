@@ -145,3 +145,10 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Parágrafo abaixo do badge "10% OFF" no card PIX trocado de 3 linhas ("Ao selecionar PIX como forma de pagamento...") para uma linha curta: "QRCode gerado automaticamente ao confirmar."
 - Fonte reduzida de 1.6rem para 1.3rem (cor #5a6480), aplicada a ambos os cards (PIX e Cartão, card de cartão já tinha parágrafo vazio).
 - Validado via testing agent: texto em 1 linha, 13px, visivelmente mais discreto.
+
+## Bug fix /pix — header, cores e desconto PIX (05/Dez/2026)
+- Header duplicado (faixa azul vazia nativa `.header_title` + nosso banner customizado) corrigido: `.header_title` escondido, resta só 1 banner.
+- Banner "Rio Carnaval 2027 — Magia Sem Fim" agora full-bleed (edge-to-edge, sem faixa branca lateral) e com margin-top:60px para não ficar atrás da navbar fixa (ancestrais `.account_info` e `.content` tinham margin-top negativo herdado do template original).
+- Card verde "Ingresso por e-mail" trocado para fundo branco neutro com ícone de envelope SVG (antes emoji), consistente com o card "Como pagar em 3 passos".
+- Desconto PIX (10%) agora é REALMENTE aplicado em /pix (antes só aparecia como badge em /pagamento-cartao mas não refletia no total nem no valor cobrado via QR Code). Linha "Desconto PIX (10%)" adicionada à lista de itens, total e valor do PIX (dr-total-pix/dr-pay-value) reduzidos corretamente.
+- Validado via testing agent em 1920px e 1366px: header ok, cores ok, desconto ok (R$ 1.490 + R$ 29,80 - R$ 149,00 = R$ 1.370,80).

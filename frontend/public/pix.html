@@ -467,10 +467,25 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-pix-wrap .dr-pix-steps li .num { display:flex !important; }
 #purchase_container .header span { display: inline-block !important; vertical-align: middle; }
 
-/* No floating "modal" card anymore — this is page content, same as /pagamento-cartao. */
-#purchase_container.buy_details { background:transparent; box-shadow:none; border-radius:0; max-width: 1240px; margin: 0 auto; }
-#purchase_container .header { background: linear-gradient(135deg, #0a47e1 0%, #0b3fc7 100%) !important; padding: 20px 8px !important; display:block !important; margin-bottom: 8px; }
-#purchase_container .header span:first-child { font-size: 2.1rem !important; font-weight: 800 !important; color: #fff !important; letter-spacing:.3px !important; }
+/* The native Ticketmaster template renders an empty gradient banner above our
+   custom one on /pix — remove it so there is only ONE blue header strip. */
+.header_title { display:none !important; }
+/* This row has a negative top margin in the original template (meant to pull a
+   hero image under the fixed navbar) which has nothing to overlap here and
+   just hides our header behind the fixed navbar. Cancel it. */
+.account_info { margin: 0 !important; }
+.account-container.full-width-container > .container > .content { margin-top: 0 !important; }
+/* Un-constrain the bootstrap .container ancestor so our header can span full
+   width; the inner content still self-centers via .dr-pix-wrap's own max-width. */
+.account-container.full-width-container > .container { width:100% !important; max-width:100% !important; padding-left:0 !important; padding-right:0 !important; margin:0 !important; }
+
+/* No floating "modal" card anymore — this is page content, same as /pagamento-cartao.
+   The purchase container itself is now full width (no max-width/centering), so the
+   blue header below spans edge-to-edge like the navbar above it; the actual content
+   (QR, cards) still self-centers via .dr-pix-wrap's own max-width. */
+#purchase_container.buy_details { background:transparent; box-shadow:none; border-radius:0; max-width:none; margin:0; }
+#purchase_container .header { background: linear-gradient(135deg, #0a47e1 0%, #0b3fc7 100%) !important; padding: 20px 8px !important; display:block !important; margin: 60px 0 8px !important; border-radius: 0 !important; }
+#purchase_container .header span:first-child { font-size: 2.1rem !important; font-weight: 800 !important; color: #fff !important; letter-spacing:.3px !important; max-width: 1160px; margin: 0 auto; display:block !important; padding: 0 16px; }
 #purchase_container .body { padding: 24px 8px !important; background:transparent !important; }
 .event_container, .content, .cont, .description_body, .advice, .advice.PENDING, body { background: transparent !important; box-shadow:none !important; padding: 0 !important; }
 #purchase_container .body, #purchase_container .body > * { background:transparent !important; }
@@ -537,12 +552,14 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-ticket-email-card {
   display:flex; align-items:flex-start; gap:12px;
   padding:14px 18px;
-  background: linear-gradient(135deg,#f0fdf4 0%, #e6fbee 100%);
-  border:1px solid #bbf7d0; border-radius:14px;
+  background: #fff;
+  border:1px solid #e5eaf4; border-radius:14px;
+  box-shadow: 0 2px 8px rgba(10,71,225,.04);
 }
-.dr-ticket-email-card .dr-tec-icon { font-size:22px; line-height:1; flex-shrink:0; margin-top:2px; }
-.dr-ticket-email-card .dr-tec-title { font-size:1.6rem; font-weight:800; color:#065f46; margin:0 0 4px; }
+.dr-ticket-email-card .dr-tec-icon { color:#0a47e1; flex-shrink:0; margin-top:2px; display:flex; }
+.dr-ticket-email-card .dr-tec-title { font-size:1.6rem; font-weight:800; color:#0b1d4a; margin:0 0 4px; }
 .dr-ticket-email-card .dr-tec-text  { font-size:1.5rem; color:#3a4665; line-height:1.5; }
+.dr-discount-item .item_detail { color:#1a8f4c !important; font-weight:700; }
 @media (max-width: 860px) {
   .dr-ticket-email-card { padding:12px 14px; }
   .dr-ticket-email-card .dr-tec-title { font-size:1.5rem; }
@@ -602,6 +619,13 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     if (ins && ins.selected){
       var v = +ins.value || 0; grand += v;
       list.insertAdjacentHTML('beforeend', '<div class="detail_item"><div class="item_detail"><span>Ingresso Seguro</span><span>'+fmtBRL(v)+'</span></div></div>');
+    }
+    // 10% PIX discount, same rate/label shown on /pagamento-cartao.
+    var PIX_DISCOUNT_RATE = 0.10;
+    var pixDiscount = ticketsTotal > 0 ? Math.round(ticketsTotal * PIX_DISCOUNT_RATE * 100) / 100 : 0;
+    if (pixDiscount > 0) {
+      grand -= pixDiscount;
+      list.insertAdjacentHTML('beforeend', '<div class="detail_item dr-discount-item" data-testid="pix-discount-line"><div class="item_detail"><span><i class="fas fa-tag"></i> Desconto PIX (10%)</span><span>-'+fmtBRL(pixDiscount)+'</span></div></div>');
     }
     document.getElementById('dr-total-pix').textContent = fmtBRL(grand);
     document.getElementById('dr-pay-value').textContent = fmtBRL(grand);
@@ -760,7 +784,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
               '</div>'+
             '</div>'+
             '<div class="dr-ticket-email-card" data-testid="ticket-email-notice">'+
-              '<div class="dr-tec-icon" aria-hidden="true">✉️</div>'+
+              '<div class="dr-tec-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></div>'+
               '<div class="dr-tec-body">'+
                 '<div class="dr-tec-title">Ingresso por e-mail</div>'+
                 '<div class="dr-tec-text">Após o pagamento ser confirmado, você receberá um e-mail com o(s) seu(s) ingresso(s) contendo o QR Code para leitura na entrada do evento.</div>'+

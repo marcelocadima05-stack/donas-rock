@@ -448,3 +448,39 @@ chegou após o teste do usuário.
 # --- Testing agent (pagamento-cartao UI verification) ---
 # Task: /pagamento-cartao page (PIX + disabled card option) - implemented, working: true, needs_retesting: false
 # Verified: PIX card on top w/ green "10% OFF" badge; card option (card-payment-option) below with credit-card icon + muted gray lock badge (transparent bg, no pill); empty <p>, no descriptive text; click card -> red inline msg "Pagamento com cartão temporariamente indisponível. Use o PIX para concluir sua compra.", no overlay, stays on /pagamento-cartao; click PIX -> "Aguarde um momento / Processando pagamento PIX" overlay -> /pix (QR rendered).
+
+# --- Testing agent (frontend /pix header banner re-test, 1920 & 1366) ---
+# RESULT: FAIL for criteria 1/2. The native .header_title is display:none (OK, no duplicate strip), but the custom blue banner (#purchase_container .header, text "Rio Carnaval 2027 — Magia Sem Fim") is NOT visible and NOT full width:
+#  - getBoundingClientRect (inside pix.html iframe): 1920vw -> x=295,w=1230,y=-50,h=60 ; 1366vw -> x=63,w=1140,y=-50,h=60. So it starts at x=295/63 (not 0) and ends at 1525/1203 (not viewport width), and y=-50..10 => rendered off-screen / behind the fixed 60px navbar (nav.navbar-fixed-top, blue rgb(2,77,223), x=0,w=viewport).
+#  - Only visible blue strip is the 60px navbar (ticketmaster logo + Meus pedidos...). No event-title banner visible anywhere at top.
+#  - Root cause: #purchase_container (.buy_details/.row.account_info) has y=-50 (negative margin e.g. .account_info{margin:-20px} / top offset) and is still inside .container (330..1590) / .content so banner is not a full-bleed element; also no body padding-top (0px) to clear fixed navbar.
+#  - Side effect: H2 "Aguardando pagamento" (y=52) is partly clipped by the fixed navbar (navbar bottom=60).
+# Criterion 3 PASS: QR card, Prazo para pagamento, Ingresso por e-mail, Como pagar em 3 passos, order list with "Desconto PIX (10%)" visible and centered (wrap 330-1490 @1920; 71-1195 @1366), no horizontal scroll (scrollWidth==vw).
+
+# --- Testing agent (frontend /pix header banner re-test #2, 1920 & 1366) ---
+# RESULT: PARTIAL / FAIL for criterion 1 & 3 (banner still hidden behind navbar); criterion 2 FIXED.
+# getBoundingClientRect of '#purchase_container .header' inside pix.html iframe:
+#   1920vw: x=0, y=-20, w=1920, h=60 (navbar x=0,y=0,w=1920,h=60)
+#   1366vw: x=0, y=-20, w=1366, h=60 (navbar x=0,y=0,w=1366,h=60)
+# Width now edge-to-edge (PASS). But y=-20 (spans -20..40) => entirely behind the fixed 60px navbar; only the navbar blue is visible; text "Rio Carnaval 2027 — Magia Sem Fim" NOT visible at top (only seen in "Detalhes do pedido" subtitle). Header bg is linear-gradient(135deg,#0a47e1,#0b3fc7) so would be blue if shown.
+# ROOT CAUSE: ancestor `div.content` (inside .row.account_info -> #purchase_detail -> #purchase_container) has computed margin-top:-20px (account_info margin fixed, but .content still -20px), and no top clearance for the fixed navbar (body/main/.container all y=0, no padding-top). Fix: force `.content{margin-top:0 !important}` AND add >=60px top offset (e.g. #purchase_container .header {margin-top:60px} or body/main padding-top:60px) so header y>=60.
+# Criterion 4 PASS: QR card, Prazo, Ingresso por e-mail, Como pagar em 3 passos, "Desconto PIX (10%)" render, centered, scrollWidth==viewport (no horizontal scroll). Content h2 "Aguardando pagamento" at y~78 clear of navbar.
+# Screenshots: .screenshots/pix_1920.jpeg, pix_1366.jpeg
+
+# --- Testing agent (frontend /pix header banner re-test #3, 1920 & 1366) ---
+# RESULT: FAIL criterion 1 (banner still hidden behind fixed navbar); criteria 2,3,4 PASS.
+# getBoundingClientRect inside pix.html iframe ('#purchase_container .header'):
+#   1920vw: header x=0,y=0,w=1920,h=60 ; navbar (.navbar-fixed-top) x=0,y=0,w=1920,h=60
+#   1366vw: header x=0,y=0,w=1366,h=60 ; navbar x=0,y=0,w=1366,h=60
+# .content margin-top now 0px (fix applied), header margin "0 0 8px". But the whole ancestor chain (body > main#container > ... > .container > .content > .row.account_info > #purchase_detail > #purchase_container > .header) has y=0 and NO top padding/margin to clear the fixed 60px navbar (body padding-top 0). Header spans 0..60 = exactly under navbar => text "Rio Carnaval 2027 — Magia Sem Fim" not visible at top (only in Detalhes do pedido subtitle). y>=60 NOT met.
+# FIX NEEDED: add clearance, e.g. `#purchase_container .header{margin-top:60px !important}` (or body/main padding-top:60px) — also then h2 "Aguardando pagamento" shifts down accordingly. Currently h2 is at ~y=100 below the navbar.
+# Criterion 2 PASS (x=0,w=viewport). Criterion 3: no duplicate blue strip, only navbar visible. Criterion 4 PASS: QR card, Prazo, Ingresso por e-mail, Como pagar, Desconto PIX (10%), total render centered; scrollWidth==viewport.
+# Screenshots: .screenshots/pix2_1920.jpeg, pix2_1366.jpeg
+
+# --- Testing agent (frontend /pix header banner re-test #4, 1920 & 1366) ---
+# RESULT: PASS all criteria. getBoundingClientRect inside pix.html iframe:
+#   1920vw: header x=0,y=60,w=1920,h=60 ; navbar x=0,y=0,w=1920,h=60 ; scrollWidth=1920
+#   1366vw: header x=0,y=60,w=1366,h=60 ; navbar x=0,y=0,w=1366,h=60 ; scrollWidth=1366
+# Text "Rio Carnaval 2027 — Magia Sem Fim" visible in blue gradient banner directly under navbar (0px gap, no white strip). .header_title is display:none (no duplicate). h2 "Aguardando pagamento" y=162. QR, Prazo, Ingresso por e-mail, Como pagar, Desconto PIX (10%), total R$ 1.370,80 present; no horizontal overflow.
+# Minor: header border-radius 6px 6px 0 0 leaves a tiny white notch at the far left corner (x=0,y~60) - cosmetic.
+# Screenshots: .screenshots/pix3_1920.jpeg, pix3_1366.jpeg, pix4_*.jpeg
