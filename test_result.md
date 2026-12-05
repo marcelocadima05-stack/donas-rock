@@ -484,3 +484,8 @@ chegou após o teste do usuário.
 # Text "Rio Carnaval 2027 — Magia Sem Fim" visible in blue gradient banner directly under navbar (0px gap, no white strip). .header_title is display:none (no duplicate). h2 "Aguardando pagamento" y=162. QR, Prazo, Ingresso por e-mail, Como pagar, Desconto PIX (10%), total R$ 1.370,80 present; no horizontal overflow.
 # Minor: header border-radius 6px 6px 0 0 leaves a tiny white notch at the far left corner (x=0,y~60) - cosmetic.
 # Screenshots: .screenshots/pix3_1920.jpeg, pix3_1366.jpeg, pix4_*.jpeg
+
+# --- Testing agent (backend: per-ticket items on orders) ---
+# PASS: POST /api/orders w/ items (2 different unit prices) -> 200, id returned, items persisted exactly; GET /api/orders/{id} (X-Guest-Id) round-trips items (3445.0, 4321.0).
+# Backward compat: POST without items -> 200. email_service._build_tickets_html (called directly): with items -> 3.445,00 and 4.321,00 + Feminino/Masculino labels, no 3.883,00; without items -> falls back to 3.883,00 x2.
+# Left 2 TEST_ orders (ids 5bf8f46e-d2ed-4879-803c-a3d84524de64, d2074d51-7b2f-4d7c-9998-1045e5fda568) — no guest delete endpoint.

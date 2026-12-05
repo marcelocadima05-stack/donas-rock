@@ -1037,6 +1037,7 @@
         service_fee: 0,
         insurance_amount: insurance,
         total: subtotal + insurance,
+        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0}; }),
       };
       if (personal) {
         payload.customer_name = ((personal.firstName||'') + ' ' + (personal.lastName||'')).trim();

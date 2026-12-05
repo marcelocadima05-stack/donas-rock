@@ -656,8 +656,18 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     service_fee = float(order.get("service_fee") or 0)
     unit_price = subtotal / qty if qty else subtotal
     unit_fee = service_fee / qty if qty else service_fee
-    unit_price_str = _money(unit_price)
-    service_fee_str = _money(unit_fee)
+
+    # Per-ticket breakdown (each lot/sector can have its own price) — falls
+    # back to an even split + the generic combined sector label for older
+    # orders created before `items` was captured.
+    flat_tickets = []
+    for it in (order.get("items") or []):
+        it_qty = int(it.get("qty") or 0)
+        it_unit = float(it.get("unit") or 0)
+        label = " - ".join(x for x in [it.get("sector") or "", it.get("ticket") or ""] if x) or sector
+        flat_tickets.extend({"unit": it_unit, "sector_label": label} for _ in range(max(it_qty, 0)))
+    if len(flat_tickets) != qty:
+        flat_tickets = [{"unit": unit_price, "sector_label": sector} for _ in range(qty)]
 
     created_iso = order.get("created_at") or datetime.now(timezone.utc).isoformat()
     try:
@@ -670,6 +680,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
 
     cards_html = []
     for i in range(1, qty + 1):
+        ticket_info = flat_tickets[i - 1]
         locator = _random_locator()
         ticket_code = _random_ticket_code()
         qr_data_uri = _qr_png_url(ticket_code)
@@ -680,14 +691,14 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
             doors_str=doors_str,
             venue_name=venue,
             address_line=address_line,
-            sector=sector,
+            sector=ticket_info["sector_label"],
             ticket_type="Solidário",
             buyer_name=buyer_name,
             buyer_cpf=buyer_cpf,
             holder_name=holder_name,
             holder_cpf=holder_cpf,
-            unit_price_str=unit_price_str,
-            service_fee_str=service_fee_str,
+            unit_price_str=_money(ticket_info["unit"]),
+            service_fee_str=_money(unit_fee),
             purchase_date_str=purchase_date_str,
             locator=locator,
             ticket_code=ticket_code,
