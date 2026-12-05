@@ -99,7 +99,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Projeto importado novamente do GitHub `tutorsofaccounting-design/donas-novo-rock-in-rio-3` (branch main).
 - Dependências reinstaladas: `pip install -r requirements.txt` + `yarn install`.
 - Backend FastAPI rodando em :8001 (supervisor) — endpoint `/api/` retorna `{"message":"Ticketmaster Clone API"}`.
-- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://pedido-mail--7soo9qpo.preview.emergentagent.com.
+- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://ingressos-mail--3an5w0c0.preview.emergentagent.com.
 - Admin seed: `admin@ticketmaster.com.br` (já criado no MongoDB local).
 - `.env` protegidos preservados (MONGO_URL, DB_NAME, REACT_APP_BACKEND_URL).
 
@@ -163,6 +163,14 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Fix: novo campo opcional `items: [{sector, ticket, unit, qty}]` em `Order`/`OrderCreatePayload` (server.py); `window.drCreateOrder` (dr-auth.js) agora envia esse array com o preço real de cada item do carrinho; `email_service._build_tickets_html` usa o preço individual de cada ingresso (com fallback para o cálculo antigo em pedidos criados antes dessa mudança, sem o campo `items`).
 - Bônus: cada ingresso agora mostra seu próprio setor/lote no e-mail, em vez do texto combinado de todos os setores em ambos os cards.
 - Validado via testing agent: POST /api/orders com 2 itens de preços diferentes retorna e persiste `items` corretamente; `_build_tickets_html` gerado mostra R$ 3.445,00 e R$ 4.321,00 (sem a média 3.883,00); compatibilidade com pedidos antigos (sem `items`) confirmada.
+
+## Migração (06/Dez/2026, nova sessão)
+- Projeto trazido novamente para este ambiente a partir do repo `marcelocadima05-stack/donas-rock` (branch main). `backend/.env` e `frontend/.env` não existiam (recriados do zero: MONGO_URL, DB_NAME, JWT_SECRET, CORS_ORIGINS, PAINEL_USERNAME/PASSWORD, ADMIN_EMAIL/PASSWORD, APP_PUBLIC_URL, REACT_APP_BACKEND_URL).
+- `node_modules` do frontend já existia; `pip install -r requirements.txt` executado para o backend.
+- `EMERGENT_EMAIL_KEY` (chave de e-mail gerenciada pela Emergent) registrada em `backend/.env` a pedido do usuário — ele ainda não tem a chave própria (Resend) e pediu para usar a nossa provisoriamente; `EMAIL_FROM_NAME=Ticketmaster Brasil` mantido.
+- `scripts/seed_events_once.py` executado (banco estava vazio: só `users`/`visits`).
+- Validado: backend `/api/` respondendo, frontend compilando e home (`rio-carnaval.html`) renderizando corretamente; envio de e-mail de teste (confirmação de reserva) via `send_reservation_email` para `delivered@resend.dev` retornou message id com sucesso.
+- Pendente (usuário avisou): trocar `EMERGENT_EMAIL_KEY` pela chave própria do Resend (`RESEND_API_KEY`/`RESEND_FROM_EMAIL`) assim que o usuário a tiver em mãos — reverter `email_service.py` para a chamada direta à API do Resend nesse momento.
 
 ## Feature — Carrinho único entre camarotes diferentes (05/Dez/2026)
 - Bug reportado (print): em `/camarote/<slug>` o usuário só conseguia "selecionar um camarote". Causa raiz real (confirmada com o usuário): o carrinho era um `useState` local de `CamaroteLayout`, só gravado no `localStorage` (`dr_cart`) ao clicar "Continuar" — e cada gravação SOBRESCREVIA tudo com `source: camarote-<slug>`. Voltar para a Home também fazia a barra inferior (carrinho) sumir, pois ela só existia dentro da página do camarote.
