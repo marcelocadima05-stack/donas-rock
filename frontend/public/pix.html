@@ -503,6 +503,10 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-pix-title { grid-column: 1 / -1; text-align: center; margin: 0 0 4px; }
 .dr-pix-title h2 { font-size: 2.2rem !important; font-weight: 800 !important; color:#0a47e1 !important; margin:0 0 10px !important; letter-spacing:.2px; line-height:1.15; }
 .dr-pix-title p { font-size: 1.6rem !important; color:#3a4665 !important; margin:0 auto !important; line-height:1.45; max-width: 680px; }
+.dr-print-tickets-btn { display:none; align-items:center; gap:8px; margin:16px auto 0; padding:13px 28px; background:#0a7a3d; color:#fff; border:0; border-radius:999px; font-weight:700; font-size:1.5rem; cursor:pointer; box-shadow:0 4px 14px rgba(10,122,61,.25); transition: background .15s ease, transform .1s ease; }
+.dr-print-tickets-btn:hover { background:#086b34; }
+.dr-print-tickets-btn:active { transform: scale(0.98); }
+.dr-print-tickets-btn svg { flex-shrink:0; }
 
 /* LEFT column: QR — deliberately compact, this is a detail, not the hero */
 .dr-pix-qr { background:#fff; border:2px solid #eaf1fe; border-radius:16px; padding: 18px; box-shadow: 0 4px 14px rgba(10,71,225,0.06); text-align:center; width: 100%; box-sizing: border-box; position: sticky; top: 16px; }
@@ -701,7 +705,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       });
     } catch(e){}
     var now = new Date();
-    var deadline = new Date(now.getTime() + 30*60*1000); // 30 min
+    var deadline = new Date(now.getTime() + 20*60*1000); // 20 min
     function fmtDateLong(d){
       var months=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
       return d.getDate()+' de '+months[d.getMonth()]+' de '+d.getFullYear()+' '+pad(d.getHours(),2)+':'+pad(d.getMinutes(),2);
@@ -713,7 +717,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     document.getElementById('dr-pay-date').textContent = fmtDateShort(now);
 
     // Always start a fresh countdown when this page loads (regerate PIX -> fresh timer)
-    var endTs = Date.now() + 30*60*1000;
+    var endTs = Date.now() + 20*60*1000;
     try { localStorage.setItem('dr_pix_deadline', String(endTs)); } catch(e){}
     // Re-render the deadline text to reflect the stored timestamp
     document.getElementById('dr-deadline').textContent = fmtDateLong(new Date(endTs));
@@ -734,13 +738,13 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       var badge = document.getElementById('dr-countdown');
       if (!badge) return;
       if (diff <= 0){
-        badge.textContent = 'Expirado';
-        badge.style.color = '#d62a2a';
-        badge.style.fontSize = '1.4rem';
-        if (advice){ advice.textContent = 'Pagamento expirado'; advice.style.color = '#d62a2a'; }
-        var copyBtn = document.getElementById('copyCode');
+        badge.textContent = 'Ingressos liberados';
+        badge.style.color = '#0a7a3d';
+        badge.style.fontSize = '1.3rem';
+        var copyBtn = document.getElementById('dr-copy-code');
         if (copyBtn){ copyBtn.style.pointerEvents='none'; copyBtn.style.opacity='.5'; }
         if (ipaidBtn){ ipaidBtn.style.pointerEvents='none'; ipaidBtn.style.opacity='.5'; }
+        try { if (window.drShowTicketsReady) window.drShowTicketsReady(); } catch(e){}
         return;
       }
       var mins = Math.floor(diff/60000);
@@ -761,8 +765,12 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         wrap.className = 'dr-pix-wrap';
         wrap.innerHTML = ''+
           '<div class="dr-pix-title">'+
-            '<h2>Aguardando pagamento</h2>'+
-            '<p>Escaneie o QR Code ou copie o código para pagar via PIX. Seus ingressos serão emitidos assim que o pagamento for confirmado.</p>'+
+            '<h2 id="dr-pix-main-title">Aguardando pagamento</h2>'+
+            '<p id="dr-pix-main-subtitle">Escaneie o QR Code ou copie o código para pagar via PIX. Seus ingressos serão emitidos assim que o pagamento for confirmado.</p>'+
+            '<button type="button" id="dr-print-tickets-btn" class="dr-print-tickets-btn" data-testid="print-tickets-button" style="display:none;">'+
+              '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>'+
+              'Imprimir ingressos'+
+            '</button>'+
           '</div>'+
           '<div class="dr-pix-qr">'+
             qrSvgHtml +
@@ -780,14 +788,14 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
                   '<h3>Prazo para pagamento</h3>'+
                   '<p class="date" id="dr-deadline-2">'+deadlineStr+'</p>'+
                 '</div>'+
-                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 30:00</span>'+
+                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 20:00</span>'+
               '</div>'+
             '</div>'+
             '<div class="dr-ticket-email-card" data-testid="ticket-email-notice">'+
               '<div class="dr-tec-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></div>'+
               '<div class="dr-tec-body">'+
                 '<div class="dr-tec-title">Ingresso por e-mail</div>'+
-                '<div class="dr-tec-text">Após o pagamento ser confirmado, você receberá um e-mail com o(s) seu(s) ingresso(s) contendo o QR Code para leitura na entrada do evento.</div>'+
+                '<div class="dr-tec-text">Após realizar o pagamento, confira seu e-mail: enviaremos os ingressos com o QR Code para leitura na entrada do evento.</div>'+
               '</div>'+
             '</div>'+
             '<div class="dr-pix-howto">'+
@@ -811,7 +819,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           var obs = new MutationObserver(function(){
             mirror.textContent = origCountdown.textContent;
             mirror.style.color = origCountdown.style.color || '';
-            mirror.style.background = (origCountdown.textContent === 'Expirado') ? '#fde4e4' : '#eaf1fe';
+            mirror.style.background = (origCountdown.textContent === 'Ingressos liberados') ? '#e3f7ea' : '#eaf1fe';
           });
           obs.observe(origCountdown, {childList:true, characterData:true, subtree:true, attributes:true});
         }
@@ -836,6 +844,27 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
             alert('Estamos verificando seu pagamento. Você receberá um e-mail assim que for confirmado.');
           });
         }
+
+        // "Imprimir ingressos" — opens a new tab rendering the exact same
+        // ticket/QR cards that were sent by e-mail (shown once the countdown
+        // below reaches zero, see drShowTicketsReady()).
+        var printBtn = document.getElementById('dr-print-tickets-btn');
+        if (printBtn){
+          printBtn.addEventListener('click', function(){
+            var token = null;
+            try { token = localStorage.getItem('dr_reservation_token'); } catch(e){}
+            if (!token) { alert('Não foi possível localizar seus ingressos. Verifique seu e-mail.'); return; }
+            window.open(window.location.origin + '/api/reservations/' + encodeURIComponent(token) + '/tickets-view', '_blank');
+          });
+        }
+        window.drShowTicketsReady = function(){
+          var title = document.getElementById('dr-pix-main-title');
+          var subtitle = document.getElementById('dr-pix-main-subtitle');
+          var btn = document.getElementById('dr-print-tickets-btn');
+          if (title){ title.textContent = 'Ingressos disponíveis para impressão'; title.style.setProperty('color', '#0a7a3d', 'important'); }
+          if (subtitle){ subtitle.textContent = 'Seus ingressos já foram enviados para o seu e-mail. Clique no botão abaixo para abrir e imprimir uma via.'; }
+          if (btn){ btn.style.display = 'inline-flex'; }
+        };
       }
     } catch(e){ console.warn('dr layout', e); }
 

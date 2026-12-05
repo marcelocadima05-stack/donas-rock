@@ -442,6 +442,13 @@ def _random_ticket_code() -> str:
     return "".join(random.choice(alphabet) for _ in range(22))
 
 
+def generate_ticket_codes(qty: int) -> list:
+    """Generates one {locator, ticket_code} pair per ticket. The caller (server.py)
+    persists these on the order so the "Imprimir ingressos" view renders the exact
+    same codes/QR that were emailed, instead of regenerating new random ones."""
+    return [{"locator": _random_locator(), "ticket_code": _random_ticket_code()} for _ in range(max(1, qty))]
+
+
 def _qr_png_url(ticket_code: str) -> str:
     """Build an https URL (served by this app's own backend) for the QR PNG.
     The managed email proxy rejects data: URIs, so the QR must be a real
@@ -755,10 +762,16 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     purchase_date_str = created_dt.strftime("%d/%m/%Y")
 
     cards_html = []
+    stored_codes = order.get("_ticket_codes") or order.get("ticket_codes") or []
+    use_stored = isinstance(stored_codes, list) and len(stored_codes) == qty
     for i in range(1, qty + 1):
         ticket_info = flat_tickets[i - 1]
-        locator = _random_locator()
-        ticket_code = _random_ticket_code()
+        if use_stored:
+            locator = stored_codes[i - 1].get("locator") or _random_locator()
+            ticket_code = stored_codes[i - 1].get("ticket_code") or _random_ticket_code()
+        else:
+            locator = _random_locator()
+            ticket_code = _random_ticket_code()
         qr_data_uri = _qr_png_url(ticket_code)
         ticket_poster = ticket_info["poster_label"]
         ticket_poster_url = ticket_poster if ticket_poster.startswith("http") else ""
