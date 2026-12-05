@@ -455,9 +455,9 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 <iframe height=0 width=0 aria-hidden=true alt style=pointer-events:none;height:0px;width:0px;position:absolute;padding:0px;margin:0px;border:0px;visibility:hidden class=sf-hidden></iframe><iframe height=0 width=0 style=display:none;visibility:hidden></iframe>
 <style id="dr-pix-style">
 #dr-items-list .detail_item { padding:10px 0; }
-#dr-items-list .item_detail span:first-child { font-weight:500; font-size:1.05rem; }
+#dr-items-list .item_detail span:first-child { font-weight:500; font-size:1.6rem; }
 #dr-items-list .item_detail { display:flex; justify-content:space-between; gap:14px; }
-#dr-items-list h5 { color:#026cdf; font-weight:700; font-size:1.18rem; margin:18px 0 10px; }
+#dr-items-list h5 { color:#026cdf; font-weight:700; font-size:1.8rem; margin:18px 0 10px; }
 .dr-copied { background:#0a47e1 !important; color:#fff !important; padding:6px 12px; border-radius:6px; }
 
 /* === Hide the original messy PIX content; we will render our own === */
@@ -467,34 +467,34 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-pix-wrap .dr-pix-steps li .num { display:flex !important; }
 #purchase_container .header span { display: inline-block !important; vertical-align: middle; }
 
-#purchase_container.buy_details { box-shadow: 0 6px 22px rgba(10,71,225,0.10); border-radius: 14px; overflow:hidden; background:#fff; max-width: 1100px; margin: 0 auto; }
-#purchase_container .header { background: linear-gradient(135deg, #0a47e1 0%, #0b3fc7 100%) !important; padding: 18px 32px !important; display:block !important; }
-#purchase_container .header span:first-child { font-size: 1.7rem !important; font-weight: 800 !important; color: #fff !important; letter-spacing:.3px !important; }
-#purchase_container .body { padding: 24px 32px !important; background:#fff !important; }
+/* No floating "modal" card anymore — this is page content, same as /pagamento-cartao. */
+#purchase_container.buy_details { background:transparent; box-shadow:none; border-radius:0; max-width: 1240px; margin: 0 auto; }
+#purchase_container .header { background: linear-gradient(135deg, #0a47e1 0%, #0b3fc7 100%) !important; padding: 20px 8px !important; display:block !important; margin-bottom: 8px; }
+#purchase_container .header span:first-child { font-size: 2.1rem !important; font-weight: 800 !important; color: #fff !important; letter-spacing:.3px !important; }
+#purchase_container .body { padding: 24px 8px !important; background:transparent !important; }
 .event_container, .content, .cont, .description_body, .advice, .advice.PENDING, body { background: transparent !important; box-shadow:none !important; padding: 0 !important; }
-#purchase_container.buy_details { background:#fff !important; }
-#purchase_container .body, #purchase_container .body > * { background:#fff !important; }
+#purchase_container .body, #purchase_container .body > * { background:transparent !important; }
 
 /* Our clean PIX layout */
 .dr-pix-wrap {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-  gap: 36px;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  gap: 40px;
   align-items: start;
-  max-width: 980px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 28px 24px;
+  padding: 10px 24px 28px;
 }
 .dr-pix-title { grid-column: 1 / -1; text-align: center; margin: 0 0 4px; }
-.dr-pix-title h2 { font-size: 2.1rem !important; font-weight: 800 !important; color:#0a47e1 !important; margin:0 0 10px !important; letter-spacing:.2px; line-height:1.15; }
-.dr-pix-title p { font-size: 1.1rem !important; color:#3a4665 !important; margin:0 auto !important; line-height:1.45; max-width: 640px; }
+.dr-pix-title h2 { font-size: 2.2rem !important; font-weight: 800 !important; color:#0a47e1 !important; margin:0 0 10px !important; letter-spacing:.2px; line-height:1.15; }
+.dr-pix-title p { font-size: 1.6rem !important; color:#3a4665 !important; margin:0 auto !important; line-height:1.45; max-width: 680px; }
 
-/* LEFT column: QR */
-.dr-pix-qr { background:#fff; border:2px solid #eaf1fe; border-radius:16px; padding: 20px; box-shadow: 0 6px 20px rgba(10,71,225,0.08); text-align:center; width: 100%; box-sizing: border-box; position: sticky; top: 16px; }
-.dr-pix-qr svg, .dr-pix-qr img { width: 100% !important; height: auto !important; max-width: 320px !important; aspect-ratio: 1 / 1; display:block; margin: 0 auto; }
-.dr-pix-qr .qr-caption { font-size: .78rem; color:#5a6480; text-transform:uppercase; letter-spacing:.8px; margin:14px 0 4px; font-weight:700; }
-.dr-pix-qr .qr-hint { font-size: .9rem; color:#3a4665; margin: 0 0 14px; }
-.dr-pix-qr .copy-btn { display:inline-flex; align-items:center; gap:8px; margin-top:4px; padding:11px 22px; background:#eaf1fe; color:#0a47e1; border-radius:10px; font-weight:700; cursor:pointer; font-size:1rem; border:0; transition: background .15s ease, transform .1s ease; width: 100%; justify-content: center; }
+/* LEFT column: QR — deliberately compact, this is a detail, not the hero */
+.dr-pix-qr { background:#fff; border:2px solid #eaf1fe; border-radius:16px; padding: 18px; box-shadow: 0 4px 14px rgba(10,71,225,0.06); text-align:center; width: 100%; box-sizing: border-box; position: sticky; top: 16px; }
+.dr-pix-qr svg, .dr-pix-qr img { width: 100% !important; height: auto !important; max-width: 190px !important; aspect-ratio: 1 / 1; display:block; margin: 0 auto; }
+.dr-pix-qr .qr-caption { font-size: 1.3rem; color:#5a6480; text-transform:uppercase; letter-spacing:.8px; margin:14px 0 4px; font-weight:700; }
+.dr-pix-qr .qr-hint { font-size: 1.5rem; color:#3a4665; margin: 0 0 14px; }
+.dr-pix-qr .copy-btn { display:inline-flex; align-items:center; gap:8px; margin-top:4px; padding:11px 22px; background:#eaf1fe; color:#0a47e1; border-radius:10px; font-weight:700; cursor:pointer; font-size:1.6rem; border:0; transition: background .15s ease, transform .1s ease; width: 100%; justify-content: center; }
 .dr-pix-qr .copy-btn:hover { background:#dde7fb; }
 .dr-pix-qr .copy-btn:active { transform: scale(0.98); }
 .dr-pix-qr .copy-btn.dr-copied { background:#0a47e1 !important; color:#fff !important; }
@@ -503,20 +503,20 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 
 /* RIGHT column: info stack */
 .dr-pix-info { width: 100%; display: flex; flex-direction: column; gap: 16px; }
-.dr-pix-info h3 { font-size:.78rem; color:#5a6480; text-transform:uppercase; letter-spacing:.9px; margin:0 0 6px; font-weight:700; }
-.dr-pix-info .date { font-size:1.15rem; color:#0a47e1; font-weight:700; margin:0; }
+.dr-pix-info h3 { font-size:1.3rem; color:#5a6480; text-transform:uppercase; letter-spacing:.9px; margin:0 0 6px; font-weight:700; }
+.dr-pix-info .date { font-size:1.8rem; color:#0a47e1; font-weight:700; margin:0; }
 .dr-pix-info .deadline-card { background: linear-gradient(135deg,#f4f7fe 0%, #eaf1fe 100%); border-radius:14px; padding:18px 22px; border: 1px solid #dbe5fb; }
 .dr-pix-info .deadline-card .deadline-row { display:flex; align-items:center; justify-content:space-between; gap: 14px; flex-wrap: wrap; }
-.dr-pix-info .countdown-pill { display:inline-block; padding:8px 18px; background:#0a47e1; color:#fff; border-radius:999px; font-weight:800; font-size:1.05rem; letter-spacing:.4px; box-shadow: 0 3px 10px rgba(10,71,225,.25); white-space: nowrap; }
+.dr-pix-info .countdown-pill { display:inline-block; padding:8px 18px; background:#0a47e1; color:#fff; border-radius:999px; font-weight:800; font-size:1.7rem; letter-spacing:.4px; box-shadow: 0 3px 10px rgba(10,71,225,.25); white-space: nowrap; }
 
 /* "Como pagar" steps card */
 .dr-pix-howto { background:#fff; border: 1px solid #e5eaf4; border-radius:14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(10,71,225,.04); }
-.dr-pix-howto .howto-title { font-size: .95rem; color:#0b1d4a; font-weight: 800; margin: 0 0 10px; display:flex; align-items:center; gap: 8px; }
+.dr-pix-howto .howto-title { font-size: 1.6rem; color:#0b1d4a; font-weight: 800; margin: 0 0 10px; display:flex; align-items:center; gap: 8px; }
 .dr-pix-steps { margin:0; padding:0; list-style:none; }
-.dr-pix-steps li { display:flex; gap:12px; padding:7px 0; font-size:.98rem; color:#3a4665; align-items:flex-start; line-height: 1.5; }
-.dr-pix-steps li .num { flex:0 0 26px; height:26px; border-radius:50%; background:#eaf1fe; color:#0a47e1; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:.9rem; }
+.dr-pix-steps li { display:flex; gap:12px; padding:7px 0; font-size:1.6rem; color:#3a4665; align-items:flex-start; line-height: 1.5; }
+.dr-pix-steps li .num { flex:0 0 26px; height:26px; border-radius:50%; background:#eaf1fe; color:#0a47e1; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
 
-.dr-pix-paid { display:inline-block; background:#0a47e1; color:#fff; padding:12px 30px; border-radius:8px; font-weight:700; font-size:1.05rem; border:0; box-shadow: 0 4px 12px rgba(10,71,225,.25); cursor:pointer; transition: transform .15s ease, box-shadow .2s ease; }
+.dr-pix-paid { display:inline-block; background:#0a47e1; color:#fff; padding:12px 30px; border-radius:8px; font-weight:700; font-size:1.6rem; border:0; box-shadow: 0 4px 12px rgba(10,71,225,.25); cursor:pointer; transition: transform .15s ease, box-shadow .2s ease; }
 .dr-pix-paid:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(10,71,225,.32); }
 
 /* Hide the original Ticketmaster "Eu já paguei" button — pagamento confirmation is automatic. */
@@ -524,12 +524,12 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 
 /* Responsive: collapse to single column on mobile/tablet */
 @media (max-width: 860px) {
-  .dr-pix-wrap { grid-template-columns: 1fr; gap: 20px; padding: 20px 16px; max-width: 560px; }
+  .dr-pix-wrap { grid-template-columns: 1fr; gap: 20px; padding: 10px 16px 20px; max-width: 560px; }
   .dr-pix-qr { position: static; padding: 16px; }
-  .dr-pix-qr svg, .dr-pix-qr img { max-width: 260px !important; }
-  .dr-pix-title h2 { font-size: 1.55rem !important; }
-  .dr-pix-title p { font-size: 1rem !important; }
-  .dr-pix-info .countdown-pill { font-size: 1rem; padding: 7px 14px; }
+  .dr-pix-qr svg, .dr-pix-qr img { max-width: 170px !important; }
+  .dr-pix-title h2 { font-size: 1.9rem !important; }
+  .dr-pix-title p { font-size: 1.4rem !important; }
+  .dr-pix-info .countdown-pill { font-size: 1.4rem; padding: 7px 14px; white-space: nowrap; }
   .dr-pix-info .deadline-card { padding: 14px 16px; }
 }
 
@@ -541,12 +541,12 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
   border:1px solid #bbf7d0; border-radius:14px;
 }
 .dr-ticket-email-card .dr-tec-icon { font-size:22px; line-height:1; flex-shrink:0; margin-top:2px; }
-.dr-ticket-email-card .dr-tec-title { font-size:1rem; font-weight:800; color:#065f46; margin:0 0 4px; }
-.dr-ticket-email-card .dr-tec-text  { font-size:.9rem; color:#3a4665; line-height:1.5; }
+.dr-ticket-email-card .dr-tec-title { font-size:1.6rem; font-weight:800; color:#065f46; margin:0 0 4px; }
+.dr-ticket-email-card .dr-tec-text  { font-size:1.5rem; color:#3a4665; line-height:1.5; }
 @media (max-width: 860px) {
   .dr-ticket-email-card { padding:12px 14px; }
-  .dr-ticket-email-card .dr-tec-title { font-size:.95rem; }
-  .dr-ticket-email-card .dr-tec-text  { font-size:.85rem; }
+  .dr-ticket-email-card .dr-tec-title { font-size:1.5rem; }
+  .dr-ticket-email-card .dr-tec-text  { font-size:1.4rem; }
 }
 </style>
 <script src="/qrcode.min.js"></script>
@@ -677,7 +677,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       });
     } catch(e){}
     var now = new Date();
-    var deadline = new Date(now.getTime() + 60*60*1000); // 60 min
+    var deadline = new Date(now.getTime() + 30*60*1000); // 30 min
     function fmtDateLong(d){
       var months=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
       return d.getDate()+' de '+months[d.getMonth()]+' de '+d.getFullYear()+' '+pad(d.getHours(),2)+':'+pad(d.getMinutes(),2);
@@ -689,7 +689,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     document.getElementById('dr-pay-date').textContent = fmtDateShort(now);
 
     // Always start a fresh countdown when this page loads (regerate PIX -> fresh timer)
-    var endTs = Date.now() + 60*60*1000;
+    var endTs = Date.now() + 30*60*1000;
     try { localStorage.setItem('dr_pix_deadline', String(endTs)); } catch(e){}
     // Re-render the deadline text to reflect the stored timestamp
     document.getElementById('dr-deadline').textContent = fmtDateLong(new Date(endTs));
@@ -756,7 +756,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
                   '<h3>Prazo para pagamento</h3>'+
                   '<p class="date" id="dr-deadline-2">'+deadlineStr+'</p>'+
                 '</div>'+
-                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 60:00</span>'+
+                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 30:00</span>'+
               '</div>'+
             '</div>'+
             '<div class="dr-ticket-email-card" data-testid="ticket-email-notice">'+
@@ -880,7 +880,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         oldQrBox.setAttribute('data-testid','pix-qr-image');
         oldQrBox.innerHTML = svg;
         var s = oldQrBox.querySelector('svg');
-        if (s){ s.setAttribute('width','280'); s.setAttribute('height','280'); s.style.display='block'; s.style.margin='0 auto'; }
+        if (s){ s.setAttribute('width','190'); s.setAttribute('height','190'); s.style.display='block'; s.style.margin='0 auto'; }
       }
       // New custom layout QR holder
       var drQrBox = document.querySelector('.dr-pix-qr');
@@ -893,7 +893,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         var s2 = drQrBox.querySelector('svg');
         if (s2){
           s2.setAttribute('data-testid','pix-qr-image');
-          s2.setAttribute('width','280'); s2.setAttribute('height','280');
+          s2.setAttribute('width','190'); s2.setAttribute('height','190');
           s2.style.display='block'; s2.style.margin='0 auto';
         }
       }
