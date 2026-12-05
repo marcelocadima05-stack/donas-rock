@@ -73,7 +73,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 
 ## Página /pagamento-cartao — compactar PIX + desconto 10% (05/Dez/2026)
 - Arquivo: `/app/frontend/public/pagamento-cartao.html` (`<style id="dr-pc-style">` e `<script id="dr-pc-script">`).
-- Caixa da opção PIX ficou mais compacta (padding 16px/18px, ícone 32px, h2 0.95rem, parágrafo 0.85rem) e a tipografia foi alinhada com o painel "Resumo da seleção" (mesma escala/família Averta).
+- Caixa da opção PIX ficou mais compacta (padding 20px, ícone 38px) e a tipografia foi alinhada com o painel "Resumo da seleção" (ambos ~1-1.1rem, família Averta). Ajuste 2: primeira versão ficou pequena demais (feedback do usuário), fontes aumentadas de volta a um tamanho legível.
 - Badge `data-testid=pix-discount-badge` "10% OFF pagando com PIX" abaixo do título PIX.
 - Novo cálculo: desconto de 10% sobre o subtotal dos ingressos (não incide sobre o seguro), linha `data-testid=pc-pix-discount` no resumo, já subtraído do total exibido em `#summary-total`.
 - Testado via testing_agent: 11/11 (100%) — cenários com/sem seguro, carrinho vazio, clique no PIX ainda navega para /pix normalmente.
