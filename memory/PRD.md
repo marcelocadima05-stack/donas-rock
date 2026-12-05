@@ -152,3 +152,8 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Card verde "Ingresso por e-mail" trocado para fundo branco neutro com ícone de envelope SVG (antes emoji), consistente com o card "Como pagar em 3 passos".
 - Desconto PIX (10%) agora é REALMENTE aplicado em /pix (antes só aparecia como badge em /pagamento-cartao mas não refletia no total nem no valor cobrado via QR Code). Linha "Desconto PIX (10%)" adicionada à lista de itens, total e valor do PIX (dr-total-pix/dr-pay-value) reduzidos corretamente.
 - Validado via testing agent em 1920px e 1366px: header ok, cores ok, desconto ok (R$ 1.490 + R$ 29,80 - R$ 149,00 = R$ 1.370,80).
+
+## Bug fix e-mail de ingressos — emojis e layout (05/Dez/2026)
+- Removidos os emojis 🎉 (após "Pagamento confirmado!") e 🎟️ (no assunto "Seus ingressos —"), suspeitos de impactar a entregabilidade/spam.
+- Redesenhado o card do ingresso em `email_service.py`: removida a coluna de poster (quase sempre vazia, causando o espaço em branco abaixo do logo "ticketmaster®"). QR Code + código + "Localizador da venda" agora ficam ao lado das informações do evento (título/data/local/setor), preenchendo o espaço. Dados do comprador/portador/venda/produtor passaram a ocupar a largura inteira em 4 colunas abaixo.
+- Validado via script de teste direto: sem emojis, QR na mesma linha do título do evento, sem placeholder de poster, todos os campos de comprador/vendedor presentes.

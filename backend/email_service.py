@@ -497,18 +497,15 @@ def _build_ticket_card_html(
 ) -> str:
     """Render ONE ticket card as inline HTML table, Ticketmaster-style.
     `qr_src` wins when provided (e.g. 'cid:qr_0' for an attached PNG). Falls
-    back to `qr_data_uri` for callers that still embed the QR as a data URI."""
-    poster_block = (
-        f'<img src="{html.escape(poster_url)}" alt="" width="220" height="150" '
-        f'style="display:block;width:220px;height:150px;object-fit:cover;border-radius:6px;border:0;">'
-        if poster_url else ""
-    )
+    back to `qr_data_uri` for callers that still embed the QR as a data URI.
+    The QR sits front-and-center next to the event details (no reserved
+    poster column — most events don't have an absolute poster URL to show)."""
     src = qr_src or qr_data_uri
     qr_img = (
-        f'<img src="{html.escape(src) if qr_src else src}" alt="QR Code" width="140" height="140" '
-        f'style="display:block;width:140px;height:140px;border:1px solid #e5e9f1;background:#fff;">'
+        f'<img src="{html.escape(src) if qr_src else src}" alt="QR Code" width="150" height="150" '
+        f'style="display:block;width:150px;height:150px;border:1px solid #e5e9f1;background:#fff;">'
         if src else
-        '<div style="width:140px;height:140px;background:#f2f4f8;border:1px solid #e5e9f1;"></div>'
+        '<div style="width:150px;height:150px;background:#f2f4f8;border:1px solid #e5e9f1;"></div>'
     )
 
     return f"""
@@ -526,14 +523,18 @@ def _build_ticket_card_html(
     </table>
   </td></tr>
 
-  <!-- Main row: poster + event info -->
-  <tr><td style="padding:10px 22px 14px;" valign="top">
+  <!-- Main row: QR + event info, side by side -->
+  <tr><td style="padding:10px 22px 16px;" valign="top">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
-        <td width="240" valign="top" style="padding-right:18px;width:240px;">
-          {poster_block}
+        <td width="170" align="center" valign="top" style="width:170px;padding-right:20px;">
+          {qr_img}
+          <div style="font-family:'Courier New',monospace;font-size:12px;color:#1f2a44;margin-top:8px;word-break:break-all;">{html.escape(ticket_code)}</div>
+          <div style="font-size:11px;color:#5a6480;margin-top:10px;font-weight:700;">Localizador da venda:</div>
+          <div style="font-size:13px;color:#1f2a44;font-weight:700;margin-top:2px;">{html.escape(locator)}</div>
+          <div style="font-size:10px;color:#8a96ad;margin-top:6px;">Ingresso válido como documento fiscal</div>
         </td>
-        <td valign="top" style="font-size:14px;color:#1f2a44;line-height:1.45;">
+        <td valign="top" style="font-size:14px;color:#1f2a44;line-height:1.45;border-left:1px solid #e5e9f1;padding-left:20px;">
           <div style="font-size:19px;font-weight:800;color:#1f2a44;margin:0 0 4px;">{html.escape(event_title)}</div>
           <div style="font-size:14px;color:#1f2a44;margin:0 0 10px;">{html.escape(event_datetime_str)}</div>
           <div style="font-size:12px;color:#5a6480;margin:0 0 2px;font-weight:700;">Local:</div>
@@ -555,68 +556,45 @@ def _build_ticket_card_html(
     </table>
   </td></tr>
 
-  <!-- QR + buyer/holder -->
-  <tr><td style="padding:14px 22px;border-top:1px solid #e5e9f1;" valign="top">
+  <!-- Buyer / holder / sale / producer info, full width now that QR moved up -->
+  <tr><td style="padding:14px 22px;border-top:1px solid #e5e9f1;background:#fafbfd;" valign="top">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
-        <td width="170" align="center" valign="top" style="width:170px;padding-right:20px;">
-          {qr_img}
-          <div style="font-family:'Courier New',monospace;font-size:12px;color:#1f2a44;margin-top:8px;word-break:break-all;">{html.escape(ticket_code)}</div>
-          <div style="font-size:11px;color:#5a6480;margin-top:10px;font-weight:700;">Localizador da venda:</div>
-          <div style="font-size:13px;color:#1f2a44;font-weight:700;margin-top:2px;">{html.escape(locator)}</div>
-          <div style="font-size:10px;color:#8a96ad;margin-top:6px;">Ingresso válido como documento fiscal</div>
+        <td style="padding:0 10px 12px 0;width:25%;" valign="top">
+          <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Comprador:</div>
+          <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_name)}</div>
+          <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_cpf)}</div>
         </td>
-        <td valign="top" style="font-size:13px;color:#1f2a44;line-height:1.5;">
+        <td style="padding:0 10px 12px 0;width:25%;" valign="top">
+          <div style="font-size:12px;color:#5a6480;font-weight:700;">Valor do ingresso:</div>
+          <div style="font-size:13px;color:#1f2a44;">R$ {unit_price_str}</div>
+          <div style="font-size:12px;color:#5a6480;font-weight:700;margin-top:8px;">Taxa de conveniência:</div>
+          <div style="font-size:13px;color:#1f2a44;">R$ {service_fee_str}</div>
+        </td>
+        <td style="padding:0 10px 12px 0;width:25%;" valign="top">
+          <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Portador:</div>
+          <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_name)}</div>
+          <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_cpf)}</div>
+        </td>
+        <td style="padding:0 0 12px 0;width:25%;" valign="top">
+          <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados da venda:</div>
+          <div style="font-size:13px;color:#1f2a44;"><b>Canal:</b> Site</div>
+          <div style="font-size:13px;color:#1f2a44;"><b>Data da compra:</b> {html.escape(purchase_date_str)}</div>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="4" style="padding-top:10px;border-top:1px solid #e5e9f1;" valign="top">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td style="padding:0 10px 10px 0;width:50%;" valign="top">
-                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Comprador:</div>
-                <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_name)}</div>
-                <div style="font-size:13px;color:#1f2a44;">{html.escape(buyer_cpf)}</div>
+              <td style="padding-right:18px;" valign="top" width="50%">
+                <div style="font-size:12px;color:#5a6480;font-weight:700;">Responsável pela venda:</div>
+                <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {RESPONSIBLE_SELLER}</div>
+                <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {RESPONSIBLE_CNPJ}</div>
               </td>
-              <td style="padding:0 0 10px 0;width:50%;" valign="top">
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="padding-right:18px;" valign="top">
-                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Valor do ingresso:</div>
-                      <div style="font-size:13px;color:#1f2a44;">R$ {unit_price_str}</div>
-                    </td>
-                    <td valign="top">
-                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Taxa de conveniência:</div>
-                      <div style="font-size:13px;color:#1f2a44;">R$ {service_fee_str}</div>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:10px 10px 0 0;border-top:1px solid #e5e9f1;" valign="top">
-                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados do Portador:</div>
-                <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_name)}</div>
-                <div style="font-size:13px;color:#1f2a44;">{html.escape(holder_cpf)}</div>
-              </td>
-              <td style="padding:10px 0 0 0;border-top:1px solid #e5e9f1;" valign="top">
-                <div style="font-size:12px;color:#5a6480;font-weight:700;">Dados da venda:</div>
-                <div style="font-size:13px;color:#1f2a44;"><b>Canal:</b> Site</div>
-                <div style="font-size:13px;color:#1f2a44;"><b>Data da compra:</b> {html.escape(purchase_date_str)}</div>
-              </td>
-            </tr>
-            <tr>
-              <td colspan="2" style="padding:12px 0 0;" valign="top">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="padding-right:18px;" valign="top" width="50%">
-                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Responsável pela venda:</div>
-                      <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {RESPONSIBLE_SELLER}</div>
-                      <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {RESPONSIBLE_CNPJ}</div>
-                    </td>
-                    <td valign="top" width="50%">
-                      <div style="font-size:12px;color:#5a6480;font-weight:700;">Informações do produtor:</div>
-                      <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {PRODUCER_NAME}</div>
-                      <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {PRODUCER_CNPJ}</div>
-                    </td>
-                  </tr>
-                </table>
+              <td valign="top" width="50%">
+                <div style="font-size:12px;color:#5a6480;font-weight:700;">Informações do produtor:</div>
+                <div style="font-size:11px;color:#1f2a44;"><b>Nome:</b> {PRODUCER_NAME}</div>
+                <div style="font-size:11px;color:#1f2a44;"><b>CNPJ:</b> {PRODUCER_CNPJ}</div>
               </td>
             </tr>
           </table>
@@ -626,7 +604,7 @@ def _build_ticket_card_html(
   </td></tr>
 
   <!-- Age rating strip -->
-  <tr><td style="padding:12px 22px 18px;border-top:1px solid #e5e9f1;background:#fafbfd;">
+  <tr><td style="padding:12px 22px 18px;border-top:1px solid #e5e9f1;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td width="48" valign="middle" style="width:48px;padding-right:12px;">
@@ -738,7 +716,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
 <table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0"
   style="max-width:720px;width:100%;margin:0 auto 18px;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
   <tr><td style="padding:20px 22px 4px;">
-    <div style="font-size:22px;font-weight:800;color:#0a47e1;margin:0 0 6px;">Pagamento confirmado! 🎉</div>
+    <div style="font-size:22px;font-weight:800;color:#0a47e1;margin:0 0 6px;">Pagamento confirmado!</div>
     <div style="font-size:14px;color:#4b5a7a;line-height:1.55;">
       Olá, <b>{html.escape(customer_name)}</b>! Aqui {'estão seus ingressos' if qty > 1 else 'está seu ingresso'} para <b>{html.escape(event_title)}</b>.<br>
       Apresente o QR Code na entrada do evento. Guarde este e-mail — ele vale como seu ingresso digital.
@@ -781,7 +759,7 @@ async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
     if not customer_email:
         return None
 
-    subject = f"🎟️ Seus ingressos — {order.get('event_title','') or BRAND_NAME} (#{order.get('order_number','')})"
+    subject = f"Seus ingressos — {order.get('event_title','') or BRAND_NAME} (#{order.get('order_number','')})"
     html_body = _build_tickets_html(order)
     text_body = _build_tickets_text(order)
 
