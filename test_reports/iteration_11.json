@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend-only round on global cart bar fixes (hide-when-empty, expandable mini-cart, page-counter sync). Tested by real browser clicks at desktop 1920x1080 and mobile 390x844. All 7 requested scenarios PASS, including removing one of two tickets on the same camarote page. Two other problems found. (1) HIGH: an infinite render loop ('Maximum update depth exceeded') on /camarote/* when the buyer comes back after a finished order (dr_order_backend_id set). It was brought in by the new sync useEffect in CamaroteLayout. (2) MINOR: the mini-cart '+' ignores the page's cap of 10 per ticket.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CamaroteLayout sync effects (lines 66-104)", "issue": "Infinite setState loop when a camarote page is opened directly (or navigated to) while localStorage has a cart plus dr_order_backend_id, i.e. a buyer coming back after finishing a purchase. The console logs 'Maximum update depth exceeded' over and over (10 errors in 3s, 24 errors after 6s, still going). The page's own counter and the cart drift apart: the page showed qty 1 while dr_cart was empty, then clicking '+' showed 0 while the bar said 1. Reproduce: clear localStorage, pick c10-05-un on /camarote/camisa-10, set localStorage dr_order_backend_id='x', go to /camarote/camisa-10 again. Going to Home ('/') the same way does NOT loop.", "selector": "[data-testid='qty-c10-05-un'], [data-testid='global-cart-bar']", "priority": "HIGH"},
+      {"component": "CartBar mini-cart", "issue": "global-cart-inc-<id> has no upper bound. The camarote page caps each ticket at 10 (Math.min(...,10)), but the mini-cart let qty reach 12, and the page counter synced to 12 too.", "selector": "[data-testid^='global-cart-inc-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile 390px global cart bar", "issues": ["The Total value wraps onto 2 lines ('R$' / '1.490,00'). Add white-space:nowrap to global-cart-total."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: Fix the loop in CamaroteLayout. Cause: when a finished order exists, the page's useState starts with qty={} but CartContext still holds the old items for the first render. CartProvider's cleanup effect (setItems([])) runs AFTER the child effects. So the new items-sync effect sees external 'id:1' != lastPushed '' and calls setQty({id:1}). The context then empties items, the push effect writes the item back, the sync effect sees '' and calls setQty({})... this repeats with no end. Fix option A (recommended): only the mini-cart actions should trigger a re-sync. Have setTicketQty and removeTicket bump an `externalRev` counter in the context, and make the sync useEffect depend on [externalRev] instead of [items]. Fix option B: do the finished-order cleanup synchronously in CartProvider's lazy useState initializer (when on '/' or /camarote/* and dr_order_backend_id exists: clear the funnel keys and return []), so the first render already has an empty cart.",
+    "LOW: Cap the mini-cart '+' at 10 (same rule as the camarote page). Clamp in setTicketQty or disable the button at 10.",
+    "LOW (design): add nowrap to the global-cart-total value on mobile."
+  ],
+  "critical_code_review_comments": [
+    "In CamaroteLayout, sigOf(qty) includes entries with qty 0 (e.g. 'a:1|b:0'), while the external signature built from cart items drops them ('a:1'). Every time the page decreases a ticket to 0, the sync effect therefore fires once more for nothing. It settles after one extra cycle, but it is fragile. Build both signatures from non-zero entries only.",
+    "Two effects writing the same state in opposite directions (qty->cart and cart->qty) is the root of the loop. Using a single source of truth would be more robust: the page reads its quantities straight from the cart via getVenueItems, and inc/dec call setTicketQty."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (not in scope)", "frontend": "~90% (all 7 requested scenarios pass; 1 HIGH edge-case regression, 1 LOW cap bug)"},
+  "seed_data_creation": "None. Only browser localStorage was used and it was cleared afterwards. No orders were created (checkout was only opened, not submitted).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Real ticket ids: Lounge Carioca date 'lc-ens-30-01' with ticket 'lc-ens-30-un' (testid inc-lc-ens-30-un); Allegria date '30-01-2027' with ticket 'fem-30'; Camisa 10 'c10-05-02'/'c10-05-un' and 'c10-06-02'/'c10-06-un'. The ids in the brief ('inc-lc-ens-30-un', 'inc-fem-30') were wrong: those are the testids, not the ticket ids. Scope selectors to '.cl-right-panel' on desktop and '[data-testid=inline-panel-<dateId>]' on mobile. While the mini-cart is open, the backdrop blocks clicks on the page (expected). Passed: bar hidden on an empty cart (Home and camarote, even after picking a date); bar appears at qty>0 and disappears at 0; panel opens and closes via toggle, close X and backdrop; panel groups lines by venue; mini-cart +, - and Remover update the line, the totals and the page's own counter; removing the 06 ticket kept 05 at 2; removing the last item hides the bar and panel; a new pick after that does not auto-open the panel; the LC+Allegria merge persists across Home; removing LC from the Allegria page leaves Allegria at 1 and LC's page shows 0; /checkout lists both items with total R$ 1.590,00. To retest the loop: build a cart, set dr_order_backend_id, open /camarote/camisa-10 and watch console errors.",
+  "rca of the issue": "The loop happens when the page's state is initialised from a 'finished order' rule but the CartContext items are not yet cleaned. React runs child effects before parent effects, so CamaroteLayout's new [items] sync effect runs against stale items before CartProvider's cleanup effect empties them. After that, the push effect ([qty]) and the sync effect ([items]) keep overwriting each other, and lastPushedRef can never match because the two sides keep swapping between '' and 'c10-05-un:1'."
+}
