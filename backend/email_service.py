@@ -410,12 +410,12 @@ def _fmt_date_pt(dt: datetime) -> str:
     return f"{dt.day:02d} de {months[dt.month-1]} de {dt.year} às {dt.hour:02d}:{dt.minute:02d}"
 
 
-def _parse_event_datetime(order: Dict[str, Any]) -> Optional[datetime]:
-    """Try to extract a real datetime from order.session_label.
+def _parse_event_datetime(label: str) -> Optional[datetime]:
+    """Try to extract a real datetime from a session/day label.
     Examples we support: '15/02/2027 às 20:00', '15/02/2027 20:00', '15/02/2027'.
     """
     import re
-    s = (order.get("session_label") or "").strip()
+    s = (label or "").strip()
     if not s:
         return None
     m = re.search(r"(\d{1,2})[/\.-](\d{1,2})[/\.-](\d{2,4})(?:[^0-9]+(\d{1,2}):(\d{2}))?", s)
@@ -634,15 +634,15 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     venue = (order.get("venue") or "").strip() or "—"
     poster = (order.get("poster") or "").strip()
 
-    # Event datetime + doors (1h before)
-    evt_dt = _parse_event_datetime(order)
-    if evt_dt:
-        event_datetime_str = _fmt_date_pt(evt_dt)
-        doors_dt = evt_dt - timedelta(hours=1)
-        doors_str = f"{doors_dt.hour:02d}:{doors_dt.minute:02d}"
+    # Event datetime + doors (1h before) — order-level fallback for tickets
+    # whose own item has no parseable date.
+    order_evt_dt = _parse_event_datetime(session_label)
+    if order_evt_dt:
+        order_event_datetime_str = _fmt_date_pt(order_evt_dt)
+        order_doors_str = f"{(order_evt_dt - timedelta(hours=1)).hour:02d}:{(order_evt_dt - timedelta(hours=1)).minute:02d}"
     else:
-        event_datetime_str = session_label or "—"
-        doors_str = "—"
+        order_event_datetime_str = session_label or "—"
+        order_doors_str = "—"
 
     billing = order.get("billing") or {}
     buyer_name = _full_name_from_billing(billing, customer_name).upper() or customer_name.upper()
@@ -657,10 +657,11 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     unit_price = subtotal / qty if qty else subtotal
     unit_fee = service_fee / qty if qty else service_fee
 
-    # Per-ticket breakdown (each lot/sector can have its own price, and —
-    # when a single purchase mixes tickets from several camarotes — its own
-    # venue/poster too) — falls back to the order-level venue/poster for
-    # older orders created before `items` captured those per item.
+    # Per-ticket breakdown (each lot/sector can have its own price and date,
+    # and — when a single purchase mixes tickets from several camarotes —
+    # its own venue/poster too) — falls back to the order-level venue/
+    # poster/date for older orders created before `items` captured those
+    # per item.
     flat_tickets = []
     for it in (order.get("items") or []):
         it_qty = int(it.get("qty") or 0)
@@ -668,13 +669,34 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
         label = " - ".join(x for x in [it.get("sector") or "", it.get("ticket") or ""] if x) or sector
         it_venue = (it.get("venue") or "").strip() or venue
         it_poster = (it.get("poster") or "").strip() or poster
+        it_evt_dt = _parse_event_datetime(it.get("day") or "")
+        if it_evt_dt:
+            it_datetime_str = _fmt_date_pt(it_evt_dt)
+            it_doors_str = f"{(it_evt_dt - timedelta(hours=1)).hour:02d}:{(it_evt_dt - timedelta(hours=1)).minute:02d}"
+        else:
+            it_datetime_str = order_event_datetime_str
+            it_doors_str = order_doors_str
         flat_tickets.extend(
-            {"unit": it_unit, "sector_label": label, "venue_label": it_venue, "poster_label": it_poster}
+            {
+                "unit": it_unit,
+                "sector_label": label,
+                "venue_label": it_venue,
+                "poster_label": it_poster,
+                "datetime_str": it_datetime_str,
+                "doors_str": it_doors_str,
+            }
             for _ in range(max(it_qty, 0))
         )
     if len(flat_tickets) != qty:
         flat_tickets = [
-            {"unit": unit_price, "sector_label": sector, "venue_label": venue, "poster_label": poster}
+            {
+                "unit": unit_price,
+                "sector_label": sector,
+                "venue_label": venue,
+                "poster_label": poster,
+                "datetime_str": order_event_datetime_str,
+                "doors_str": order_doors_str,
+            }
             for _ in range(qty)
         ]
 
@@ -696,8 +718,8 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
         cards_html.append(_build_ticket_card_html(
             index=i, total=qty,
             event_title=event_title,
-            event_datetime_str=event_datetime_str,
-            doors_str=doors_str,
+            event_datetime_str=ticket_info["datetime_str"],
+            doors_str=ticket_info["doors_str"],
             venue_name=ticket_info["venue_label"],
             address_line=address_line,
             sector=ticket_info["sector_label"],

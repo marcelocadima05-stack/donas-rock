@@ -1,0 +1,37 @@
+{
+  "summary": "Full regression + new multi-camarote cart scenarios tested via real browser click-through (desktop 1920x1080 + mobile 390x844) and backend pytest. ALL requested scenarios PASS: (1) single camarote multi-date: LC 30/01+31/01 -> bar 2 / R$ 700,00, 30/01 qty stays 1 on switch back; (2) Home with empty cart shows no bar; after picking on LC, clicking header 'ticketmaster' link -> Home bar persists (1 or 2 / correct total); (3) clicking the Allegria card INSIDE the Home iframe -> /camarote/allegria shows LC's existing qty/total before picking; adding fem-30 -> bar shows SUM (3 / R$ 1.940,00 and 2 / R$ 1.590,00 in two runs); (4) revisiting LC keeps both qty=1, combined bar intact; browser back also intact; (5) /checkout #summary-tickets shows 3 separate groups (LC 30/01, LC 31/01, Allegria 30/01) with subtotals, #summary-total R$ 1.940,00; (6) FULL multi-camarote UI funnel checkout->pagamento->identificacao->dados->pagamento-final (Confirme a reserva creates order)->pagamento-cartao: backend order event_slug='multi-camarote', venue='Camarote Lounge Carioca — Sapucaí + Camarote Allegria — Sapucaí', items with per-item venue/day, sector_name lists both, subtotal/total 1590; (7) single-camarote funnel w/ insurance through to /pix: order event_slug='camarote-lounge-carioca', subtotal 3180, insurance 63.6, total 3243.6, payment_stage pix_generated; (8) _build_tickets_html: each card shows its own venue, combined 'A + B' string never printed on cards, legacy fallback works. Dec-to-0 removes items from cart correctly. NOTE: order is created on /pagamento-final 'Confirme a reserva' (not on /dados Continuar as the brief says) — behaviour is correct per code comments.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "email_service._build_tickets_html / _parse_event_datetime", "issue": "Event date/time on every ticket card is parsed from the ORDER-level session_label (first dd/mm/yyyy match), not from each item's own 'day'. In a multi-camarote/multi-date order (e.g. LC 05/02 + Allegria 30/01) all cards show the same date. Venue is per-card now but date is not."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CartContext / funnel", "issue": "Cart (dr_cart) is never cleared after the purchase reaches /pix (only cleared on 30-min reservation expiry in pagamento-cartao). Verified: after finishing to /pix, visiting Home shows the global bar with the old 2 / R$ 3.180,00 — and since carts now ACCUMULATE across camarotes, the next purchase will silently include the previous order's tickets.", "selector": "[data-testid='global-cart-bar']", "priority": "MEDIUM"},
+      {"component": "CartContext (orphan items)", "issue": "Items without venueSlug (legacy dr_cart from before this change, or the cart rebuilt by pagamento-cartao.html hydrateFromToken() for the email 'Pagar reserva' link) can never be removed from any camarote page — verified: injected legacy item stays in the bar (1 / R$ 100,00) forever and would be added to the next order.", "selector": "[data-testid='global-cart-qty']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home (iframe) with items in cart", "issues": ["Fixed global bar (z-index 20000, ~70px) overlays the bottom of the Home iframe content; ensure the home footer/last content isn't permanently hidden (add bottom padding in rio-carnaval.html when bar is visible)."]},
+      {"screen": "Camarote pages", "issues": ["No way to see/remove other camarotes' items from the bar itself (only on their own page) — consider a small item list/clear option."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_multi_camarote_cart.py", "/app/test_reports/pytest/pytest_multi_camarote.xml"],
+  "action_items": [
+    "Clear dr_cart (call clearCart / localStorage.removeItem('dr_cart')) once the order is finalized (e.g. on /pix load after order exists, or on payment confirmation) so a finished purchase does not leak into the next one.",
+    "Handle items without venueSlug: in CartContext.loadItems drop/migrate items lacking venueSlug, and in pagamento-cartao.html hydrateFromToken() rebuild items with a venueSlug (or clear the cart when leaving the reservation flow).",
+    "Optional: per-ticket card date in ticket email from item.day instead of order-level session_label."
+  ],
+  "critical_code_review_comments": [
+    "Duplicate data-testids on camarote pages (desktop right panel + hidden mobile inline panel both render inc-/dec-/qty- ids when a date is active) — tests must use :visible; consider unique ids for inline panel.",
+    "drCreateOrder does not send per-item 'poster', so email per-item poster always falls back to order-level poster (harmless now, but email_service expects it).",
+    "Brief says /dados Continuar calls drCreateOrder — actually order is created on /pagamento-final 'Confirme a reserva'."
+  ],
+  "updated_files": ["/app/backend/tests/test_multi_camarote_cart.py"],
+  "success_rate": {"backend": "100% (4/4)", "frontend": "100% of requested scenarios; 2 medium cart-lifecycle issues found"},
+  "seed_data_creation": "Created 3 TEST orders (1 via API, 2 via UI: 1713c9ea..., 2bd551df...) — all deleted by id afterwards. Reservation/ticket emails may be dispatched to test_multi@example.com / test_single@example.com (reserved domain).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use '[data-testid=X]:visible' on camarote pages (duplicate testids). Home is an iframe (home-iframe); camarote cards are '.grid_element' with JS onclick to top.location. Funnel pages are iframes; dados fields #firstName #lastName #email #cpf(52998224725) #dob #zipcode #province #city #neighborhood #street #number; order created on pagamento-final [data-testid=cta-confirme-reserva]; PIX via li.payment_method has_text PIX. Run pytest with REACT_APP_BACKEND_URL exported and -p no:xdist."
+}

@@ -1,4 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+// Keys the checkout funnel (static .html pages) writes for the CURRENT
+// purchase attempt only — cleared whenever we detect that purchase is done.
+const FUNNEL_KEYS = [
+  "dr_order_backend_id",
+  "dr_order_id",
+  "dr_insurance",
+  "dr_personal",
+  "dr_reservation_token",
+  "dr_reservation_deadline",
+];
 
 /**
  * Shared, cross-page shopping cart.
@@ -21,7 +33,12 @@ function loadItems() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed.items) ? parsed.items : [];
+    const items = Array.isArray(parsed.items) ? parsed.items : [];
+    // Drop legacy/orphan items with no venueSlug (pre-dates this per-venue
+    // cart, or came from the reservation-recovery flow on pagamento-cartao)
+    // — no camarote page can ever manage/remove them, so left alone they'd
+    // sit in the cart forever and silently ride along on the next purchase.
+    return items.filter((it) => !!it.venueSlug);
   } catch (_) {
     return [];
   }
@@ -35,10 +52,31 @@ function persistItems(items) {
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(loadItems);
+  const location = useLocation();
 
   useEffect(() => {
     persistItems(items);
   }, [items]);
+
+  // A backend order is only created once the buyer reaches "Confirme a
+  // reserva" on /pagamento-final — from then on that purchase is locked in.
+  // If they come back to Home or a camarote page afterwards (to browse or
+  // buy again), start a clean cart instead of silently folding the old
+  // tickets into the next purchase.
+  useEffect(() => {
+    const isBrowsingPage = location.pathname === "/" || location.pathname.startsWith("/camarote/");
+    if (!isBrowsingPage) return;
+    let hasFinishedOrder = false;
+    try {
+      hasFinishedOrder = !!localStorage.getItem("dr_order_backend_id");
+    } catch (_) {}
+    if (hasFinishedOrder) {
+      try {
+        FUNNEL_KEYS.forEach((k) => localStorage.removeItem(k));
+      } catch (_) {}
+      setItems([]);
+    }
+  }, [location.pathname]);
 
   // Keep multiple tabs/windows in sync.
   useEffect(() => {

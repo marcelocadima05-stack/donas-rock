@@ -1252,3 +1252,14 @@ Estrangeiros e brasileiros que utilizarem cartão de crédito emitido no exterio
   });
 })();
 </script>
+<script>
+  // The parent app overlays a fixed cart summary bar at the bottom of the
+  // screen whenever there are tickets already picked on another camarote —
+  // reserve space for it so the last bit of page content isn't hidden under it.
+  (function () {
+    window.addEventListener('message', function (ev) {
+      if (!ev.data || ev.data.type !== 'dr-cart-bar-visible') return;
+      document.body.style.paddingBottom = ev.data.visible ? '78px' : '';
+    });
+  })();
+</script>

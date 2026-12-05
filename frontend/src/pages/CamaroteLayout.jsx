@@ -22,11 +22,20 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
   // Pre-fill from whatever this camarote already has in the shared,
   // cross-page cart — so coming back here (e.g. after picking tickets on
   // another camarote) keeps the previous selection instead of resetting it.
+  // Exception: if a backend order was already created (the buyer finished
+  // a purchase and is now browsing again), that cart is spent — start at
+  // zero instead of resurrecting the old selection.
   const [qty, setQty] = useState(() => {
     const existing = {};
-    getVenueItems(venueSlug).forEach((it) => {
-      if (it.ticketId) existing[it.ticketId] = it.qty || 0;
-    });
+    let hasFinishedOrder = false;
+    try {
+      hasFinishedOrder = !!localStorage.getItem("dr_order_backend_id");
+    } catch (_) {}
+    if (!hasFinishedOrder) {
+      getVenueItems(venueSlug).forEach((it) => {
+        if (it.ticketId) existing[it.ticketId] = it.qty || 0;
+      });
+    }
     return existing;
   });
   const panelRef = useRef(null);

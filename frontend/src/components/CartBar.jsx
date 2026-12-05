@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
@@ -21,6 +22,15 @@ export default function CartBar() {
   // On Home only show once something has actually been picked, to avoid
   // clutter for a first-time visitor who hasn't chosen anything yet.
   const visible = isCamarotePage || (isHome && totalQty > 0);
+
+  // Home is rendered inside an iframe (rio-carnaval.html) — tell it to make
+  // room at the bottom so our fixed bar doesn't cover its last content.
+  useEffect(() => {
+    if (!isHome) return;
+    const iframe = document.querySelector('[data-testid="home-iframe"]');
+    iframe?.contentWindow?.postMessage({ type: "dr-cart-bar-visible", visible }, "*");
+  }, [isHome, visible]);
+
   if (!visible) return null;
 
   const canContinue = totalQty > 0;

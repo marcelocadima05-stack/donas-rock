@@ -1052,7 +1052,7 @@
         service_fee: 0,
         insurance_amount: insurance,
         total: subtotal + insurance,
-        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0, venue: it.venue||'', day: it.day||''}; }),
+        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0, venue: it.venue||'', poster: it.poster||'', day: it.day||''}; }),
       };
       if (personal) {
         payload.customer_name = ((personal.firstName||'') + ' ' + (personal.lastName||'')).trim();
