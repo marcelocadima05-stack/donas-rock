@@ -16,7 +16,7 @@ const BRL = (n) =>
  */
 export default function CamaroteLayout({ name, slug, hero, dates, info, placeholderText }) {
   const venueSlug = `camarote-${slug}`;
-  const { getVenueItems, setVenueItems } = useCart();
+  const { items, getVenueItems, setVenueItems } = useCart();
 
   const [selectedDate, setSelectedDate] = useState(null);
   // Pre-fill from whatever this camarote already has in the shared,
@@ -39,6 +39,16 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
     return existing;
   });
   const panelRef = useRef(null);
+  // Tracks the last qty snapshot THIS page pushed into the shared cart, so
+  // we can tell apart "I just pushed this" from "something else (e.g. the
+  // global mini-cart bar) changed my own items" and only re-sync on the
+  // latter — otherwise the two effects below would fight each other.
+  const lastPushedRef = useRef(null);
+  const sigOf = (qtyMap) =>
+    Object.keys(qtyMap)
+      .sort()
+      .map((id) => `${id}:${qtyMap[id] || 0}`)
+      .join("|");
 
   const current = useMemo(() => dates.find((d) => d.id === selectedDate), [dates, selectedDate]);
   const inc = (id) => setQty((q) => ({ ...q, [id]: Math.min((q[id] || 0) + 1, 10) }));
@@ -73,9 +83,25 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
         }
       }
     }
+    lastPushedRef.current = sigOf(qty);
     setVenueItems(venueSlug, venueItems);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qty]);
+
+  // If this camarote's items changed in the shared cart from somewhere else
+  // — e.g. removed/adjusted via the global cart bar's mini-cart — reflect
+  // that back into this page's own quantity selectors instead of leaving
+  // them stale.
+  useEffect(() => {
+    const externalQty = {};
+    getVenueItems(venueSlug).forEach((it) => {
+      if (it.ticketId) externalQty[it.ticketId] = it.qty || 0;
+    });
+    if (sigOf(externalQty) === lastPushedRef.current) return;
+    lastPushedRef.current = sigOf(externalQty);
+    setQty(externalQty);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
 
   const ph = placeholderText || { title: "Escolha uma data disponível", hint: "Escolha uma data da lista para ver seus ingressos." };
 

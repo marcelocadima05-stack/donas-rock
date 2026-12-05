@@ -99,12 +99,38 @@ export function CartProvider({ children }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
+  // Let the global cart-bar "mini cart" adjust an individual line without
+  // needing to be on that camarote's own page.
+  const setTicketQty = useCallback((venueSlug, ticketId, qty) => {
+    setItems((prev) => {
+      if (qty <= 0) {
+        return prev.filter((it) => !(it.venueSlug === venueSlug && it.ticketId === ticketId));
+      }
+      return prev.map((it) =>
+        it.venueSlug === venueSlug && it.ticketId === ticketId ? { ...it, qty } : it
+      );
+    });
+  }, []);
+
+  const removeTicket = useCallback((venueSlug, ticketId) => {
+    setItems((prev) => prev.filter((it) => !(it.venueSlug === venueSlug && it.ticketId === ticketId)));
+  }, []);
+
   const totalQty = items.reduce((s, i) => s + (i.qty || 0), 0);
   const totalValue = items.reduce((s, i) => s + (i.unit || 0) * (i.qty || 0), 0);
 
   return (
     <CartContext.Provider
-      value={{ items, getVenueItems, setVenueItems, clearCart, totalQty, totalValue }}
+      value={{
+        items,
+        getVenueItems,
+        setVenueItems,
+        clearCart,
+        setTicketQty,
+        removeTicket,
+        totalQty,
+        totalValue,
+      }}
     >
       {children}
     </CartContext.Provider>
