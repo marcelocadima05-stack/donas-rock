@@ -497,11 +497,24 @@
   `;
   document.head.appendChild(mobileFix);
 
-  // Remove the accessibility A-/A+ font-size control from the DOM on mobile
-  // (desktop keeps it). Cleaner than display:none — actually deletes the node
-  // so screen readers / focus order don't trip over it on phones.
+  // Accessibility A-/A+ font-size control is removed on every viewport.
+  var accessibilityFix = document.createElement('style');
+  accessibilityFix.textContent = `
+    .accesibility, .accessibility,
+    #fontSizeContainer, #decreaseFontSize, #increaseFontSize,
+    [data-view="header/accessibility_view"],
+    [class*="accessibility-control"], [class*="font-size-control"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+  `;
+  document.head.appendChild(accessibilityFix);
+
+  // Remove the accessibility A-/A+ font-size control from the DOM entirely
+  // (all viewports). Cleaner than display:none — actually deletes the node
+  // so screen readers / focus order don't trip over it.
   function removeAccessibilityWidgetOnMobile(){
-    if (window.innerWidth > 768) return;
     var nodes = document.querySelectorAll('.accesibility, .accessibility, #fontSizeContainer, #decreaseFontSize, #increaseFontSize, [data-view="header/accessibility_view"]');
     nodes.forEach(function(n){ if (n && n.parentNode) n.parentNode.removeChild(n); });
   }

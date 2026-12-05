@@ -434,19 +434,25 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 <iframe id=GTM-WBGSPNM-TMspoPV width=1 height=1 frameborder=0 style=display:none></iframe>
 
 <style id="dr-pc-style">
-.resume-item-detail { display:flex; justify-content:space-between; gap:14px; padding:10px 0; font-size:1rem; color:#1f2a44; align-items:flex-start; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
-.resume-item-detail .price { font-weight:700; white-space:nowrap; font-size:1rem; }
+.resume-item-detail { display:flex; justify-content:space-between; gap:14px; padding:12px 0; font-size:1.7rem; color:#1f2a44; align-items:flex-start; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.resume-item-detail .price { font-weight:700; white-space:nowrap; font-size:1.7rem; }
 .resume-item-detail .item-qty { font-weight:700; margin-right:8px; }
-#summary-tickets h4 { color:#026cdf; font-weight:700; font-size:1.1rem; margin:18px 0 10px; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
-.buy-resume .resume-header h2 { font-size:1.1rem !important; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
-.buy-resume .resume-total { font-size:1.1rem !important; }
-.buy-resume .resume-total #tickets_qty { font-size:1rem; }
-/* PIX option made more compact, same type scale as the resumo panel */
-.checkout-options li.payment_method { padding:20px 20px !important; }
-.checkout-options li.payment_method .option-icon img { max-width:38px !important; }
-.checkout-options li.payment_method .option-info h2 { font-size:1.1rem !important; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
-.checkout-options li.payment_method .option-info p { font-size:1rem !important; line-height:1.4; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
-.dr-pix-badge { display:inline-flex; align-items:center; gap:5px; background:#e8f7ee; color:#1a8f4c; font-size:0.85rem; font-weight:700; padding:3px 10px; border-radius:20px; margin:4px 0 8px; letter-spacing:0.2px; }
+#summary-tickets h4 { color:#026cdf; font-weight:700; font-size:1.9rem; margin:20px 0 12px; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.buy-resume .resume-header h2 { font-size:2.1rem !important; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.buy-resume .resume-header a { font-size:1.5rem; }
+.buy-resume .resume-total { font-size:2rem !important; }
+.buy-resume .resume-total #tickets_qty { font-size:1.8rem; }
+@media (min-width: 769px) {
+  .checkout-process .checkout-actions { min-width:46%; width:46%; }
+  .checkout-process .checkout-resume { min-width:54%; width:54%; padding:62px 0 0 30px; }
+}
+/* PIX option: narrower card, no icon, same type scale as the resumo panel */
+.checkout-options li.payment_method { padding:22px 24px !important; }
+.checkout-options li.payment_method .option-icon { display:none !important; }
+.checkout-options li.payment_method .option-info { width:100% !important; }
+.checkout-options li.payment_method .option-info h2 { font-size:2.1rem !important; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.checkout-options li.payment_method .option-info p { font-size:1.6rem !important; line-height:1.45; font-family:Averta,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.dr-pix-badge { display:inline-flex; align-items:center; gap:6px; background:#e8f7ee; color:#1a8f4c; font-size:1.4rem; font-weight:700; padding:4px 12px; border-radius:20px; margin:6px 0 10px; letter-spacing:0.2px; }
 .dr-discount-row { color:#1a8f4c; }
 .dr-discount-row .price { color:#1a8f4c !important; }
 </style>
@@ -540,6 +546,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         try { localStorage.setItem('dr_payment_method', JSON.stringify({label: label})); } catch(e){}
         if (/pix/i.test(label)) {
           showProcessingOverlay('Processando pagamento PIX');
+          try { localStorage.removeItem('dr_reservation_deadline'); } catch(e){}
           try { if (window.drUpdateStage) window.drUpdateStage('pix_generated'); } catch(err){}
           setTimeout(function(){ window.top.location.href = '/pix'; }, 1300);
         } else if (/cart[ãa]o/i.test(label)) {
@@ -622,10 +629,48 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     }
   }
 
-  if (document.readyState==='loading') {
-    document.addEventListener('DOMContentLoaded', function(){ hydrateFromToken().finally(init); });
-  } else {
+  function startReservationCountdown(){
+    var KEY = 'dr_reservation_deadline';
+    var MINUTES = 30;
+    var el = document.getElementById('countdown');
+    var deadline = 0;
+    try { deadline = parseInt(localStorage.getItem(KEY), 10) || 0; } catch(e){}
+    if (!deadline || deadline <= Date.now()) {
+      deadline = Date.now() + MINUTES * 60 * 1000;
+      try { localStorage.setItem(KEY, String(deadline)); } catch(e){}
+    }
+    var timer = null;
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function tick(){
+      var remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        if (timer) clearInterval(timer);
+        if (el) el.textContent = 'Reserva expirada';
+        try {
+          localStorage.removeItem(KEY);
+          localStorage.removeItem('dr_cart');
+          localStorage.removeItem('dr_insurance');
+        } catch(e){}
+        try { window.top.location.href = '/'; } catch(e){ window.location.href = '/'; }
+        return;
+      }
+      var totalSec = Math.ceil(remaining / 1000);
+      var text = 'A reserva expira em ' + pad(Math.floor(totalSec / 60)) + ':' + pad(totalSec % 60);
+      if (el) el.textContent = text;
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  function boot(){
+    startReservationCountdown();
     hydrateFromToken().finally(init);
+  }
+
+  if (document.readyState==='loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
   }
 })();
 </script>
