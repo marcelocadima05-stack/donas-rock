@@ -92,6 +92,46 @@ def _build_payment_url(token: str) -> str:
     return f"{_public_base_url()}/pagamento-cartao?token={quote(token, safe='')}"
 
 
+def _build_order_items_summary_html(order: Dict[str, Any]) -> str:
+    """Builds a clean, itemized 'Resumo da seleção' (grouped by day, one line
+    per ticket/sector) for the reservation-confirmation email — mirrors the
+    summary panel on /pagamento-cartao instead of one jumbled concatenated
+    line. Returns "" when the order has no per-item breakdown (older orders),
+    so the caller falls back to the legacy combined venue/session/sector text."""
+    items = order.get("items") or []
+    if not items:
+        return ""
+
+    by_day: Dict[str, list] = {}
+    order_days: list = []
+    for it in items:
+        day = (it.get("day") or "").strip() or "Ingressos"
+        if day not in by_day:
+            by_day[day] = []
+            order_days.append(day)
+        by_day[day].append(it)
+
+    rows = []
+    for i, day in enumerate(order_days):
+        margin_top = "0" if i == 0 else "14px"
+        rows.append(
+            f'<div style="font-size:14px;font-weight:700;color:#026CDF;margin:{margin_top} 0 6px;">{html.escape(day)}</div>'
+        )
+        for it in by_day[day]:
+            qty = int(it.get("qty") or 0)
+            unit = float(it.get("unit") or 0)
+            label = " - ".join(x for x in [(it.get("sector") or "").strip(), (it.get("ticket") or "").strip()] if x) or "Ingresso"
+            rows.append(
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+                '<tr>'
+                f'<td style="padding:3px 0;font-size:13px;color:#1f2a44;"><strong>{qty}x</strong> {html.escape(label)} '
+                f'<span style="color:#8a96ad;">(R$ {_money(unit)})</span></td>'
+                f'<td style="padding:3px 0;font-size:13px;color:#1f2a44;text-align:right;white-space:nowrap;"><strong>R$ {_money(unit * qty)}</strong></td>'
+                '</tr></table>'
+            )
+    return "".join(rows)
+
+
 def _build_html(order: Dict[str, Any]) -> str:
     customer_name = html.escape((order.get("customer_name") or "Cliente").strip())
     event_title = html.escape((order.get("event_title") or "").strip())
@@ -105,6 +145,16 @@ def _build_html(order: Dict[str, Any]) -> str:
     insurance_amount = _money(order.get("insurance_amount"))
     total = _money(order.get("total"))
     order_number = html.escape(str(order.get("order_number") or ""))
+
+    items_summary_html = _build_order_items_summary_html(order)
+    if not items_summary_html:
+        # Legacy fallback for orders created before the per-item breakdown existed.
+        items_summary_html = (
+            f'<div style="font-size:13px;color:#1f2a44;">{venue}</div>'
+            f'<div style="font-size:13px;color:#1f2a44;margin-top:6px;"><strong>Sess&atilde;o:</strong> {session_label}</div>'
+            f'<div style="font-size:13px;color:#1f2a44;margin-top:2px;"><strong>Setor:</strong> {sector_name}</div>'
+            f'<div style="font-size:13px;color:#1f2a44;margin-top:2px;"><strong>Quantidade:</strong> {qty} ingresso(s)</div>'
+        )
 
     billing = order.get("billing") or {}
     billing_parts = []
@@ -188,15 +238,12 @@ def _build_html(order: Dict[str, Any]) -> str:
 
       <tr><td style="padding:14px 32px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:2px solid #026CDF;">
-          <tr><td style="padding:14px 0;">
+          <tr><td style="padding:14px 0 10px;">
             <div style="font-size:17px;font-weight:700;color:#026CDF;">{event_title}</div>
             <div style="font-size:13px;color:#4b5a7a;margin-top:2px;">{event_subtitle}</div>
-            <div style="font-size:13px;color:#4b5a7a;margin-top:2px;">{venue}</div>
           </td></tr>
-          <tr><td style="padding:4px 0 14px;border-bottom:1px solid #e5e9f1;">
-            <div style="font-size:13px;color:#1f2a44;"><strong>Sess&atilde;o:</strong> {session_label}</div>
-            <div style="font-size:13px;color:#1f2a44;margin-top:2px;"><strong>Setor:</strong> {sector_name}</div>
-            <div style="font-size:13px;color:#1f2a44;margin-top:2px;"><strong>Quantidade:</strong> {qty} ingresso(s)</div>
+          <tr><td style="padding:0 0 14px;border-bottom:1px solid #e5e9f1;">
+            {items_summary_html}
           </td></tr>
         </table>
       </td></tr>

@@ -168,6 +168,11 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Reduzidos os tamanhos de fonte do card "Resumo da seleção" em `pagamento-cartao.html` (`<style id="dr-pc-style">`): itens do carrinho de 1.7rem para 1.4rem, título do dia/camarote de 1.9rem para 1.6rem, cabeçalho "Resumo da seleção" de 2.1rem para 1.8rem, linha "Total" de 2rem para 1.7rem, badge de quantidade de 1.8rem para 1.5rem.
 - Validado visualmente injetando 3 itens de carrinho (camarotes diferentes) via localStorage — texto legível, não ficou pequeno demais.
 
+## Bug fix — e-mail de confirmação de reserva "bagunçado" em multi-camarote (06/Dez/2026)
+- Reportado pelo usuário com print: no primeiro e-mail (ao clicar "Confirmar reserva"), quando a compra mistura ingressos de camarotes diferentes, os campos venue/session_label/sector_name vinham concatenados numa linha única ilegível (ex: "Camarote Camisa 10 — Sapucaí + Camarote Nº1 — Sapucaí + ..."). Usuário pediu um "Resumo da seleção" como existe em `/pagamento-cartao`.
+- Fix em `email_service.py`: nova função `_build_order_items_summary_html(order)` — agrupa `order["items"]` por `day`, renderiza um cabeçalho azul em negrito por grupo (camarote+data) e uma linha por ingresso ("{qty}x {setor} - {tipo} (R$ unit)" com o total da linha alinhado à direita), igual ao estilo do resumo em `/pagamento-cartao`. `_build_html` (usado por `send_reservation_email`) agora usa esse resumo; mantém fallback para o texto antigo (Sessão/Setor/Quantidade) em pedidos legados sem o campo `items`.
+- Testado via testing_agent (5/5): pedido multi-camarote (3 grupos, preços individuais corretos), pedido de item único (sem regressão), fallback de pedido legado sem `items` (sem erro), total/seguro corretos, envio real confirmado (`delivered@resend.dev`, message id retornado).
+
 ## Migração (06/Dez/2026, nova sessão)
 - Projeto trazido novamente para este ambiente a partir do repo `marcelocadima05-stack/donas-rock` (branch main). `backend/.env` e `frontend/.env` não existiam (recriados do zero: MONGO_URL, DB_NAME, JWT_SECRET, CORS_ORIGINS, PAINEL_USERNAME/PASSWORD, ADMIN_EMAIL/PASSWORD, APP_PUBLIC_URL, REACT_APP_BACKEND_URL).
 - `node_modules` do frontend já existia; `pip install -r requirements.txt` executado para o backend.
