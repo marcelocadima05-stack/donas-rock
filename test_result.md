@@ -444,3 +444,7 @@ chegou após o teste do usuário.
 # 5 Final state enabled=true (restored).
 ## TEST orders deleted by id (admin DELETE 200): 2d3090cc-f5e0-4655-96a2-e61a3f550234 (fix2 step3), 14d220e9-7573-409d-ad72-98ebff6c91ae (fix2 step4), 9a5ed841-c9f3-49f6-9139-255e26896929 (fix1B).
 # No source files modified. Note: Telegram message was actually sent to the configured chat for the TEST order in step 4 (expected).
+
+# --- Testing agent (pagamento-cartao UI verification) ---
+# Task: /pagamento-cartao page (PIX + disabled card option) - implemented, working: true, needs_retesting: false
+# Verified: PIX card on top w/ green "10% OFF" badge; card option (card-payment-option) below with credit-card icon + muted gray lock badge (transparent bg, no pill); empty <p>, no descriptive text; click card -> red inline msg "Pagamento com cartão temporariamente indisponível. Use o PIX para concluir sua compra.", no overlay, stays on /pagamento-cartao; click PIX -> "Aguarde um momento / Processando pagamento PIX" overlay -> /pix (QR rendered).

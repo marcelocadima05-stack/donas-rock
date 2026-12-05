@@ -28,6 +28,22 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
+@api_router.get("/qr/{code}.png")
+async def get_qr_code_png(code: str):
+    """Renders a QR code PNG for a ticket code. Used as an https <img> src in
+    the ticket email (the managed email proxy rejects data: URIs)."""
+    import re as _re
+    import qrcode as _qrcode
+    from io import BytesIO as _BytesIO
+
+    if not _re.fullmatch(r"[A-Za-z0-9]{1,64}", code):
+        raise HTTPException(status_code=400, detail="Invalid code")
+    img = _qrcode.make(code, box_size=6, border=2)
+    buf = _BytesIO()
+    img.save(buf, format="PNG")
+    return Response(content=buf.getvalue(), media_type="image/png")
+
+
 # ---------- Models ----------
 class Event(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

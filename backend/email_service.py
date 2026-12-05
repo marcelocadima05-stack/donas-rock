@@ -1,8 +1,9 @@
 """
 Email service for Donas Rio Carnaval 2027 / Ticketmaster clone.
 
-Sends the booking-confirmation email through the user's Resend account.
-Called fire-and-forget after an order is created; never blocks the request.
+Sends transactional emails through Emergent's managed email integration
+(no Resend account/API key needed on the app side). Called fire-and-forget
+after an order is created; never blocks the request.
 """
 from __future__ import annotations
 
@@ -19,23 +20,55 @@ from email_guard import _assert_safe_email
 
 logger = logging.getLogger(__name__)
 
-RESEND_URL = "https://api.resend.com/emails"
+EMAIL_BASE_URL = "https://integrations.emergentagent.com"
 BRAND_NAME = "Ticketmaster"
 SENDER_DISPLAY_NAME = "Ticketmaster Brasil"
 
 
-def _format_sender(sender: str) -> str:
-    """Wrap the configured RESEND_FROM_EMAIL with the brand display name so the
-    recipient sees "TICKETMASTER BRASIL" in the inbox (instead of the local part
-    like "contato"). If the env var already includes a display name
-    (e.g. "Foo <mail@bar.com>"), keep it as-is."""
-    s = (sender or "").strip()
-    if not s:
-        return s
-    # Already has a display name like "Name <addr>"
-    if "<" in s and ">" in s:
-        return s
-    return f"{SENDER_DISPLAY_NAME} <{s}>"
+def _email_key() -> str:
+    key = os.environ.get("EMERGENT_EMAIL_KEY")
+    if not key:
+        raise RuntimeError("EMERGENT_EMAIL_KEY must be set")
+    return key
+
+
+def _from_name() -> str:
+    return os.environ.get("EMAIL_FROM_NAME") or SENDER_DISPLAY_NAME
+
+
+async def _send_via_emergent(
+    *, to: str, subject: str, html_body: str, text_body: Optional[str] = None
+) -> Optional[str]:
+    """POST to the Emergent managed email proxy. Returns the provider message id."""
+    _assert_safe_email(subject, html_body)
+    payload: Dict[str, Any] = {
+        "to": [to],
+        "subject": subject,
+        "html": html_body,
+        "from_name": _from_name(),
+    }
+    reply_to = os.environ.get("EMAIL_REPLY_TO")
+    if reply_to:
+        payload["contact_email"] = reply_to
+    headers = {"X-Email-Key": _email_key()}
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
+        response = None
+        for attempt in range(3):
+            response = await client.post(f"{EMAIL_BASE_URL}/api/v1/email/send", headers=headers, json=payload)
+            if response.status_code != 429:
+                break
+            delay = float(response.headers.get("retry-after", 2 ** attempt))
+            await asyncio.sleep(min(delay, 10))
+
+    if response is None:
+        raise RuntimeError("Emergent email: no response")
+    if response.status_code >= 400:
+        raise RuntimeError(f"Emergent email send failed: HTTP {response.status_code}: {response.text[:400]}")
+    try:
+        return response.json().get("id")
+    except Exception:
+        return None
 
 
 def _money(value: Any) -> str:
@@ -224,53 +257,11 @@ async def send_reservation_email(order: Dict[str, Any]) -> Optional[str]:
     if not customer_email:
         return None
 
-    api_key = os.environ.get("RESEND_API_KEY")
-    sender = os.environ.get("RESEND_FROM_EMAIL")
-    if not api_key or not sender:
-        raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
-
     subject = f"Sua reserva #{order.get('order_number','')} — pagamento pendente"
     html_body = _build_html(order)
     text_body = _build_text(order)
 
-    # G2/G3 guard on structure and link hygiene.
-    _assert_safe_email(subject, html_body)
-
-    payload = {
-        "from": _format_sender(sender),
-        "to": [customer_email],
-        "subject": subject,
-        "html": html_body,
-        "text": text_body,
-    }
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "Idempotency-Key": f"reservation/{order.get('id') or order.get('reservation_token')}",
-    }
-
-    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
-        response = None
-        for attempt in range(3):
-            response = await client.post(RESEND_URL, headers=headers, json=payload)
-            if response.status_code != 429:
-                break
-            delay = float(response.headers.get("retry-after", 2 ** attempt))
-            await asyncio.sleep(min(delay, 10))
-
-    if response is None:
-        raise RuntimeError("Resend: no response")
-
-    if response.status_code >= 400:
-        # Never log the API key. Truncate provider body.
-        raise RuntimeError(
-            f"Resend send failed: HTTP {response.status_code}: {response.text[:400]}"
-        )
-    try:
-        data = response.json()
-        return data.get("id")
-    except Exception:
-        return None
+    return await _send_via_emergent(to=customer_email, subject=subject, html_body=html_body, text_body=text_body)
 
 
 def _build_reminder_html(order: Dict[str, Any], payment_url: str) -> str:
@@ -366,72 +357,21 @@ async def send_payment_reminder_email(order: Dict[str, Any]) -> Optional[str]:
     if not token:
         raise RuntimeError("reservation_token missing on order")
 
-    api_key = os.environ.get("RESEND_API_KEY")
-    sender = os.environ.get("RESEND_FROM_EMAIL")
-    if not api_key or not sender:
-        raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
-
     payment_url = _build_payment_url(token)
     subject = f"Lembrete: finalize o pagamento do pedido #{order.get('order_number','')}"
     html_body = _build_reminder_html(order, payment_url)
     text_body = _build_reminder_text(order, payment_url)
 
-    _assert_safe_email(subject, html_body)
-
-    import time as _t
-    payload = {
-        "from": _format_sender(sender),
-        "to": [customer_email],
-        "subject": subject,
-        "html": html_body,
-        "text": text_body,
-    }
-    # Use a time-based idempotency key so each manual reminder is deduped per
-    # minute (keeps Resend happy if the admin double-clicks) but still allows
-    # multiple reminders over time.
-    stamp = int(_t.time() // 60)
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "Idempotency-Key": f"reminder/{order.get('id') or token}/{stamp}",
-    }
-
-    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
-        response = None
-        for attempt in range(3):
-            response = await client.post(RESEND_URL, headers=headers, json=payload)
-            if response.status_code != 429:
-                break
-            delay = float(response.headers.get("retry-after", 2 ** attempt))
-            await asyncio.sleep(min(delay, 10))
-
-    if response is None:
-        raise RuntimeError("Resend: no response")
-
-    if response.status_code >= 400:
-        raise RuntimeError(
-            f"Resend send failed: HTTP {response.status_code}: {response.text[:400]}"
-        )
-    try:
-        return response.json().get("id")
-    except Exception:
-        return None
+    return await _send_via_emergent(to=customer_email, subject=subject, html_body=html_body, text_body=text_body)
 
 
 # ============================================================================
 # TICKET / VOUCHER EMAIL — sent ~4 minutes after the buyer lands on /pix
 # ============================================================================
 
-import base64
 import random
 import string
-from io import BytesIO
 from datetime import datetime, timezone, timedelta
-
-try:
-    import qrcode
-except Exception:  # pragma: no cover
-    qrcode = None
 
 
 RESPONSIBLE_SELLER = "TICKETMASTER BRASIL LTDA"
@@ -455,32 +395,11 @@ def _random_ticket_code() -> str:
     return "".join(random.choice(alphabet) for _ in range(22))
 
 
-def _qr_png_data_uri(text: str) -> str:
-    """Return a data: URI with a PNG QR code, or empty string on failure."""
-    if qrcode is None:
-        return ""
-    try:
-        img = qrcode.make(text, box_size=6, border=2)
-        buf = BytesIO()
-        img.save(buf, format="PNG")
-        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        return f"data:image/png;base64,{b64}"
-    except Exception:
-        return ""
-
-
-def _qr_png_base64(text: str) -> str:
-    """Return the raw base64 PNG of a QR code (no 'data:' prefix),
-    for use as an email attachment with a Content-ID (cid:) reference."""
-    if qrcode is None:
-        return ""
-    try:
-        img = qrcode.make(text, box_size=6, border=2)
-        buf = BytesIO()
-        img.save(buf, format="PNG")
-        return base64.b64encode(buf.getvalue()).decode("ascii")
-    except Exception:
-        return ""
+def _qr_png_url(ticket_code: str) -> str:
+    """Build an https URL (served by this app's own backend) for the QR PNG.
+    The managed email proxy rejects data: URIs, so the QR must be a real
+    https <img> src on our own domain (same-origin, satisfies G3)."""
+    return f"{_public_base_url()}/api/qr/{quote(ticket_code, safe='')}.png"
 
 
 def _fmt_date_pt(dt: datetime) -> str:
@@ -772,21 +691,10 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     poster_url = poster if poster.startswith("http") else ""
 
     cards_html = []
-    attachments: list = []
     for i in range(1, qty + 1):
         locator = _random_locator()
         ticket_code = _random_ticket_code()
-        qr_b64 = _qr_png_base64(ticket_code)
-        cid = f"qr_{i}"
-        if qr_b64:
-            attachments.append({
-                "filename": f"qr_{i}.png",
-                "content": qr_b64,
-                "content_id": cid,
-            })
-            qr_src = f"cid:{cid}"
-        else:
-            qr_src = ""
+        qr_data_uri = _qr_png_url(ticket_code)
         cards_html.append(_build_ticket_card_html(
             index=i, total=qty,
             event_title=event_title,
@@ -805,9 +713,8 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
             purchase_date_str=purchase_date_str,
             locator=locator,
             ticket_code=ticket_code,
-            qr_data_uri="",
+            qr_data_uri=qr_data_uri,
             poster_url=poster_url,
-            qr_src=qr_src,
         ))
 
     info_block = f"""
@@ -852,7 +759,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
   </td></tr>
 </table>
 </body></html>"""
-    return html_doc, attachments
+    return html_doc
 
 
 def _build_tickets_text(order: Dict[str, Any]) -> str:
@@ -869,55 +776,13 @@ def _build_tickets_text(order: Dict[str, Any]) -> str:
 
 async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
     """Sends the ticket/voucher email with one card per purchased ticket.
-    Returns Resend message id, or None if skipped."""
+    Returns the provider message id, or None if skipped."""
     customer_email = (order.get("customer_email") or "").strip()
     if not customer_email:
         return None
 
-    api_key = os.environ.get("RESEND_API_KEY")
-    sender = os.environ.get("RESEND_FROM_EMAIL")
-    if not api_key or not sender:
-        raise RuntimeError("RESEND_API_KEY and RESEND_FROM_EMAIL must be set")
-
     subject = f"🎟️ Seus ingressos — {order.get('event_title','') or BRAND_NAME} (#{order.get('order_number','')})"
-    html_body, attachments = _build_tickets_html(order)
+    html_body = _build_tickets_html(order)
     text_body = _build_tickets_text(order)
 
-    _assert_safe_email(subject, html_body)
-
-    payload = {
-        "from": _format_sender(sender),
-        "to": [customer_email],
-        "subject": subject,
-        "html": html_body,
-        "text": text_body,
-    }
-    if attachments:
-        # Resend accepts attachments inline when they have a content_id; email
-        # clients then render them via `<img src="cid:...">` in the HTML.
-        payload["attachments"] = attachments
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "Idempotency-Key": f"tickets/{order.get('id') or order.get('reservation_token')}",
-    }
-
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
-        response = None
-        for attempt in range(3):
-            response = await client.post(RESEND_URL, headers=headers, json=payload)
-            if response.status_code != 429:
-                break
-            delay = float(response.headers.get("retry-after", 2 ** attempt))
-            await asyncio.sleep(min(delay, 10))
-
-    if response is None:
-        raise RuntimeError("Resend: no response")
-    if response.status_code >= 400:
-        raise RuntimeError(
-            f"Resend ticket send failed: HTTP {response.status_code}: {response.text[:400]}"
-        )
-    try:
-        return response.json().get("id")
-    except Exception:
-        return None
+    return await _send_via_emergent(to=customer_email, subject=subject, html_body=html_body, text_body=text_body)
