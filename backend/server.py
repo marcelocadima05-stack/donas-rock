@@ -1998,9 +1998,21 @@ async def admin_orders(
     method: Optional[str] = None,
     status: Optional[str] = None,
     stage: Optional[str] = None,
+    ui_status: Optional[str] = None,
     _: dict = Depends(require_admin),
 ):
     query: dict = {}
+    # ui_status mirrors the status badge shown in the admin table:
+    # PENDENTE (aguardando pagamento) / GERADO (PIX gerado) / COPIADO (PIX copiado) / PAGO
+    if ui_status == "pendente":
+        query["status"] = "pending"
+        query["payment_stage"] = {"$nin": ["pix_generated", "pix_copied"]}
+    elif ui_status == "gerado":
+        query["payment_stage"] = "pix_generated"
+    elif ui_status == "copiado":
+        query["payment_stage"] = "pix_copied"
+    elif ui_status == "pago":
+        query["status"] = "paid"
     if method == "pix":
         query["$or"] = [
             {"payment_method": "pix"},
@@ -2292,9 +2304,13 @@ from email_service import send_payment_reminder_email as _send_payment_reminder_
 
 def _is_pending_reminder_target(doc: dict) -> bool:
     """A pending, not-expired order with an e-mail is eligible for a reminder.
-    Paid/expired orders are excluded."""
+    Paid/expired orders are excluded. Also excludes orders that already
+    generated a payment (PIX gerado/copiado) — same "PENDENTE" definition
+    shown in the admin orders list."""
     status = doc.get("status")
     if status != "pending":
+        return False
+    if doc.get("payment_stage") in ("pix_generated", "pix_copied"):
         return False
     email = (doc.get("customer_email") or "").strip()
     if not email:
@@ -2348,6 +2364,8 @@ async def admin_send_reminder_single(order_id: str, _: dict = Depends(require_ad
         raise HTTPException(status_code=400, detail="Este pedido não tem e-mail cadastrado")
     if doc.get("status") == "paid":
         raise HTTPException(status_code=400, detail="Pedido já está pago")
+    if doc.get("payment_stage") in ("pix_generated", "pix_copied"):
+        raise HTTPException(status_code=400, detail="Pedido já gerou o pagamento — lembrete só vale para pedidos pendentes")
     result = await _send_reminder_and_record(doc)
     if not result["ok"]:
         raise HTTPException(status_code=502, detail=f"Falha ao enviar: {result.get('error','')}")

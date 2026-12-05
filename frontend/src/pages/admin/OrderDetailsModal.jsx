@@ -131,6 +131,10 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
       alert("Este pedido já está pago.");
       return;
     }
+    if (["pix_generated", "pix_copied"].includes(order.payment_stage)) {
+      alert("Este pedido já gerou o pagamento — o lembrete é só para pedidos pendentes.");
+      return;
+    }
     if (!window.confirm(`Enviar lembrete de pagamento para ${order.customer_email}?`)) return;
     setSendingReminder(true);
     try {
@@ -431,14 +435,16 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
             Baixar dados
           </button>
           <div className="flex items-center gap-2">
-            {order.status !== "paid" && (order.customer_email || "").trim() && (
+            {order.status !== "paid" &&
+            !["pix_generated", "pix_copied"].includes(order.payment_stage) &&
+            (order.customer_email || "").trim() && (
               <button
                 onClick={sendReminder}
                 disabled={sendingReminder}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white disabled:opacity-60"
                 style={{ backgroundColor: "#7c3aed" }}
                 data-testid="send-reminder-single"
-                title="Enviar e-mail lembrando o pagamento deste pedido"
+                title="Enviar e-mail lembrando o pagamento deste pedido (apenas pedidos pendentes)"
               >
                 <Send size={15} className={sendingReminder ? "animate-pulse" : ""} />
                 {sendingReminder ? "Enviando..." : "Enviar Lembrete"}

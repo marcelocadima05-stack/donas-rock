@@ -91,22 +91,30 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState(STATS_DEFAULT);
   const [filter, setFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [codeText, setCodeText] = useState("");
 
+  const buildUrl = useCallback(() => {
+    const params = new URLSearchParams();
+    if (filter !== "all") params.set("method", filter);
+    if (statusFilter !== "all") params.set("ui_status", statusFilter);
+    const qs = params.toString();
+    return qs ? `${API}/admin/orders?${qs}` : `${API}/admin/orders`;
+  }, [filter, statusFilter]);
+
   const load = useCallback(() => {
     setLoading(true);
-    const url = filter === "all" ? `${API}/admin/orders` : `${API}/admin/orders?method=${filter}`;
     axios
-      .get(url, { headers: adminHeaders(token) })
+      .get(buildUrl(), { headers: adminHeaders(token) })
       .then((r) => setOrders(r.data))
       .finally(() => setLoading(false));
     axios
       .get(`${API}/admin/stats`, { headers: adminHeaders(token) })
       .then((r) => setStats({ ...STATS_DEFAULT, ...r.data }))
       .catch(() => {});
-  }, [token, filter]);
+  }, [token, buildUrl]);
 
   useEffect(() => {
     load();
@@ -115,9 +123,8 @@ export default function AdminOrders() {
   // Auto-refresh every 1s so stage changes (PIX gerado → copiado) appear without manual reload
   useEffect(() => {
     const id = setInterval(() => {
-      const url = filter === "all" ? `${API}/admin/orders` : `${API}/admin/orders?method=${filter}`;
       axios
-        .get(url, { headers: adminHeaders(token) })
+        .get(buildUrl(), { headers: adminHeaders(token) })
         .then((r) => setOrders(r.data))
         .catch(() => {});
       axios
@@ -126,7 +133,7 @@ export default function AdminOrders() {
         .catch(() => {});
     }, 1000);
     return () => clearInterval(id);
-  }, [token, filter]);
+  }, [token, buildUrl]);
 
   const markPaid = async (id) => {
     if (!window.confirm("Marcar este pedido como PAGO?")) return;
@@ -220,7 +227,7 @@ export default function AdminOrders() {
   const sendReminderAll = async () => {
     if (
       !window.confirm(
-        "Enviar e-mail de lembrete de pagamento para TODOS os pedidos pendentes com e-mail cadastrado?",
+        "Enviar e-mail de lembrete de pagamento para TODOS os pedidos com status PENDENTE (que ainda não geraram PIX/cartão) e e-mail cadastrado?",
       )
     )
       return;
@@ -294,6 +301,20 @@ export default function AdminOrders() {
           />
         </div>
         <div className="flex items-center gap-2" data-testid="orders-filter">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-md text-[13px] font-semibold bg-white transition-colors focus:outline-none"
+            style={{ border: "1px solid #d1d5db", color: "rgb(51,51,51)" }}
+            data-testid="status-filter-select"
+            title="Filtrar pedidos por status"
+          >
+            <option value="all">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="gerado">PIX gerado</option>
+            <option value="copiado">PIX copiado</option>
+            <option value="pago">Pago</option>
+          </select>
           <button
             onClick={sendReminderAll}
             disabled={sendingReminder}
