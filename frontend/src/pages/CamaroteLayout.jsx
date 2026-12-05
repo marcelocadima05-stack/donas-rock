@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCart } from "../context/CartContext";
 
 const BRL = (n) =>
   "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -14,8 +15,20 @@ const BRL = (n) =>
  *  - placeholderText: { title, hint }
  */
 export default function CamaroteLayout({ name, slug, hero, dates, info, placeholderText }) {
+  const venueSlug = `camarote-${slug}`;
+  const { getVenueItems, setVenueItems } = useCart();
+
   const [selectedDate, setSelectedDate] = useState(null);
-  const [qty, setQty] = useState({});
+  // Pre-fill from whatever this camarote already has in the shared,
+  // cross-page cart — so coming back here (e.g. after picking tickets on
+  // another camarote) keeps the previous selection instead of resetting it.
+  const [qty, setQty] = useState(() => {
+    const existing = {};
+    getVenueItems(venueSlug).forEach((it) => {
+      if (it.ticketId) existing[it.ticketId] = it.qty || 0;
+    });
+    return existing;
+  });
   const panelRef = useRef(null);
 
   const current = useMemo(() => dates.find((d) => d.id === selectedDate), [dates, selectedDate]);
@@ -26,60 +39,34 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
     setSelectedDate((cur) => (cur === id ? null : id));
   };
 
-  // Cart item schema MUST match what /checkout.html reads:
-  // {day, sector, ticket, unit, qty}
-  const items = useMemo(() => {
-    const out = [];
+  // This camarote only ever replaces ITS OWN items in the shared cart
+  // (keyed by venueSlug) — every other camarote's items are left untouched,
+  // so a buyer can combine tickets from several camarotes in one purchase.
+  // Item schema MUST match what /checkout.html (and the funnel pages) read:
+  // {venueSlug, venue, poster, day, sector, ticket, unit, qty, ticketId}
+  useEffect(() => {
+    const venueItems = [];
     for (const d of dates) {
       for (const t of d.tickets) {
         const c = qty[t.id] || 0;
         if (c > 0) {
-          out.push({
+          venueItems.push({
+            venueSlug,
+            venue: `Camarote ${name} — Sapucaí`,
+            poster: hero.image || "/rir-images/rio-carnaval-mapa.webp",
             day: d.label,
             sector: d.sector || `Camarote ${name}`,
             ticket: t.label,
             unit: t.price,
             qty: c,
+            ticketId: t.id,
           });
         }
       }
     }
-    return out;
-  }, [qty, dates, name]);
-
-  const total = items.reduce((s, i) => s + (i.unit || 0) * (i.qty || 0), 0);
-  const canContinue = items.length > 0;
-
-  const handleContinue = () => {
-    if (!canContinue) return;
-    try {
-      // Event meta is propagated through the funnel so checkout/pagamento/etc.
-      // display "Rio Carnaval 2027 — Magia Sem Fim" and the backend receives
-      // the correct event info in the order.
-      const eventMeta = {
-        slug: `camarote-${slug}`,
-        title: "Rio Carnaval 2027",
-        subtitle: "Magia Sem Fim",
-        venue: `Camarote ${name} — Sapucaí`,
-        poster: "/rir-images/rio-carnaval-mapa.webp",
-      };
-      localStorage.setItem(
-        "dr_cart",
-        JSON.stringify({
-          items,
-          total,
-          savedAt: Date.now(),
-          source: `camarote-${slug}`,
-          event_meta: eventMeta,
-        })
-      );
-      // Reset previous insurance/delivery/order from any older funnel run.
-      localStorage.removeItem("dr_insurance");
-      localStorage.removeItem("dr_order_backend_id");
-      localStorage.removeItem("dr_order_id");
-    } catch (_) {}
-    window.location.href = "/checkout";
-  };
+    setVenueItems(venueSlug, venueItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qty]);
 
   const ph = placeholderText || { title: "Escolha uma data disponível", hint: "Escolha uma data da lista para ver seus ingressos." };
 
@@ -128,17 +115,12 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
     <div style={{ minHeight: "100vh", background: "#f1f3f8", fontFamily: '"Averta","Mulish","Helvetica Neue",Arial,sans-serif' }}>
       <style>{`
         .cl-grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
-        .cl-bottom-bar { padding: 14px 24px; }
-        .cl-continue { min-width: 180px; padding: 14px 28px; }
         .cl-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eef0f4; }
         .cl-ticket-right { display: flex; align-items: center; gap: 20px; }
         .cl-ticket-price { font-size: 14px; color: #1a1a1a; font-weight: 600; min-width: 110px; text-align: right; }
         .cl-header-nav { display: flex; gap: 24px; font-size: 14px; }
-        .cl-summary-total { white-space: nowrap; }
         @media (max-width: 860px) {
           .cl-grid { grid-template-columns: 1fr; gap: 16px; }
-          .cl-bottom-bar { padding: 10px 14px; }
-          .cl-continue { min-width: 0; padding: 12px 18px; font-size: 14px; min-height: 44px; }
           /* No mobile: esconde painel direito e mostra painel inline embaixo do card ativo */
           .cl-right-panel { display: none !important; }
           .cl-inline-panel { display: block; }
@@ -155,9 +137,6 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
           .cl-ticket-right { width: 100%; justify-content: space-between; }
           .cl-ticket-price { min-width: 0; text-align: left; }
           .cl-header-nav { gap: 10px; font-size: 12px; padding: 6px 8px; min-height: 44px; display: inline-flex; align-items: center; }
-          .cl-bottom-bar { gap: 8px !important; }
-          .cl-bottom-bar > div:first-child { gap: 10px !important; font-size: 12px !important; }
-          .cl-summary-total { font-size: 13px !important; }
         }
       `}</style>
       {/* Header */}
@@ -280,53 +259,6 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
         )}
       </div>
 
-      {/* Bottom summary bar */}
-      <div
-        className="cl-bottom-bar"
-        style={{
-          position: "fixed",
-          left: 0, right: 0, bottom: 0,
-          background: "#fff",
-          borderTop: "1px solid #e4e6ec",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          boxShadow: "0 -2px 10px rgba(0,0,0,.05)",
-          zIndex: 10,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 14 }}>
-          <div>
-            <div style={{ fontSize: 12, color: "#5e6473" }}>Ingressos selecionados</div>
-            <div data-testid="summary-qty" style={{ fontWeight: 700, color: "#1a1a1a" }}>
-              {items.reduce((s, i) => s + (i.qty || 0), 0)}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: "#5e6473" }}>Total</div>
-            <div data-testid="summary-total" className="cl-summary-total" style={{ fontWeight: 700, color: "#1a1a1a" }}>{BRL(total)}</div>
-          </div>
-        </div>
-        <button
-          onClick={handleContinue}
-          disabled={!canContinue}
-          data-testid={`${slug}-continue`}
-          className="cl-continue"
-          style={{
-            background: canContinue ? "#024DDF" : "#c7cbd4",
-            color: "#fff",
-            border: 0,
-            borderRadius: 6,
-            fontWeight: 700,
-            fontSize: 15,
-            letterSpacing: 0.5,
-            cursor: canContinue ? "pointer" : "not-allowed",
-          }}
-        >
-          Continuar
-        </button>
-      </div>
     </div>
   );
 }

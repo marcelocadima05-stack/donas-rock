@@ -23,7 +23,9 @@ import CamaroteBateriaNota10 from "./pages/CamaroteBateriaNota10";
 import CamaroteNosso from "./pages/CamaroteNosso";
 import ScrollToTop from "./components/ScrollToTop";
 import AuthModal from "./components/AuthModal";
+import CartBar from "./components/CartBar";
 import { AuthProvider } from "./context/AuthContext";
+import { CartProvider } from "./context/CartContext";
 // Admin panel
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -41,6 +43,7 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <AdminAuthProvider>
+            <CartProvider>
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<Home />} />
@@ -85,6 +88,8 @@ function App() {
               </Route>
             </Routes>
             <AuthModal />
+            <CartBar />
+            </CartProvider>
           </AdminAuthProvider>
         </AuthProvider>
       </BrowserRouter>

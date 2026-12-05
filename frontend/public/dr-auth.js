@@ -640,7 +640,16 @@
   function overrideEventHeader(){
     var cart = null;
     try { cart = JSON.parse(localStorage.getItem('dr_cart')||'null'); } catch(e){}
-    var meta = (cart && cart.event_meta) || DEFAULT_META;
+    var items = (cart && cart.items) || [];
+    // Items no longer carry a single shared event_meta (a purchase can mix
+    // several camarotes) — title/subtitle stay the fixed event name, the
+    // logo/poster comes from whichever item has one.
+    var posterItem = items.filter(function(it){ return it.poster; })[0];
+    var meta = {
+      title: DEFAULT_META.title,
+      subtitle: DEFAULT_META.subtitle,
+      poster: (posterItem && posterItem.poster) || DEFAULT_META.poster,
+    };
 
     var titleText = meta.title + (meta.subtitle ? ' — ' + meta.subtitle : '');
     var logoSrc = meta.poster || '/rir-images/rio-carnaval-logo.svg';
@@ -1017,19 +1026,25 @@
       var personal = JSON.parse(localStorage.getItem('dr_personal')||'null');
       var user = JSON.parse(localStorage.getItem('dr_user')||'null');
       if (!cart || !cart.items || !cart.items.length) return null;
-      var meta = cart.event_meta || {};
       var subtotal = cart.items.reduce(function(s,it){ return s + (it.unit||0)*(it.qty||0); }, 0);
       var qty = cart.items.reduce(function(s,it){ return s + (it.qty||0); }, 0);
       var insurance = (ins && ins.selected) ? (+ins.value || 0) : 0;
       var sessionLabel = cart.items.map(function(it){ return it.day; }).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ');
+      // A single purchase can mix tickets from several different camarotes —
+      // combine their venue names/poster/slug instead of assuming just one.
+      var venues = cart.items.map(function(it){ return it.venue || ''; }).filter(function(v,i,a){return v && a.indexOf(v)===i;});
+      var venueLabel = venues.length ? venues.join(' + ') : 'Cidade do Rock';
+      var firstWithPoster = cart.items.filter(function(it){ return it.poster; })[0];
+      var eventSlug = (cart.items[0] && cart.items[0].venueSlug) || 'rio-carnaval-2027';
+      if (cart.items.some(function(it){ return it.venueSlug !== eventSlug; })) eventSlug = 'multi-camarote';
       var payload = {
-        event_slug: meta.slug || 'rio-carnaval-2027',
-        event_title: meta.title || 'Rio Carnaval 2027',
-        event_subtitle: meta.subtitle || 'Cidade do Rock - Rio de Janeiro',
-        venue: meta.venue || 'Cidade do Rock',
-        poster: meta.poster || '/rir-images/slide-1.jpg',
+        event_slug: eventSlug,
+        event_title: 'Rio Carnaval 2027',
+        event_subtitle: 'Magia Sem Fim',
+        venue: venueLabel,
+        poster: (firstWithPoster && firstWithPoster.poster) || '/rir-images/slide-1.jpg',
         session_label: sessionLabel,
-        sector_name: cart.items.map(function(it){ return (it.sector||'')+' - '+(it.ticket||''); }).join(' | '),
+        sector_name: cart.items.map(function(it){ return (it.venue ? it.venue + ' \u00b7 ' : '') + (it.sector||'')+' - '+(it.ticket||''); }).join(' | '),
         qty: qty,
         half: 0,
         with_insurance: !!(ins && ins.selected),
@@ -1037,7 +1052,7 @@
         service_fee: 0,
         insurance_amount: insurance,
         total: subtotal + insurance,
-        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0}; }),
+        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0, venue: it.venue||'', day: it.day||''}; }),
       };
       if (personal) {
         payload.customer_name = ((personal.firstName||'') + ' ' + (personal.lastName||'')).trim();

@@ -657,17 +657,26 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     unit_price = subtotal / qty if qty else subtotal
     unit_fee = service_fee / qty if qty else service_fee
 
-    # Per-ticket breakdown (each lot/sector can have its own price) — falls
-    # back to an even split + the generic combined sector label for older
-    # orders created before `items` was captured.
+    # Per-ticket breakdown (each lot/sector can have its own price, and —
+    # when a single purchase mixes tickets from several camarotes — its own
+    # venue/poster too) — falls back to the order-level venue/poster for
+    # older orders created before `items` captured those per item.
     flat_tickets = []
     for it in (order.get("items") or []):
         it_qty = int(it.get("qty") or 0)
         it_unit = float(it.get("unit") or 0)
         label = " - ".join(x for x in [it.get("sector") or "", it.get("ticket") or ""] if x) or sector
-        flat_tickets.extend({"unit": it_unit, "sector_label": label} for _ in range(max(it_qty, 0)))
+        it_venue = (it.get("venue") or "").strip() or venue
+        it_poster = (it.get("poster") or "").strip() or poster
+        flat_tickets.extend(
+            {"unit": it_unit, "sector_label": label, "venue_label": it_venue, "poster_label": it_poster}
+            for _ in range(max(it_qty, 0))
+        )
     if len(flat_tickets) != qty:
-        flat_tickets = [{"unit": unit_price, "sector_label": sector} for _ in range(qty)]
+        flat_tickets = [
+            {"unit": unit_price, "sector_label": sector, "venue_label": venue, "poster_label": poster}
+            for _ in range(qty)
+        ]
 
     created_iso = order.get("created_at") or datetime.now(timezone.utc).isoformat()
     try:
@@ -676,20 +685,20 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
         created_dt = datetime.now(timezone.utc)
     purchase_date_str = created_dt.strftime("%d/%m/%Y")
 
-    poster_url = poster if poster.startswith("http") else ""
-
     cards_html = []
     for i in range(1, qty + 1):
         ticket_info = flat_tickets[i - 1]
         locator = _random_locator()
         ticket_code = _random_ticket_code()
         qr_data_uri = _qr_png_url(ticket_code)
+        ticket_poster = ticket_info["poster_label"]
+        ticket_poster_url = ticket_poster if ticket_poster.startswith("http") else ""
         cards_html.append(_build_ticket_card_html(
             index=i, total=qty,
             event_title=event_title,
             event_datetime_str=event_datetime_str,
             doors_str=doors_str,
-            venue_name=venue,
+            venue_name=ticket_info["venue_label"],
             address_line=address_line,
             sector=ticket_info["sector_label"],
             ticket_type="Solidário",
@@ -703,7 +712,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
             locator=locator,
             ticket_code=ticket_code,
             qr_data_uri=qr_data_uri,
-            poster_url=poster_url,
+            poster_url=ticket_poster_url,
         ))
 
     info_block = f"""
