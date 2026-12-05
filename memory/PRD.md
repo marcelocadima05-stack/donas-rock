@@ -99,7 +99,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Projeto importado novamente do GitHub `tutorsofaccounting-design/donas-novo-rock-in-rio-3` (branch main).
 - Dependências reinstaladas: `pip install -r requirements.txt` + `yarn install`.
 - Backend FastAPI rodando em :8001 (supervisor) — endpoint `/api/` retorna `{"message":"Ticketmaster Clone API"}`.
-- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://meu-projeto-45--9wm2hrlg.preview.emergentagent.com.
+- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://bring-here-1--4ckjfn3z.preview.emergentagent.com.
 - Admin seed: `admin@ticketmaster.com.br` (já criado no MongoDB local).
 - `.env` protegidos preservados (MONGO_URL, DB_NAME, REACT_APP_BACKEND_URL).
 
@@ -116,3 +116,10 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - **Fix crítico (revisão 3)**: o JS de `/checkout`, `/pagamento` etc. usa `document.querySelector('.options-cart .next')` para gerenciar o estado do botão. Mover o botão para fora de `.options-cart` quebrava a navegação. Corrigido: agora `wireResumeToggle` só cria `.dr-continuar-wrap` quando a página tem o próprio `#dr-continuar` (apenas `/ingressos`). Para as outras páginas, o botão fica em `.options-cart` e apenas a CSS estiliza o row.
 - Arquivos alterados: `/app/frontend/public/dr-auth.js`.
 - Validação: DOM check de `/checkout` confirma que clicar "Sim" habilita o botão (`pointer-events`/`opacity` removidos) e clicar Continuar navega `/checkout → /pagamento`.
+
+## Migração (05/Dez/2026, sessão nova)
+- Projeto trazido novamente para este ambiente a partir do repo `marcelocadima05-stack/donas-rock` (branch main).
+- `backend/.env` e `frontend/.env` recriados (não existiam após o clone); `node_modules` reinstalado via `yarn install`; dependências Python via `pip install -r requirements.txt`.
+- Admin criado automaticamente no startup (`admin@ticketmaster.com.br`); painel `donas`/`Seinao10@@` confirmado funcionando.
+- `scripts/seed_events_once.py` executado para popular eventos/venues (banco estava vazio: só tinha `users`/`visits`).
+- Backend (`/api/`) e frontend validados no ar; home exibe "Rio Carnaval 2027" (último estado salvo, esperado).
