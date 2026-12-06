@@ -501,3 +501,20 @@ chegou após o teste do usuário.
 # --- Testing agent (backend: GET /api/profile + orders upsert) ---
 # PASS all 8 points (script /app/backend_test_profile.py). 1) empty profile -> 200 {billing:null}. 2) POST /api/orders -> 200 w/ id+order_number. 3) profile == exact billing sent. 4) 2nd order overwrites profile with newest billing. 5) other guest -> null. 6) no headers -> 400 "Identificador ausente". 7) GET /api/orders returns both orders w/ own billing intact. 8) GET /api/orders/{id} returns billing intact.
 # TEST_ orders left (no guest delete endpoint): a62b555e-dfe5-4842-ac27-b8eb689ae267, 11b3c42e-e6cc-4f31-b303-3ebc200f714b (guest g_backendtest_*; emails went to delivered@resend.dev).
+
+## Testing agent update — tickets-view self-heal fix
+backend:
+  - task: "GET /api/reservations/{token}/tickets-view self-heal (ticket_codes on demand)"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "All 15 checks passed via external URL (backend_test.py): order without email -> tickets-view 200 HTML with 'Pagamento confirmado'; second call identical (idempotent codes; only Cloudflare-injected script differs); order with email + schedule-ticket-email returns ok/scheduled, tickets-view works immediately; GET /reservations/{token} OK; unknown/short tokens give 404 'Reserva não encontrada' on both endpoints. Background persist-before-send path (line ~1747) reviewed in code only (240s delay not waited). TEST_ orders (2 per run) remain in DB; no per-id delete endpoint."
+agent_communication:
+  - agent: "testing"
+    message: "tickets-view fix verified, all checks 1-6 pass."

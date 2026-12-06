@@ -1573,15 +1573,20 @@ async def get_reservation_by_token(token: str):
 async def get_reservation_tickets_view(token: str):
     """Renders the exact same ticket/QR cards sent in the ticket email, for the
     "Imprimir ingressos" button on /pix (opens in a new tab). Uses the same
-    persisted `ticket_codes` as the email, so codes/QR match what was emailed."""
+    persisted `ticket_codes` as the email when available, so codes/QR match
+    what was emailed. If the ticket email was never scheduled (e.g. no e-mail
+    on the order) or its send failed, codes are generated and persisted here
+    on demand instead of leaving this view permanently broken."""
     if not token or len(token) < 8:
         raise HTTPException(status_code=404, detail="Reserva não encontrada")
     doc = await db.orders.find_one({"reservation_token": token}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Reserva não encontrada")
-    if not doc.get("ticket_codes"):
-        raise HTTPException(status_code=404, detail="Ingressos ainda não disponíveis")
-    doc["_ticket_codes"] = doc["ticket_codes"]
+    ticket_codes = doc.get("ticket_codes")
+    if not ticket_codes:
+        ticket_codes = _generate_ticket_codes(max(1, int(doc.get("qty") or 1)))
+        await db.orders.update_one({"id": doc["id"]}, {"$set": {"ticket_codes": ticket_codes}})
+    doc["_ticket_codes"] = ticket_codes
     html_body = _build_tickets_html_view(doc)
     return Response(content=html_body, media_type="text/html")
 
@@ -1741,6 +1746,9 @@ async def _dispatch_ticket_email_after_delay(order_id: str, delay_seconds: int) 
         # tickets later, instead of regenerating new random codes each time.
         ticket_codes = _generate_ticket_codes(max(1, int(doc.get("qty") or 1)))
         doc["_ticket_codes"] = ticket_codes
+        # Persist the codes immediately so "Imprimir ingressos" works even if
+        # the e-mail send below fails — it must never gate ticket availability.
+        await db.orders.update_one({"id": order_id}, {"$set": {"ticket_codes": ticket_codes}})
         try:
             msg_id = await _send_ticket_email(doc)
         except Exception as exc:
@@ -1757,7 +1765,6 @@ async def _dispatch_ticket_email_after_delay(order_id: str, delay_seconds: int) 
                     "ticket_email_sent_id": msg_id,
                     "ticket_email_sent_at": datetime.now(timezone.utc).isoformat(),
                     "ticket_email_error": None,
-                    "ticket_codes": ticket_codes,
                 }},
             )
     except asyncio.CancelledError:  # pragma: no cover
