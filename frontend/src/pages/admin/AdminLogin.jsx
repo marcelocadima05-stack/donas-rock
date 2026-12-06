@@ -49,7 +49,7 @@ export default function AdminLogin() {
           <div className="text-center">
             <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500">ticketmaster br</div>
             <h1 className="font-bold text-[20px]" style={{ color: "rgb(51,51,51)" }}>
-              Painel do Dono
+              Painel Administrativo
             </h1>
           </div>
         </div>
@@ -98,7 +98,7 @@ export default function AdminLogin() {
           </button>
         </form>
         <p className="mt-5 text-[12px] text-gray-500 text-center">
-          Acesso restrito ao dono do site. Saídas são registradas.
+          Acesso restrito. Saídas são registradas.
         </p>
       </div>
     </div>

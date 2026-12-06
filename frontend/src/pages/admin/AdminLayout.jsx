@@ -25,7 +25,7 @@ export default function AdminLayout() {
       >
         <div className="px-5 py-5 border-b border-white/10">
           <div className="text-[10px] uppercase tracking-[0.25em] text-white/50">ticketmaster br</div>
-          <div className="mt-1 font-bold text-[18px]">Painel do Dono</div>
+          <div className="mt-1 font-bold text-[18px]">Painel Administrativo</div>
         </div>
         <nav className="flex-1 py-4">
           {items.map(({ to, label, icon: Icon }) => (

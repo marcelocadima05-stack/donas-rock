@@ -225,6 +225,12 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Validado via `auto_frontend_testing_agent`: home (`rio-carnaval.html` dentro do iframe) renderiza banner "Rio Carnaval 2027 — MAGIA SEM FIM" e textos corretamente; login do painel admin funciona e mostra dashboard com stats.
 - **Pendente (avisado pelo usuário)**: trocar `EMERGENT_EMAIL_KEY` pela chave própria do Resend (`RESEND_API_KEY`/`RESEND_FROM_EMAIL`) assim que o usuário a tiver — `email_service.py` precisará voltar a chamar a API do Resend diretamente nesse momento.
 
+## Ajuste — remover "dono" do painel admin (06/Dez/2026)
+- Pedido do usuário: tirar as referências a "Painel do Dono"/"dono do site" da área administrativa.
+- `AdminLogin.jsx`: título trocado de "Painel do Dono" para "Painel Administrativo"; texto de rodapé "Acesso restrito ao dono do site..." para "Acesso restrito...".
+- `AdminLayout.jsx`: título da sidebar trocado de "Painel do Dono" para "Painel Administrativo".
+- Validado via screenshot (login `/donaspainel`): texto atualizado corretamente, login continua funcionando normalmente.
+
 ## Bug fix — "Imprimir ingressos" em /pix mostrava erro "Ingressos ainda não disponíveis" (06/Dez/2026)
 - Reportado pelo usuário com print: ao expirar o cronômetro do PIX, aparece o botão verde "Imprimir ingressos"; ao clicar, a nova aba mostrava um JSON de erro em vez dos ingressos.
 - Causa raiz: `GET /api/reservations/{token}/tickets-view` (`server.py`) só renderizava os ingressos se `order.ticket_codes` já existisse — e esse campo só era persistido DEPOIS que o e-mail de ingressos (enviado ~4 min após `/pix`) terminava de enviar com sucesso. Se o e-mail nunca foi agendado (pedido sem `customer_email`) ou o envio falhasse por qualquer motivo, `ticket_codes` nunca era salvo e o botão ficava quebrado para sempre naquele pedido.
