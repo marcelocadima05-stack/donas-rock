@@ -99,7 +99,7 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
 - Projeto importado novamente do GitHub `tutorsofaccounting-design/donas-novo-rock-in-rio-3` (branch main).
 - Dependências reinstaladas: `pip install -r requirements.txt` + `yarn install`.
 - Backend FastAPI rodando em :8001 (supervisor) — endpoint `/api/` retorna `{"message":"Ticketmaster Clone API"}`.
-- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://ingressos-mail--3an5w0c0.preview.emergentagent.com.
+- Frontend rodando em :3000 (supervisor) — home carrega corretamente em https://envio-email--5414g205.preview.emergentagent.com.
 - Admin seed: `admin@ticketmaster.com.br` (já criado no MongoDB local).
 - `.env` protegidos preservados (MONGO_URL, DB_NAME, REACT_APP_BACKEND_URL).
 
@@ -215,3 +215,12 @@ construir, página a página, o funil completo de compra de ingressos do Rock in
   - Correção de ciclo de vida do carrinho: ao detectar que um pedido já foi criado (`dr_order_backend_id` setado, ou seja a compra anterior já foi finalizada em "Confirme a reserva"), o carrinho e as chaves da compra anterior são limpos ao voltar para Home/qualquer camarote — evita que ingressos da compra já finalizada "vazem" silenciosamente para a próxima. Itens órfãos sem `venueSlug` (carrinho legado/antes dessa mudança) são descartados ao carregar.
 - Testado via testing_agent (`/app/backend/tests/test_multi_camarote_cart.py`) + validação manual (Playwright): seleção multi-data no mesmo camarote, persistência ao navegar, merge entre 2 camarotes diferentes, checkout.html agrupando corretamente, criação de pedido multi-camarote no backend, e-mail com venue/data corretos por card, limpeza de carrinho pós-compra sem reintroduzir itens antigos.
 - Backlog menor não implementado (baixa prioridade): testids duplicados entre o painel desktop e o painel inline mobile nas páginas de camarote (pré-existente, não introduzido por essa mudança); nenhuma forma de remover/ver itens de outros camarotes direto na barra (só revisitando a página de cada um).
+
+## Migração (06/Dez/2026, nova sessão — "trazer o projeto todo + chave de e-mail")
+- Projeto trazido novamente para este ambiente a partir do repo `marcelocadima05-stack/donas-rock` (branch main). `backend/.env` e `frontend/.env` não existiam (recriados do zero: `MONGO_URL`, `DB_NAME=donas_rock`, `JWT_SECRET`, `CORS_ORIGINS=*`, `PAINEL_USERNAME`/`PAINEL_PASSWORD`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`, `APP_PUBLIC_URL`, `EMAIL_FROM_NAME`; frontend apenas `REACT_APP_BACKEND_URL`).
+- Dependências reinstaladas: `pip install -r requirements.txt` (backend) e `yarn install` (frontend, `node_modules` estava ausente).
+- Banco estava vazio de eventos (só tinha `users`/`visits`); `scripts/seed_events_once.py` executado — 32 eventos + 8 venues.
+- **E-mail**: usuário pediu explicitamente para usar a chave de e-mail gerenciada pela Emergent como placeholder, enquanto não tem sua própria chave Resend. Configurado `EMERGENT_EMAIL_KEY` via o conector `email_init` (não fica no `.env`, fica apenas no ambiente do processo backend). `email_service.py` já estava implementado para usar essa chave (de sessão anterior) — nenhuma mudança de código foi necessária.
+- Validado via `deep_testing_backend_v2` (13/13): `/api/`, `/api/events` (32), login admin (`donas`/`Seinao10@@`) + `/api/admin/stats` autenticado, criação de pedido com envio real do e-mail de confirmação de reserva (retornou message id, sem erro), `/api/qr/{code}.png`, `/api/orders`, `/api/profile`.
+- Validado via `auto_frontend_testing_agent`: home (`rio-carnaval.html` dentro do iframe) renderiza banner "Rio Carnaval 2027 — MAGIA SEM FIM" e textos corretamente; login do painel admin funciona e mostra dashboard com stats.
+- **Pendente (avisado pelo usuário)**: trocar `EMERGENT_EMAIL_KEY` pela chave própria do Resend (`RESEND_API_KEY`/`RESEND_FROM_EMAIL`) assim que o usuário a tiver — `email_service.py` precisará voltar a chamar a API do Resend diretamente nesse momento.
