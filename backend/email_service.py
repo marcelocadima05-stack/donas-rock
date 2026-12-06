@@ -570,7 +570,7 @@ def _build_ticket_card_html(
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td style="font-size:26px;font-weight:900;color:#0a47e1;letter-spacing:-0.5px;font-family:Arial,Helvetica,sans-serif;">
-          ticketmaster<span style="color:#0a47e1;">®</span>
+          ticketmaster
         </td>
         <td align="right" style="font-size:12px;color:#8a96ad;">{index}/{total}</td>
       </tr>

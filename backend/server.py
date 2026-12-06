@@ -1588,6 +1588,16 @@ async def get_reservation_tickets_view(token: str):
         await db.orders.update_one({"id": doc["id"]}, {"$set": {"ticket_codes": ticket_codes}})
     doc["_ticket_codes"] = ticket_codes
     html_body = _build_tickets_html_view(doc)
+    print_bar = """
+<div id="dr-print-bar" style="max-width:720px;margin:0 auto 18px;padding:0 22px;text-align:right;">
+  <button type="button" onclick="window.print()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 26px;background:#0a7a3d;color:#fff;border:0;border-radius:999px;font-weight:700;font-size:15px;font-family:Arial,Helvetica,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(10,122,61,.25);">
+    Imprimir ingressos
+  </button>
+</div>
+<style>@media print { #dr-print-bar { display:none !important; } }</style>
+"""
+    anchor = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f6;padding:24px 0;">\n  <tr><td align="center">'
+    html_body = html_body.replace(anchor, anchor + "\n    " + print_bar, 1)
     return Response(content=html_body, media_type="text/html")
 
 

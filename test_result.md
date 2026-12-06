@@ -518,3 +518,7 @@ backend:
 agent_communication:
   - agent: "testing"
     message: "tickets-view fix verified, all checks 1-6 pass."
+
+# --- Testing agent (backend: tickets-view ® removal + print bar) ---
+# PASS all 3 checks (script /app/backend_test_print.py, external URL). 1) HTML has "ticketmaster" text, no "®" / &reg; / &#174;. 2) #dr-print-bar div contains <button onclick="window.print()"> "Imprimir ingressos"; <style> @media print { #dr-print-bar {display:none !important} } present; bar placed before cards. 3) QR img, event title, "Pagamento confirmado!", "Informações importantes" present; table/div tags balanced; single html root.
+# TEST_ order left (no guest delete endpoint): b34145d5-ce1e-45dc-8ee6-6ea43fc8a4bf
