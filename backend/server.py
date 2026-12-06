@@ -1589,9 +1589,9 @@ async def get_reservation_tickets_view(token: str):
     doc["_ticket_codes"] = ticket_codes
     html_body = _build_tickets_html_view(doc)
     print_bar = """
-<div id="dr-print-bar" style="max-width:720px;margin:0 auto 18px;padding:0 22px;text-align:right;">
-  <button type="button" onclick="window.print()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 26px;background:#0a7a3d;color:#fff;border:0;border-radius:999px;font-weight:700;font-size:15px;font-family:Arial,Helvetica,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(10,122,61,.25);">
-    Imprimir ingressos
+<div id="dr-print-bar" style="max-width:720px;margin:0 auto 10px;padding:0 22px;text-align:right;">
+  <button type="button" onclick="window.print()" style="padding:6px 16px;background:#fff;color:#1f2a44;border:1px solid #d7dce6;border-radius:6px;font-weight:600;font-size:13px;font-family:Arial,Helvetica,sans-serif;cursor:pointer;">
+    Imprimir
   </button>
 </div>
 <style>@media print { #dr-print-bar { display:none !important; } }</style>
