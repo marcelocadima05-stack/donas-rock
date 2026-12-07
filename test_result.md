@@ -540,3 +540,6 @@ agent_communication:
 # --- Testing agent (home iframe cards) ---
 # Home "/" iframe (home-iframe) loads: header, search, carousel, Experiências w/ 2 cards. Rio card click -> top URL /riocarnaval OK (banner Magia Sem Fim). Sandy card click -> URL stays "/". Direct /riocarnaval OK.
 # Minor: both card images (external unsplash URLs) rendered broken (naturalWidth 0, alt text shown) in the test browser although curl returns 200; recommend hosting locally in /public.
+
+# Testing agent (home banner carousel) - PASS
+# Verified in home-iframe: sandy active on load; caption opacity 0 -> 1 on hover -> 0 on leave, text "Sandy e Junior: Nada e Por Acaso" + COMPRAR visible (screenshot ok); next -> rio active + 2nd dot active; click rio slide -> top URL /riocarnaval; prev from sandy -> rio active, no break. Only console error: cloudflareinsights CSP (unrelated). Note: frontend/.env URL (bilheteria-facil--17szr6go) was used, not the URL in the request.

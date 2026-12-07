@@ -39,6 +39,13 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Validado via `auto_frontend_testing_agent`: home carrega, clique no card Rio Carnaval navega para `/riocarnaval` (escapa do iframe corretamente), clique no card Sandy & Junior não navega, `/riocarnaval` direto continua funcionando. Rastreamento de visita e label do painel confirmados via curl.
 - Pendência explícita do usuário: página própria do evento Sandy & Junior ainda **não foi criada** ("ainda vamos fazer, calma") — por ora é só um card "Em breve" sem link funcional.
 
+## Banner principal da home (07/Dez/2026, mesma sessão)
+- Substituí o carrossel gigante original (~30 slides de shows reais do Ticketmaster.com.br, desktop+mobile) por um carrossel próprio e simples com só 2 slides: Sandy & Junior (1º) e Rio Carnaval 2027 (2º), em `/app/frontend/public/home.html` (seção `id=dr-home-banner`, linha ~155).
+- Troca automática a cada 10s (`setInterval(...,10000)`), com setas prev/next e 2 dots clicáveis (tudo JS vanilla inline no próprio home.html, sem libs externas).
+- Imagens: banners enviados pelo usuário, tornados públicos via `set_asset_visibility` (URLs em `customer-assets-agu9un31.emergentagent.net`) — CSP do `home.html` (`img-src`) ajustada para permitir esse domínio.
+- Hover no slide do Sandy & Junior revela caption (título "Sandy e Junior: Nada é Por Acaso" + datas + botão "Comprar" visual, sem link — página do evento ainda não existe). Clicar no slide do Rio Carnaval navega para `/riocarnaval` (igual ao card da seção Experiências).
+- Validado via `auto_frontend_testing_agent`: slide inicial correto, hover da caption funcionando (opacity 0→1→0), setas trocando slide corretamente, navegação ao clicar no slide do Carnaval confirmada.
+
 ## Backlog (P1/P2) — não implementado nesta sessão
 - P1: Tela de formulário de Cartão de Crédito real (atualmente "temporariamente indisponível").
 - P2: Integração real de pagamento (Stripe/Mercado Pago) para PIX e cartão — hoje é simulado.
