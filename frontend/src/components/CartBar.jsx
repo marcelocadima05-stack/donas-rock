@@ -24,18 +24,20 @@ export default function CartBar() {
   const [expanded, setExpanded] = useState(false);
 
   const isCamarotePage = location.pathname.startsWith("/camarote/");
-  const isHome = location.pathname === "/";
+  const isRioCarnaval = location.pathname === "/riocarnaval";
+  const isHomeListing = location.pathname === "/";
   // Only ever show once something has actually been picked — never as an
   // empty placeholder bar.
-  const visible = (isCamarotePage || isHome) && totalQty > 0;
+  const visible = (isCamarotePage || isRioCarnaval || isHomeListing) && totalQty > 0;
 
-  // Home is rendered inside an iframe (rio-carnaval.html) — tell it to make
-  // room at the bottom so our fixed bar doesn't cover its last content.
+  // The Rio Carnaval page is rendered inside an iframe (rio-carnaval.html) —
+  // tell it to make room at the bottom so our fixed bar doesn't cover its
+  // last content.
   useEffect(() => {
-    if (!isHome) return;
-    const iframe = document.querySelector('[data-testid="home-iframe"]');
+    if (!isRioCarnaval) return;
+    const iframe = document.querySelector('[data-testid="riocarnaval-iframe"]');
     iframe?.contentWindow?.postMessage({ type: "dr-cart-bar-visible", visible }, "*");
-  }, [isHome, visible]);
+  }, [isRioCarnaval, visible]);
 
   // Collapse the mini-cart automatically once it empties out or the bar
   // itself stops being shown (e.g. navigating to a funnel page).

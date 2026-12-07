@@ -1,6 +1,7 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
+import RioCarnaval from "./pages/RioCarnaval";
 import Checkout from "./pages/Checkout";
 import Pagamento from "./pages/Pagamento";
 import Identificacao from "./pages/Identificacao";
@@ -47,9 +48,10 @@ function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<Home />} />
-              {/* Old Rio Carnaval 2027 routes — now redirect to Home (Carnaval) */}
-              <Route path="/compre-agora" element={<Navigate to="/" replace />} />
-              <Route path="/ingressos" element={<Navigate to="/" replace />} />
+              <Route path="/riocarnaval" element={<RioCarnaval />} />
+              {/* Old Rio Carnaval 2027 routes — now redirect to the event page */}
+              <Route path="/compre-agora" element={<Navigate to="/riocarnaval" replace />} />
+              <Route path="/ingressos" element={<Navigate to="/riocarnaval" replace />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/pagamento" element={<Pagamento />} />
               <Route path="/identificacao" element={<Identificacao />} />

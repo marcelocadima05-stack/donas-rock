@@ -59,6 +59,8 @@ function EventRow({ event }) {
   const isVisit = event.kind === "visit";
   const isMobile = String(event.device || "").toLowerCase() === "mobile";
 
+  const visitLabel = isVisit && event.page_name ? `Novo acesso página ${event.page_name}` : meta.label;
+
   const sub = isVisit
     ? `${event.location || "—"} • ${event.device || "Desktop"}`
     : `${event.customer_name || "Visitante"} • ${event.order_number || ""}`;
@@ -78,7 +80,7 @@ function EventRow({ event }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="font-bold text-[14px]" style={{ color: "#111827" }}>
-            {meta.label}
+            {visitLabel}
           </span>
           {isVisit && (
             <span

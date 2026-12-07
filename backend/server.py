@@ -1936,14 +1936,25 @@ class VisitPayload(BaseModel):
     path: Optional[str] = "/"
 
 
+# Pages that count as a tracked "acesso" in the admin panel. The generic
+# home/listing page ("/") is intentionally NOT here — only the actual event
+# pages are tracked. Add a new entry here when a new event page goes live
+# (e.g. "/sandy-junior": "Sandy & Junior").
+VISIT_PAGE_LABELS = {
+    "/riocarnaval": "Rio Carnaval",
+    "/rio-carnaval.html": "Rio Carnaval",
+}
+HOME_PATHS = set(VISIT_PAGE_LABELS.keys())
+
+
 @api_router.post("/visits")
 async def log_visit(payload: VisitPayload, request: Request):
-    # Only the homepage counts as an "acesso". Sub-pages (ingressos, checkout,
-    # pagamento, pix, etc.) must not pollute the visits collection — otherwise
-    # each unique buyer would generate several entries during the funnel.
+    # Only tracked event pages count as an "acesso". Sub-pages (ingressos,
+    # checkout, pagamento, pix, etc.) and the generic home/listing page must
+    # not pollute the visits collection — otherwise each unique buyer would
+    # generate several entries during the funnel.
     raw_path = (payload.path or "/").strip()
     norm = raw_path.split("?")[0].split("#")[0].rstrip("/") or "/"
-    HOME_PATHS = {"/", "/index.html", "/rio-carnaval.html"}
     if norm not in HOME_PATHS:
         return {"ok": True, "skipped": True}
     ip = _client_ip(request)
@@ -2177,6 +2188,7 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
             "location": v.get("location") or "",
             "device": v.get("device") or "Desktop",
             "ip": v.get("ip") or "",
+            "page_name": VISIT_PAGE_LABELS.get(v.get("path") or "", ""),
         })
 
     # Recent orders + stage_history entries

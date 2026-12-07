@@ -28,6 +28,17 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Carrinho global multi-camarote (`CartContext`), painel admin (`/donaspainel`) com dashboard, pedidos, lembrete de pagamento, atividade em tempo real (incluindo eventos de e-mail enviado).
 - Diversos bug fixes de e-mail (preço por item, layout, domínio de link/QR, emojis, self-heal de ticket_codes).
 
+## Nova Home + rota /riocarnaval (07/Dez/2026, mesma sessão)
+- Rio Carnaval 2027 mudou de rota: antes era "/", agora é `/riocarnaval` (`pages/RioCarnaval.jsx`, iframe `src=/rio-carnaval.html`, testId `riocarnaval-iframe`). Rotas legadas `/compre-agora` e `/ingressos` agora redirecionam para `/riocarnaval`.
+- Nova Home real em "/" (`pages/Home.jsx` → iframe `src=/home.html`, testId `home-iframe`): HTML real da home do Ticketmaster.com.br fornecido pelo usuário, sanitizado (todo `href` externo → `javascript:void(0)`) e reduzido — mantém busca, slider principal, seção "Experiências" (customizada com só 2 cards: "Rio Carnaval 2027" ativo e "Sandy & Junior" com badge "Em breve", ainda sem página própria), "Grandes eventos", "Locais" e "Casas". Removidas as seções "Esportes", "Destaques | São Paulo e Região/Rio de Janeiro/Região Sul/Demais cidades", "Última chance" e "Espetáculos, Teatro & Comédia" (apenas essas — demais seções ficaram por pedido explícito do usuário, revisão de mais remoções fica para depois).
+- Imagens dos 2 cards hospedadas localmente em `/app/frontend/public/experiences/riocarnaval.jpg` e `sandy-junior.jpg` (o `home.html` tem CSP `img-src 'self' data:`, bloqueando URLs externas tipo Unsplash — por isso baixei e servi localmente).
+- Clique no card Rio Carnaval usa `data-event-nav="/riocarnaval"` + script inline que faz `window.top.location.href` (escapa do iframe). Card Sandy & Junior é inerte (`href=javascript:void(0)`, sem navegação) até a página dele existir.
+- Rastreamento de acessos no painel (`VISIT_PAGE_LABELS` em `server.py`): SÓ `/riocarnaval` (e o arquivo `/rio-carnaval.html`) contam como "acesso" — a nova home "/" não conta, por decisão explícita do usuário. Quando a página do Sandy & Junior existir, adicionar `"/sandy-junior": "Sandy & Junior"` ao dict para também aparecer na atividade em tempo real.
+- Atividade em tempo real do painel (`ActivityFeed.jsx` + `admin_activity` no backend) agora mostra "Novo acesso página {nome}" (ex: "Novo acesso página Rio Carnaval") em vez do genérico "Novo acesso", usando o campo `page_name` retornado pelo backend.
+- `CartBar.jsx`: variável renomeada de `isHome` para `isRioCarnaval`; barra do carrinho agora visível em "/" (nova home, se houver itens), em `/riocarnaval` e em `/camarote/*` (igual antes, só mudou o path de referência).
+- Validado via `auto_frontend_testing_agent`: home carrega, clique no card Rio Carnaval navega para `/riocarnaval` (escapa do iframe corretamente), clique no card Sandy & Junior não navega, `/riocarnaval` direto continua funcionando. Rastreamento de visita e label do painel confirmados via curl.
+- Pendência explícita do usuário: página própria do evento Sandy & Junior ainda **não foi criada** ("ainda vamos fazer, calma") — por ora é só um card "Em breve" sem link funcional.
+
 ## Backlog (P1/P2) — não implementado nesta sessão
 - P1: Tela de formulário de Cartão de Crédito real (atualmente "temporariamente indisponível").
 - P2: Integração real de pagamento (Stripe/Mercado Pago) para PIX e cartão — hoje é simulado.

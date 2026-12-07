@@ -536,3 +536,7 @@ agent_communication:
 # PASS 7/7: 1) GET /api/ -> {"message":"Ticketmaster Clone API"}. 2) GET /api/events = 32, GET /api/venues = 8. 3) POST /api/admin/login donas -> JWT. 4) GET /api/admin/stats 200 (no JWT_SECRET error). 5) POST /api/orders (customer_email=delivered@resend.dev, X-Guest-Id) 200; after 8s admin GET shows email_sent_id set, email_sent_at set, email_error=null; backend.err.log shows POST integrations.emergentagent.com/api/v1/email/send "202 Accepted". 6) GET /api/qr/ABC123xyz.png -> 200 image/png with valid PNG magic bytes.
 # Only error in backend.err.log is the old pre-.env KeyError MONGO_URL (stale, before restart); backend currently healthy. TEST_ order deleted by id (admin DELETE 200).
 # Note: /app/memory/test_credentials.md does not exist (admin creds taken from review request / code defaults).
+
+# --- Testing agent (home iframe cards) ---
+# Home "/" iframe (home-iframe) loads: header, search, carousel, Experiências w/ 2 cards. Rio card click -> top URL /riocarnaval OK (banner Magia Sem Fim). Sandy card click -> URL stays "/". Direct /riocarnaval OK.
+# Minor: both card images (external unsplash URLs) rendered broken (naturalWidth 0, alt text shown) in the test browser although curl returns 200; recommend hosting locally in /public.
