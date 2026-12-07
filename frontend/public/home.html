@@ -155,7 +155,7 @@ Copyright (c) 2013 Daniel Eden
 <section class="block home-section-banners full-width" id=dr-home-banner data-widget=slider style=background-image:none>
 <div class=dr-banner-root>
 <div class=dr-banner-track>
-<div class="dr-slide dr-slide-sandy" data-slide=0 data-testid="home-banner-slide-sandy">
+<div class="dr-slide dr-slide-sandy" data-slide=0 data-event-nav="/sandy-junior" data-testid="home-banner-slide-sandy">
 <img src="https://customer-assets-agu9un31.emergentagent.net/job_bilheteria-facil--17szr6go/artifacts/718b945a3368e6c6_imgi_3_71af2ed3-f973-4ba5-b657-46175d05a53e-SJ_1920x720.gif" alt="Sandy e Junior: Nada e Por Acaso" loading=eager>
 <div class=dr-slide-caption data-testid="home-banner-sandy-caption">
 <h3>Sandy e Junior: Nada e Por Acaso</h3>
@@ -182,6 +182,7 @@ Copyright (c) 2013 Daniel Eden
 .dr-slide img{width:100%;height:100%;object-fit:cover;display:block}
 .dr-slide.dr-slide-active{opacity:1;z-index:1;pointer-events:auto}
 .dr-slide-riocarnaval{cursor:pointer}
+.dr-slide-sandy{cursor:pointer}
 .dr-slide-caption{position:absolute;left:0;right:0;bottom:0;padding:28px 48px 32px;background:linear-gradient(0deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 100%);color:#fff;opacity:0;transform:translateY(12px);transition:opacity .3s ease,transform .3s ease}
 .dr-slide-sandy:hover .dr-slide-caption{opacity:1;transform:translateY(0)}
 .dr-slide-caption h3{margin:0 0 6px;font-size:22px;font-weight:800}
@@ -219,6 +220,12 @@ Copyright (c) 2013 Daniel Eden
       window.top.location.href = rioSlide.getAttribute('data-event-nav');
     });
   }
+  var sandySlide = document.querySelector('.dr-slide-sandy');
+  if (sandySlide) {
+    sandySlide.addEventListener('click', function(){
+      window.top.location.href = sandySlide.getAttribute('data-event-nav');
+    });
+  }
 })();
 </script>
 <section class="block standard_card full-width" id=component-561b5126-b4df-4a6f-ae06-ee7e82983601 data-block-id=561b5126-b4df-4a6f-ae06-ee7e82983601 data-widget=grid style=background-image:none>
@@ -254,15 +261,14 @@ Copyright (c) 2013 Daniel Eden
 </div>
 </a>
 </div>
-<div role=listitem class=grid_element style="opacity:.78" data-testid="home-card-sandy-junior">
-<a href="javascript:void(0)" aria-disabled=true>
+<div role=listitem class=grid_element data-testid="home-card-sandy-junior">
+<a href="javascript:void(0)" data-event-nav="/sandy-junior">
 <span class=grid-label>Local a confirmar <span class=sr-only>Experiencias</span></span>
-<span class="grid-date sf-hidden">Em breve</span>
+<span class="grid-date sf-hidden">Nada E Por Acaso</span>
 <div class=image style="position:relative">
 <picture>
 <img src="/experiences/sandy-junior.jpg" loading=lazy alt="Sandy e Junior">
 </picture>
-<span style="position:absolute;top:10px;right:10px;background:#111;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:16px;text-transform:uppercase;letter-spacing:.5px">Em breve</span>
 </div>
 
 <div class=information>
@@ -270,10 +276,10 @@ Copyright (c) 2013 Daniel Eden
 <h3 class=item_title>Sandy &amp; Junior</h3>
 
 
-<strong>Em breve</strong>
+<strong>Nada E Por Acaso</strong>
 </div>
 
-<span class=grid_link>Em breve</span>
+<span class=grid_link>Confira</span>
 </div>
 </a>
 </div>

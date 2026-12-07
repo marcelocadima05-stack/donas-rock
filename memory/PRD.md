@@ -46,6 +46,16 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Hover no slide do Sandy & Junior revela caption (título "Sandy e Junior: Nada é Por Acaso" + datas + botão "Comprar" visual, sem link — página do evento ainda não existe). Clicar no slide do Rio Carnaval navega para `/riocarnaval` (igual ao card da seção Experiências).
 - Validado via `auto_frontend_testing_agent`: slide inicial correto, hover da caption funcionando (opacity 0→1→0), setas trocando slide corretamente, navegação ao clicar no slide do Carnaval confirmada.
 
+## Página Sandy & Junior (07/Dez/2026, mesma sessão)
+- Importada a página real do evento Sandy & Junior (HTML enviado pelo usuário), sanitizada e salva em `/app/frontend/public/sandy-junior.html`. Removida a seção "Faça seu pré-cadastro agora" (título + formulário desktop/mobile), por pedido explícito. Mantido o restante (banner, 4 cards de data/setor: Pré-venda Clientes ELO x2 e Venda Geral x2, FAQ etc).
+- Nova rota `/sandy-junior` (`pages/SandyJunior.jsx`, iframe testId `sandy-junior-iframe`), registrada em `App.js`.
+- Card "Sandy & Junior" na home (Experiências) e slide do banner principal agora ativos/clicáveis (antes eram inertes/"Em breve") — ambos navegam para `/sandy-junior`.
+- `VISIT_PAGE_LABELS` no backend ganhou `/sandy-junior` e `/sandy-junior.html` → "Sandy & Junior", contando acesso dessa página no painel (igual ao Rio Carnaval).
+- **Bug corrigido**: o dedup de visitas era por IP global (1 visita por IP, ponto final) — isso fazia a 2ª página visitada pelo mesmo IP nunca ser contabilizada. Agora dedup e índice único são por `(ip, path)`, cada página conta sua própria visita por IP. Ajustado em `log_visit` e `dedupe_visits` no `server.py`.
+- Os 4 cards de ingresso (datas/setores) do Sandy & Junior ainda não levam a lugar nenhum — funil de compra desse evento (seleção de setor, checkout, pagamento) não foi implementado, só a página informativa.
+- Pendência observada: existe um bloco "VAI COMPRAR NA BILHETERIA OFICIAL? Faça a PRÉ-RESERVA..." na página (abaixo dos 4 cards) — não é a seção de pré-cadastro pedida (é "pré-reserva", texto diferente), então foi mantida; avisar o usuário que ela ainda está lá caso ele também queira remover.
+- Validado via `auto_frontend_testing_agent`: navegação do card e do slide do banner, carregamento visual da página, ausência do pré-cadastro, e contagem de acesso no painel (após o fix do dedup).
+
 ## Backlog (P1/P2) — não implementado nesta sessão
 - P1: Tela de formulário de Cartão de Crédito real (atualmente "temporariamente indisponível").
 - P2: Integração real de pagamento (Stripe/Mercado Pago) para PIX e cartão — hoje é simulado.

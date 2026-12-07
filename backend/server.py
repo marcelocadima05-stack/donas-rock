@@ -1943,6 +1943,8 @@ class VisitPayload(BaseModel):
 VISIT_PAGE_LABELS = {
     "/riocarnaval": "Rio Carnaval",
     "/rio-carnaval.html": "Rio Carnaval",
+    "/sandy-junior": "Sandy & Junior",
+    "/sandy-junior.html": "Sandy & Junior",
 }
 HOME_PATHS = set(VISIT_PAGE_LABELS.keys())
 
@@ -1958,8 +1960,8 @@ async def log_visit(payload: VisitPayload, request: Request):
     if norm not in HOME_PATHS:
         return {"ok": True, "skipped": True}
     ip = _client_ip(request)
-    # Count one visit per IP: skip if this IP is already recorded
-    existing = await db.visits.find_one({"ip": ip}, {"_id": 1})
+    # Count one visit per IP per page: skip if this IP already visited this path
+    existing = await db.visits.find_one({"ip": ip, "path": norm}, {"_id": 1})
     if existing:
         return {"ok": True, "deduped": True}
     ua = request.headers.get("user-agent") or request.headers.get("User-Agent") or ""
@@ -1977,9 +1979,9 @@ async def log_visit(payload: VisitPayload, request: Request):
     try:
         await db.visits.insert_one(doc)
     except DuplicateKeyError:
-        # Race condition: two near-simultaneous requests from the same IP.
-        # The unique index on `ip` enforces one-visit-per-IP, so treat this
-        # as a successful dedupe instead of a 500.
+        # Race condition: two near-simultaneous requests from the same IP+path.
+        # The unique index on (ip, path) enforces one-visit-per-IP-per-page,
+        # so treat this as a successful dedupe instead of a 500.
         return {"ok": True, "deduped": True}
     return {"ok": True}
 
@@ -2871,17 +2873,21 @@ async def seed_admin():
 
 
 async def dedupe_visits():
-    """Keep only the earliest visit per IP (one visit = one unique IP)."""
+    """Keep only the earliest visit per (ip, path) pair."""
     pipeline = [
         {"$sort": {"created_at": 1}},
-        {"$group": {"_id": "$ip", "keep_id": {"$first": "$_id"}}},
+        {"$group": {"_id": {"ip": "$ip", "path": "$path"}, "keep_id": {"$first": "$_id"}}},
     ]
     keep_ids = [doc["keep_id"] async for doc in db.visits.aggregate(pipeline)]
     if keep_ids:
         res = await db.visits.delete_many({"_id": {"$nin": keep_ids}})
         if res.deleted_count:
             logger.info(f"Deduped {res.deleted_count} duplicate visit(s)")
-    await db.visits.create_index("ip", unique=True)
+    try:
+        await db.visits.drop_index("ip_1")
+    except Exception:
+        pass
+    await db.visits.create_index([("ip", 1), ("path", 1)], unique=True)
 
 
 # ---------- Admin: Página Inicial (Home) ----------

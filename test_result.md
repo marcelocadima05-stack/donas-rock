@@ -543,3 +543,10 @@ agent_communication:
 
 # Testing agent (home banner carousel) - PASS
 # Verified in home-iframe: sandy active on load; caption opacity 0 -> 1 on hover -> 0 on leave, text "Sandy e Junior: Nada e Por Acaso" + COMPRAR visible (screenshot ok); next -> rio active + 2nd dot active; click rio slide -> top URL /riocarnaval; prev from sandy -> rio active, no break. Only console error: cloudflareinsights CSP (unrelated). Note: frontend/.env URL (bilheteria-facil--17szr6go) was used, not the URL in the request.
+
+# --- Testing agent (frontend: Sandy & Junior navigation, 1920x1080) ---
+# A PASS: click home-card-sandy-junior (in home-iframe) -> top URL /sandy-junior.
+# B PASS: slide home-banner-slide-sandy has class dr-slide-active on load; click -> top URL /sandy-junior.
+# C PASS: /sandy-junior loads in sandy-junior-iframe: banner "Nada É Por Acaso / SANDY & JUNIOR" + 4 cards (2x PRÉ-VENDA CLIENTES ELO, 2x VENDA GERAL; Nubank Parque / Estádio Morumbis). No "FAÇA SEU PRÉ-CADASTRO"/"pré-cadastro" text. NOTE: further below there is a block "VAI COMPRAR NA BILHETERIA OFICIAL? Faça a PRÉ-RESERVA* do seu ingresso! ... CONFIRA" (pré-RESERVA, different from removed pré-cadastro) - confirm that is intended.
+# D FAIL (by backend dedupe): POST /api/visits {path:/sandy-junior} returns 200 from the page, but admin activity-feed shows only "Novo acesso página Rio Carnaval" (Council Bluffs/Iowa, 35 min ago); no "Novo acesso página Sandy & Junior". ROOT CAUSE: server.py log_visit (~L1952) dedupes visits per IP (find_one({ip})) + unique index db.visits.ip (server.py L2886). The test IP already had a Rio Carnaval visit, so the Sandy visit is skipped (returns {ok:true,deduped:true}). Same will happen for the user's own IP if they ever visited /riocarnaval (or any earlier page) from the same IP. Fix option: dedupe per (ip, path) and make unique index compound (ip,path) (drop old unique ip index), so each event page logs its own visit. Did NOT delete visits (real data).
+# No data created/modified by this run except attempted visit (deduped). 
