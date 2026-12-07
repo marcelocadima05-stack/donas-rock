@@ -870,6 +870,52 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           // apply — only the title + print button stay visible up top.
           if (qrBox){ qrBox.style.display = 'none'; }
           if (infoBox){ infoBox.style.display = 'none'; }
+
+          // Discreet "generate a new PIX" link — for buyers who actually
+          // haven't paid yet and want a fresh code/timer instead of the
+          // ticket view. Created once, reused on repeat expirations.
+          var titleWrap = document.getElementById('dr-pix-main-title') ? document.getElementById('dr-pix-main-title').parentElement : null;
+          var newPixLink = document.getElementById('dr-new-pix-link');
+          if (!newPixLink && titleWrap){
+            newPixLink = document.createElement('button');
+            newPixLink.type = 'button';
+            newPixLink.id = 'dr-new-pix-link';
+            newPixLink.setAttribute('data-testid', 'generate-new-pix-link');
+            newPixLink.textContent = 'Ainda não pagou? Gerar novo código PIX';
+            newPixLink.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;padding:0;font-size:1.2rem;color:#8a96ad;text-decoration:underline;cursor:pointer;';
+            newPixLink.addEventListener('click', function(){ window.drRegeneratePix(); });
+            titleWrap.appendChild(newPixLink);
+          }
+          if (newPixLink){ newPixLink.style.display = 'block'; }
+        };
+
+        // Resets the 20-min countdown and restores the "Aguardando pagamento"
+        // state (QR + copy code + how-to), for buyers who haven't actually
+        // paid yet and need a fresh PIX code/timer.
+        window.drRegeneratePix = function(){
+          var title = document.getElementById('dr-pix-main-title');
+          var subtitle = document.getElementById('dr-pix-main-subtitle');
+          var printBtn2 = document.getElementById('dr-print-tickets-btn');
+          var newPixLink2 = document.getElementById('dr-new-pix-link');
+          var qrBox2 = document.querySelector('.dr-pix-qr');
+          var infoBox2 = document.querySelector('.dr-pix-info');
+          var copyBtn2 = document.getElementById('dr-copy-code');
+          var ipaidBtn2 = document.getElementById('dr-ipaid');
+          if (title){ title.textContent = 'Aguardando pagamento'; title.style.removeProperty('color'); }
+          if (subtitle){ subtitle.textContent = 'Escaneie o QR Code ou copie o código para pagar via PIX. Seus ingressos serão emitidos assim que o pagamento for confirmado.'; }
+          if (printBtn2){ printBtn2.style.display = 'none'; }
+          if (newPixLink2){ newPixLink2.style.display = 'none'; }
+          if (qrBox2){ qrBox2.style.display = ''; }
+          if (infoBox2){ infoBox2.style.display = ''; }
+          if (copyBtn2){ copyBtn2.style.pointerEvents=''; copyBtn2.style.opacity=''; }
+          if (ipaidBtn2){ ipaidBtn2.style.pointerEvents=''; ipaidBtn2.style.opacity=''; }
+          var badge2 = document.getElementById('dr-countdown');
+          if (badge2){ badge2.style.color = '#0a47e1'; badge2.style.fontSize = '1.15rem'; }
+          endTs = Date.now() + 20*60*1000;
+          try { localStorage.setItem('dr_pix_deadline', String(endTs)); } catch(e){}
+          var deadlineEl2 = document.getElementById('dr-deadline-2');
+          if (deadlineEl2){ deadlineEl2.textContent = fmtDateLong(new Date(endTs)); }
+          tick();
         };
       }
     } catch(e){ console.warn('dr layout', e); }

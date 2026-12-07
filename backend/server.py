@@ -1598,6 +1598,20 @@ async def get_reservation_tickets_view(token: str):
 """
     anchor = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f6;padding:24px 0;">\n  <tr><td align="center">'
     html_body = html_body.replace(anchor, anchor + "\n    " + print_bar, 1)
+    pending_notice = (
+        '<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:720px;width:100%;margin:0 auto 24px;font-family:Arial,Helvetica,sans-serif;">'
+        '<tr><td style="padding:14px 18px;background:#fff8e6;border:1px solid #f0d998;border-radius:8px;'
+        'font-size:12px;color:#7a5c00;line-height:1.5;">'
+        '<strong>Atenção:</strong> este ingresso só é válido na entrada do evento se o pagamento tiver sido '
+        'efetivamente confirmado. Ingressos com pagamento pendente ou não identificado não garantem acesso ao evento.'
+        '</td></tr></table>'
+    )
+    tail_anchor = "</td></tr>\n</table>\n</body></html>"
+    if tail_anchor in html_body:
+        html_body = html_body.replace(tail_anchor, pending_notice + tail_anchor, 1)
+    else:
+        html_body = html_body.replace("</body></html>", pending_notice + "</body></html>", 1)
     return Response(content=html_body, media_type="text/html")
 
 
