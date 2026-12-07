@@ -1,7 +1,7 @@
 """Tests for payment reminder admin endpoints. Phase arg: A (single tests) or B (remind-all + cleanup)."""
 import sys, json, time, uuid, requests
 
-B = "https://bilheteria-facil--17szr6go.preview.emergentagent.com/api"
+B = "https://compras-preview-1--99neqjse.preview.emergentagent.com/api"
 STATE = "/tmp/remind_state.json"
 res = []
 

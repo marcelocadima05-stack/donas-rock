@@ -529,7 +529,7 @@ agent_communication:
 - BUG (visual, working:true w/ Minor but notable): after regeneration the countdown pill (#dr-countdown-2, data-testid=pix-countdown) renders WHITE text on light-blue bg (#eaf1fe) -> nearly unreadable. Cause: drRegeneratePix sets #dr-countdown style.color='' (removeProperty), and MutationObserver mirror copies '' to the pill so the CSS default white text applies. Fix: in drRegeneratePix set badge2.style.color='#0a47e1' (and fontSize as original) instead of ''.
 
 ## Testing agent run (APP_PUBLIC_URL config fix verification)
-- PASS all 6: GET /api/ 200; POST /api/orders 200 (delivered@resend.dev); schedule-ticket-email {"ok":true,"scheduled":true}; tickets-view 200 HTML, 2 QR <img> src all start with https://bilheteria-facil--17szr6go.preview.emergentagent.com/api/qr/ (no b9cb8e9a/ingressos-mail/3an5w0c0), QR PNG fetch 200 image/png; reservation email POST integrations.emergentagent.com/api/v1/email/send -> 202, email_sent_id set, email_error None; admin login + /api/admin/stats 200.
+- PASS all 6: GET /api/ 200; POST /api/orders 200 (delivered@resend.dev); schedule-ticket-email {"ok":true,"scheduled":true}; tickets-view 200 HTML, 2 QR <img> src all start with https://compras-preview-1--99neqjse.preview.emergentagent.com/api/qr/ (no b9cb8e9a/ingressos-mail/3an5w0c0), QR PNG fetch 200 image/png; reservation email POST integrations.emergentagent.com/api/v1/email/send -> 202, email_sent_id set, email_error None; admin login + /api/admin/stats 200.
 - Test script: /app/backend_test_email_fix.py. TEST_ order left: 75916f63-3bd9-47e3-a879-374974feacf8 (no guest delete endpoint).
 
 ## Testing agent (backend) - Post-migration health check (/app/backend_test_postmigration.py)
@@ -550,3 +550,9 @@ agent_communication:
 # C PASS: /sandy-junior loads in sandy-junior-iframe: banner "Nada É Por Acaso / SANDY & JUNIOR" + 4 cards (2x PRÉ-VENDA CLIENTES ELO, 2x VENDA GERAL; Nubank Parque / Estádio Morumbis). No "FAÇA SEU PRÉ-CADASTRO"/"pré-cadastro" text. NOTE: further below there is a block "VAI COMPRAR NA BILHETERIA OFICIAL? Faça a PRÉ-RESERVA* do seu ingresso! ... CONFIRA" (pré-RESERVA, different from removed pré-cadastro) - confirm that is intended.
 # D FAIL (by backend dedupe): POST /api/visits {path:/sandy-junior} returns 200 from the page, but admin activity-feed shows only "Novo acesso página Rio Carnaval" (Council Bluffs/Iowa, 35 min ago); no "Novo acesso página Sandy & Junior". ROOT CAUSE: server.py log_visit (~L1952) dedupes visits per IP (find_one({ip})) + unique index db.visits.ip (server.py L2886). The test IP already had a Rio Carnaval visit, so the Sandy visit is skipped (returns {ok:true,deduped:true}). Same will happen for the user's own IP if they ever visited /riocarnaval (or any earlier page) from the same IP. Fix option: dedupe per (ip, path) and make unique index compound (ip,path) (drop old unique ip index), so each event page logs its own visit. Did NOT delete visits (real data).
 # No data created/modified by this run except attempted visit (deduped). 
+
+# --- Testing agent (backend, re-import validation) ---
+# 20/20 backend checks passed via /app/backend_test.py: /api/, events(32), venues(8), admin login/stats/orders/events/users/activity,
+# POST /api/orders (delivered@resend.dev) -> email_sent_id persisted shortly after (async), backend log shows Emergent proxy POST 202 Accepted,
+# reservations/{token}, tickets-view, /api/qr/{code}.png valid PNG. Test order cleaned up by id. schedule-ticket-email (4 min delay) not re-tested.
+# Note: email_sent_id is NOT in the POST /orders response (fire-and-forget); it appears on GET /orders/{id} within seconds.

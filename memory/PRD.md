@@ -56,6 +56,16 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Pendência observada: existe um bloco "VAI COMPRAR NA BILHETERIA OFICIAL? Faça a PRÉ-RESERVA..." na página (abaixo dos 4 cards) — não é a seção de pré-cadastro pedida (é "pré-reserva", texto diferente), então foi mantida; avisar o usuário que ela ainda está lá caso ele também queira remover.
 - Validado via `auto_frontend_testing_agent`: navegação do card e do slide do banner, carregamento visual da página, ausência do pré-cadastro, e contagem de acesso no painel (após o fix do dedup).
 
+## Reimportação do GitHub (07/Dez/2026, nova sessão — "trazer projeto novamente + rodar")
+- Ambiente foi resetado: `backend/.env` e `frontend/.env` estavam vazios/inexistentes de novo, `node_modules` não existia, backend em `FATAL`/`KeyError: MONGO_URL`, frontend `FATAL` (craco not found).
+- Recriados `backend/.env` (MONGO_URL, DB_NAME=donas_rock, CORS_ORIGINS, JWT_SECRET, PAINEL_USERNAME/PASSWORD, ADMIN_EMAIL/PASSWORD, APP_PUBLIC_URL = domínio de preview atual) e `frontend/.env` (REACT_APP_BACKEND_URL).
+- Dependências reinstaladas: `pip install -r requirements.txt` (backend) e `yarn install` (frontend).
+- `EMERGENT_EMAIL_KEY` obtida novamente via `integration_expert` (RESEND_EMAIL_PLAYBOOK) — chave gerenciada/temporária da Emergent, usada como placeholder até o usuário ter sua própria chave Resend (pendência já conhecida, ver backlog).
+- Banco reseedado via `scripts/seed_events_once.py` (32 eventos + 8 venues).
+- Validado via `deep_testing_backend_v2` (20/20 checks): `/api/`, `/api/events` (32), `/api/venues` (8), login admin (donas/Seinao10@@), `/api/admin/stats` e demais rotas admin autenticadas, criação de pedido com e-mail de confirmação disparado de verdade (202 do proxy Emergent, `email_sent_id` preenchido), `/api/qr/{code}.png` válido.
+- Home validada via screenshot: banner Sandy & Junior renderizando, navegação funcionando.
+- `test_credentials.md` recriado (estava vazio).
+
 ## Backlog (P1/P2) — não implementado nesta sessão
 - P1: Tela de formulário de Cartão de Crédito real (atualmente "temporariamente indisponível").
 - P2: Integração real de pagamento (Stripe/Mercado Pago) para PIX e cartão — hoje é simulado.
