@@ -556,3 +556,7 @@ agent_communication:
 # POST /api/orders (delivered@resend.dev) -> email_sent_id persisted shortly after (async), backend log shows Emergent proxy POST 202 Accepted,
 # reservations/{token}, tickets-view, /api/qr/{code}.png valid PNG. Test order cleaned up by id. schedule-ticket-email (4 min delay) not re-tested.
 # Note: email_sent_id is NOT in the POST /orders response (fire-and-forget); it appears on GET /orders/{id} within seconds.
+
+# --- Testing agent: Sandy & Junior page fixes verification (1920px) ---
+# Results: (1) FAIL - VENDA GERAL card images still 520x515 squares (computed aspect-ratio:auto). Root cause: `--grid-image-ratio:var(--w-grid-image-ratio,auto)` is declared on `:root` (and `:root .vertical`), so var() resolves at :root (undefined -> auto) and the inherited value is already "auto"; the inline `--w-grid-image-ratio:1.6` on the section is never seen. Fix: set `--grid-image-ratio:1.6` (not --w-...) inline on the grid section style, or add CSS `[data-block-id="compras-preview-1--99neqjse"] .grid_element .image img{aspect-ratio:1.6}`.
+# (2) PASS - both cards show COMPRAR INGRESSO; no "EM BREVE". (3) PASS - no "Após esgotar seis shows"/"Ler mais". (4) PASS - no YouTube iframes (remaining iframes: Google Maps + Spotify playlist). No visual gaps in the rest of page.
