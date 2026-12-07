@@ -560,3 +560,12 @@ agent_communication:
 # --- Testing agent: Sandy & Junior page fixes verification (1920px) ---
 # Results: (1) FAIL - VENDA GERAL card images still 520x515 squares (computed aspect-ratio:auto). Root cause: `--grid-image-ratio:var(--w-grid-image-ratio,auto)` is declared on `:root` (and `:root .vertical`), so var() resolves at :root (undefined -> auto) and the inherited value is already "auto"; the inline `--w-grid-image-ratio:1.6` on the section is never seen. Fix: set `--grid-image-ratio:1.6` (not --w-...) inline on the grid section style, or add CSS `[data-block-id="compras-preview-1--99neqjse"] .grid_element .image img{aspect-ratio:1.6}`.
 # (2) PASS - both cards show COMPRAR INGRESSO; no "EM BREVE". (3) PASS - no "Após esgotar seis shows"/"Ler mais". (4) PASS - no YouTube iframes (remaining iframes: Google Maps + Spotify playlist). No visual gaps in the rest of page.
+
+# --- Testing agent (Sandy & Junior ticket purchase flow, 1920x1080) ---
+# PASS 1-3: /sandy-junior iframe has 2 VENDA GERAL cards (Nubank / MorumBIS) w/ COMPRAR INGRESSO. Click -> top URL /sandy-junior/nubank-parque (2 dates 29.07.27, 31.07.27) and /sandy-junior/morumbis (4 dates 24.09, 26.09, 30.09, 02.10.27). Date select + "+" works; global-cart-bar shows qty+total (3 / R$1.725,00 Nubank; 6 / R$3.450,00 Morumbis since cart persists across pages by design); "Continuar" -> /checkout on both. Cart bar also shows over /sandy-junior iframe page (cart persisted) - expected.
+# PARTIAL 4: "Abrir no Maps" (a.open-in-maps-button, href javascript:void(0)) click -> no new tab/navigation. PASS. BUT other google.com link remains inside the map srcdoc iframe: "Informar erro no mapa" (href https://www.google.com/maps/@-23.52...?source=apiv3, target=_blank); clicking it opens a new tab (popup to google.com). Minor: neutralize in the srcdoc (sandy-junior.html ~L437) too if desired. "Termos" link already javascript:void(0).
+# Console errors: only cloudflareinsights beacon CSP (unrelated). No broken layout seen.
+
+# --- Testing agent (re-check "Informar erro no mapa" fix, 1920x1080, URL 4a04b092-...) ---
+# PASS: "Informar erro no mapa" in map srcdoc iframe: href=javascript:void(0), no target attr. Real click -> no popup/new tab (context pages stays 1), no frame navigation, top URL unchanged.
+# PASS: "Abrir no Maps" href=javascript:void(0), no target; click -> no popup, no navigation. No data created/modified.

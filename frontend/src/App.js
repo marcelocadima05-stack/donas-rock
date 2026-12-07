@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import RioCarnaval from "./pages/RioCarnaval";
 import SandyJunior from "./pages/SandyJunior";
+import SandyJuniorNubankParque from "./pages/SandyJuniorNubankParque";
+import SandyJuniorMorumbis from "./pages/SandyJuniorMorumbis";
 import Checkout from "./pages/Checkout";
 import Pagamento from "./pages/Pagamento";
 import Identificacao from "./pages/Identificacao";
@@ -51,6 +53,8 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/riocarnaval" element={<RioCarnaval />} />
               <Route path="/sandy-junior" element={<SandyJunior />} />
+              <Route path="/sandy-junior/nubank-parque" element={<SandyJuniorNubankParque />} />
+              <Route path="/sandy-junior/morumbis" element={<SandyJuniorMorumbis />} />
               {/* Old Rio Carnaval 2027 routes — now redirect to the event page */}
               <Route path="/compre-agora" element={<Navigate to="/riocarnaval" replace />} />
               <Route path="/ingressos" element={<Navigate to="/riocarnaval" replace />} />
