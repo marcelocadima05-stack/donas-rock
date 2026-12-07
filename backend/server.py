@@ -2182,7 +2182,10 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
     # Recent orders + stage_history entries
     async for o in db.orders.find(
         {},
-        {"_id": 0, "order_number": 1, "customer_name": 1, "created_at": 1, "stage_history": 1, "billing": 1},
+        {
+            "_id": 0, "order_number": 1, "customer_name": 1, "created_at": 1, "stage_history": 1, "billing": 1,
+            "email_sent_at": 1, "ticket_email_sent_at": 1,
+        },
     ).sort("created_at", -1).limit(60):
         name = o.get("customer_name") or (o.get("billing") or {}).get("fullName") or "Visitante"
         on = o.get("order_number") or ""
@@ -2201,6 +2204,20 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
                     "customer_name": name,
                     "order_number": on,
                 })
+        if o.get("email_sent_at"):
+            events.append({
+                "kind": "email_reservation_sent",
+                "at": o.get("email_sent_at"),
+                "customer_name": name,
+                "order_number": on,
+            })
+        if o.get("ticket_email_sent_at"):
+            events.append({
+                "kind": "email_tickets_sent",
+                "at": o.get("ticket_email_sent_at"),
+                "customer_name": name,
+                "order_number": on,
+            })
 
     # Sort desc by ISO timestamp (lexicographic works fine)
     events.sort(key=lambda e: (e.get("at") or ""), reverse=True)
