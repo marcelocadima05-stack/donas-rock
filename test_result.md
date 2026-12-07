@@ -529,7 +529,7 @@ agent_communication:
 - BUG (visual, working:true w/ Minor but notable): after regeneration the countdown pill (#dr-countdown-2, data-testid=pix-countdown) renders WHITE text on light-blue bg (#eaf1fe) -> nearly unreadable. Cause: drRegeneratePix sets #dr-countdown style.color='' (removeProperty), and MutationObserver mirror copies '' to the pill so the CSS default white text applies. Fix: in drRegeneratePix set badge2.style.color='#0a47e1' (and fontSize as original) instead of ''.
 
 ## Testing agent run (APP_PUBLIC_URL config fix verification)
-- PASS all 6: GET /api/ 200; POST /api/orders 200 (delivered@resend.dev); schedule-ticket-email {"ok":true,"scheduled":true}; tickets-view 200 HTML, 2 QR <img> src all start with https://compras-preview-1--99neqjse.preview.emergentagent.com/api/qr/ (no b9cb8e9a/ingressos-mail/3an5w0c0), QR PNG fetch 200 image/png; reservation email POST integrations.emergentagent.com/api/v1/email/send -> 202, email_sent_id set, email_error None; admin login + /api/admin/stats 200.
+- PASS all 6: GET /api/ 200; POST /api/orders 200 (delivered@resend.dev); schedule-ticket-email {"ok":true,"scheduled":true}; tickets-view 200 HTML, 2 QR <img> src all start with https://venda-ingressos-2--2kenhq0w.preview.emergentagent.com/api/qr/ (no b9cb8e9a/ingressos-mail/3an5w0c0), QR PNG fetch 200 image/png; reservation email POST integrations.emergentagent.com/api/v1/email/send -> 202, email_sent_id set, email_error None; admin login + /api/admin/stats 200.
 - Test script: /app/backend_test_email_fix.py. TEST_ order left: 75916f63-3bd9-47e3-a879-374974feacf8 (no guest delete endpoint).
 
 ## Testing agent (backend) - Post-migration health check (/app/backend_test_postmigration.py)
@@ -569,3 +569,24 @@ agent_communication:
 # --- Testing agent (re-check "Informar erro no mapa" fix, 1920x1080, URL 4a04b092-...) ---
 # PASS: "Informar erro no mapa" in map srcdoc iframe: href=javascript:void(0), no target attr. Real click -> no popup/new tab (context pages stays 1), no frame navigation, top URL unchanged.
 # PASS: "Abrir no Maps" href=javascript:void(0), no target; click -> no popup, no navigation. No data created/modified.
+
+# --- Main agent (07/Dez/2026 — nova sessao: reimportar projeto, instalar deps, rodar, e-mail com chave temporaria) ---
+# Ambiente resetado novamente: backend/.env e frontend/.env inexistentes, backend em KeyError MONGO_URL, frontend FATAL.
+# Recriados: backend/.env (MONGO_URL, DB_NAME=donas_rock, CORS_ORIGINS, JWT_SECRET, PAINEL_USERNAME/PASSWORD=donas/Seinao10@@,
+#   ADMIN_EMAIL/PASSWORD, APP_PUBLIC_URL=preview atual, EMERGENT_EMAIL_KEY (chave gerenciada Emergent, temporaria),
+#   EMAIL_FROM_NAME="Donas Rock Ingressos") e frontend/.env (REACT_APP_BACKEND_URL).
+# pip install -r requirements.txt OK; node_modules ja existia (yarn install up-to-date). Banco reseedado: 32 eventos + 8 venues.
+# MUDANCA: email_service.py BRAND_NAME/SENDER_DISPLAY_NAME agora vem de EMAIL_FROM_NAME (antes hardcoded "Ticketmaster"/"Ticketmaster Brasil"),
+#   para nao enviar e-mail no nome de uma marca de terceiros pelo dominio compartilhado da Emergent.
+# PEDIDO AO TESTING AGENT: revalidar backend (health, eventos/venues, login admin, criacao de pedido + e-mail de confirmacao real,
+#   e-mail de ingressos agendado via schedule-ticket-email com TICKET_EMAIL_DELAY_SECONDS curto, QR PNG).
+
+# --- Testing agent (backend, e-mail real, re-import validation #2) - /app/backend_test_email_full.py ---
+# 30/30 PASS. /api/ ok; events=32; venues=8; admin login (painel donas/Seinao10@@ via {username,password}) + stats/orders/activity 200.
+#  Minor: POST /admin/login with {email,password} -> 422 (route expects username/password; works with donas/Seinao10@@).
+# E-MAIL 1 (reserva) delivered@resend.dev: email_sent_id=01a252e5-2d8d-717d-b9e6-b5d1c718e411, email_error=null; backend log: POST https://integrations.emergentagent.com/api/v1/email/send 202 Accepted.
+# E-MAIL 2 (ingressos QR) with TICKET_EMAIL_DELAY_SECONDS=5: schedule -> scheduled=true; 2nd call -> already_scheduled (idempotent); after delay ticket_email_sent_id=01a252e5-59a3-7116-8080-864a0ce61797, ticket_email_error=null; call after sent -> already_sent. 202 Accepted in log.
+# E-MAIL 3 (lembrete) POST /api/admin/orders/{id}/remind: ok, message_id=01a252e5-443e-718c-b760-264eb8a69656, reminders_sent=1, last_reminder_error=null. 202 Accepted.
+# from_name verified at runtime = "Donas Rock Ingressos" (EMAIL_FROM_NAME), no "Ticketmaster Brasil" in email_service.py.
+# GET /api/qr/ABC123XYZ.png valid PNG; GET /api/reservations/{token} 200; /tickets-view 200 HTML with QR imgs.
+# TICKET_EMAIL_DELAY_SECONDS=5 was temporarily added then REMOVED from backend/.env; backend restarted (default 240s restored). Both TEST orders deleted by id.

@@ -21,8 +21,10 @@ from email_guard import _assert_safe_email
 logger = logging.getLogger(__name__)
 
 EMAIL_BASE_URL = "https://integrations.emergentagent.com"
-BRAND_NAME = "Ticketmaster"
-SENDER_DISPLAY_NAME = "Ticketmaster Brasil"
+# Nome da marca usado no corpo/assunto dos e-mails e como remetente.
+# Deve ser a marca do proprio app (guardrail anti-impersonacao do provedor de e-mail).
+SENDER_DISPLAY_NAME = os.environ.get("EMAIL_FROM_NAME") or "Donas Rock Ingressos"
+BRAND_NAME = SENDER_DISPLAY_NAME
 
 
 def _email_key() -> str:

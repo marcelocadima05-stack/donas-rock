@@ -71,3 +71,12 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - P2: Integração real de pagamento (Stripe/Mercado Pago) para PIX e cartão — hoje é simulado.
 - P2: Trocar `EMERGENT_EMAIL_KEY` pela chave própria do Resend quando o usuário a tiver.
 - P2: Validação de CPF + DDD/Telefone em `/dados` com máscara automática.
+
+## Reimportação + chave de e-mail temporária (07/Dez/2026, nova sessão)
+- Ambiente resetado de novo: `backend/.env` e `frontend/.env` inexistentes, backend em `KeyError: MONGO_URL`, frontend `FATAL`.
+- Recriados `backend/.env` (MONGO_URL, DB_NAME=donas_rock, CORS_ORIGINS=*, JWT_SECRET, PAINEL_USERNAME/PASSWORD=donas/Seinao10@@, ADMIN_EMAIL/ADMIN_PASSWORD, APP_PUBLIC_URL=preview atual `c57448ca-9107-45bf-8e1a-a227b7e74387`, EMERGENT_EMAIL_KEY, EMAIL_FROM_NAME) e `frontend/.env` (REACT_APP_BACKEND_URL).
+- `pip install -r requirements.txt` OK; `node_modules` já existia (yarn up-to-date). Banco reseedado: 32 eventos + 8 venues. Backend/frontend RUNNING.
+- **MUDANÇA DE MARCA NO E-MAIL**: `email_service.py` tinha `BRAND_NAME="Ticketmaster"` / `SENDER_DISPLAY_NAME="Ticketmaster Brasil"` hardcoded. Agora ambos vêm de `EMAIL_FROM_NAME` (default "Donas Rock Ingressos"). Motivo: o domínio de envio da Emergent é compartilhado e não pode enviar e-mail em nome de marca de terceiros (anti-impersonação). Quando o usuário tiver domínio próprio verificado + chave Resend própria, ele decide o nome do remetente.
+- Validado via `deep_testing_backend_v2` (30/30): health, 32 eventos/8 venues, login admin + rotas admin, **os 3 e-mails enviados de verdade** (confirmação `01a252e5-2d8d-...`, ingressos com QR via schedule-ticket-email `01a252e5-59a3-...`, lembrete via `POST /api/admin/orders/{id}/remind` `01a252e5-443e-...`), QR PNG, reservations/tickets-view. Idempotência do schedule-ticket-email confirmada (`already_scheduled`/`already_sent`). `TICKET_EMAIL_DELAY_SECONDS` voltou ao padrão 240s.
+- Home "/" validada por screenshot (iframe home.html, banner Sandy & Junior, Experiências).
+- Detalhe: `POST /api/admin/login` espera `{username, password}` (não `email`).
