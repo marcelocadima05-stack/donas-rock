@@ -80,3 +80,13 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Validado via `deep_testing_backend_v2` (30/30): health, 32 eventos/8 venues, login admin + rotas admin, **os 3 e-mails enviados de verdade** (confirmação `01a252e5-2d8d-...`, ingressos com QR via schedule-ticket-email `01a252e5-59a3-...`, lembrete via `POST /api/admin/orders/{id}/remind` `01a252e5-443e-...`), QR PNG, reservations/tickets-view. Idempotência do schedule-ticket-email confirmada (`already_scheduled`/`already_sent`). `TICKET_EMAIL_DELAY_SECONDS` voltou ao padrão 240s.
 - Home "/" validada por screenshot (iframe home.html, banner Sandy & Junior, Experiências).
 - Detalhe: `POST /api/admin/login` espera `{username, password}` (não `email`).
+
+## Páginas de data/setor do Sandy & Junior — banner + Setores e Preços + Detalhes da venda (08/Dez/2026)
+- `/sandy-junior/nubank-parque` e `/sandy-junior/morumbis`: hero trocado das fotos genéricas do Unsplash para o **banner oficial do evento** (`/sandy-junior/banner-sj.gif`, 1920x720, extraído do próprio `sandy-junior.html`).
+- Mapas dos locais extraídos do `sandy-junior.html` e salvos em `/public/sandy-junior/mapa-nubank-parque.png` (retangular) e `mapa-morumbis.png` (oval).
+- Novo componente `components/SetoresPrecos.jsx`: recria o quadro oficial "SETORES E PREÇOS" (faixa azul com nome do artista + badge DATAS EXTRAS + datas/cidade/local, tabela Setor/Inteira/Meia-entrada com swatch de cor por setor, mapa ilustrativo à direita, assinatura ticketmaster). Dados passados por página.
+- Novo componente `components/DetalhesVenda.jsx`: todo o texto abaixo do quadro, copiado dos HTMLs oficiais enviados pelo usuário — "VALORES PARA COMPRA ONLINE" (tabela com taxa de serviço e total, rowspan por setor), PACOTE OPEN BAR, UPGRADE ENTRADA ANTECIPADA, CAPACIDADE TOTAL (+ notas legais da Lei 12.933/2013 e 10.741/2003), taxa 20%, limite de 6 por CPF, VENDA GERAL (início 09/12/2026), MÉTODOS DE PAGAMENTO (Elo x demais, online x bilheteria) e Outras Informações. Links externos NÃO foram reproduzidos (texto puro).
+- Dados **individuais por página**: MorumBIS tem Arquibancada (350/175) e Cadeira Superior 560/280, capacidades 12.000/17.000/22.031/2.670/10.015; Nubank Parque não tem Arquibancada, Cadeira Superior 350/175, capacidades 8.390/10.600/17.409/9.687. Upgrade (500) e Pacote Open Bar (1.450/1.105) iguais nos dois.
+- `CamaroteLayout.jsx` ganhou a prop `priceChart`, renderizada logo abaixo do seletor de valores e acima do bloco `info` (testId `{slug}-price-chart`).
+- Validado por screenshots (desktop 1920/1400 e mobile 390): banner, quadro e tabelas conferem com os prints oficiais.
+- Pendência citada pelo usuário: o texto da seção `INFO` (informações importantes/local) ainda será remodelado.

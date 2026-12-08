@@ -14,7 +14,7 @@ const BRL = (n) =>
  *  - info: ReactNode — big descriptive block rendered below the selector
  *  - placeholderText: { title, hint }
  */
-export default function CamaroteLayout({ name, slug, hero, dates, info, placeholderText }) {
+export default function CamaroteLayout({ name, slug, hero, dates, info, priceChart, placeholderText }) {
   const venueSlug = `camarote-${slug}`;
   const { items, getVenueItems, setVenueItems } = useCart();
 
@@ -285,6 +285,13 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, placehol
             )}
           </section>
         </div>
+
+        {/* Quadro "Setores e Preços" (logo abaixo do seletor de valores) */}
+        {priceChart && (
+          <div data-testid={`${slug}-price-chart`} style={{ marginTop: 36 }}>
+            {priceChart}
+          </div>
+        )}
 
         {/* Info section */}
         {info && (
