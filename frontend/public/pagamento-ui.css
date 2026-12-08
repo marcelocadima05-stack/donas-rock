@@ -50,7 +50,7 @@ body .cart .terms p.terms-text a { font-size: inherit !important; }
 body .checkout-process h1 { font-size: 22px !important; }
 body .checkout-process .options-cart .btn.next { height: 48px !important; line-height: 48px !important; font-size: 15px !important; }
 @media (max-width: 767px) {
-  body .cart { padding: 24px 0 24px 0 !important; min-height: 0 !important; }
+  body .cart { padding: 24px 0 24px 0 !important; }
   body .checkout-process { padding: 0 12px !important; }
   body .checkout-process h1 { font-size: 18px !important; margin: 0 0 12px !important; }
   body .cart .terms { padding: 14px 14px !important; margin-bottom: 12px !important; border-left-width: 3px !important; }
@@ -64,3 +64,11 @@ body .checkout-process .options-cart .btn.next { height: 48px !important; line-h
   body .checkout-resume .buy-resume .resume-total i { display: none !important; }
 }
 body .checkout-process .options-cart .btn.next { display: flex !important; align-items: center; justify-content: center; line-height: 1 !important; padding: 0 !important; }
+
+body .cart { min-height: 100vh !important; padding-bottom: 120px !important; justify-content: flex-start !important; }
+@media (max-width: 767px) {
+  body .cart { min-height: 100vh !important; padding-bottom: 90px !important; }
+}
+@media (max-width: 767px) {
+  html body main#container .cart { min-height: 100vh !important; padding-bottom: 90px !important; }
+}
