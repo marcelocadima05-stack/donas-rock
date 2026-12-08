@@ -12,15 +12,13 @@
   header .navbar-container { display: flex !important; align-items: center; justify-content: space-between; padding: 0 20px !important; }
   header .navbar-logo { display: flex; align-items: center; height: 72px; }
   header .navbar-logo .logo-light { height: 72px !important; width: auto !important; max-width: 170px; padding: 22px 0; object-fit: contain; }
-  header .navbar .navbar-toggle-menu.sf-hidden {
-    display: flex !important; align-items: center; justify-content: center;
-    width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: #fff; cursor: pointer;
-  }
-  header .navbar-toggle-menu::before, header .navbar-toggle-menu::after { content: none !important; display: none !important; }
-  header .navbar .navbar-toggle-menu.sf-hidden { background: transparent !important; }
-  header .navbar-toggle-menu svg { display: block !important; width: 32px; height: 32px; fill: none; stroke: #fff; color: #fff; }
-  header .navbar-toggle-menu svg path.navbar-toggle-menu__close { display: none !important; }
-  header .navbar-toggle-menu svg path { stroke: #fff !important; stroke-width: 2.4; stroke-linecap: round; transform: none !important; transition: none !important; animation: none !important; opacity: 1 !important; }
+  header .navbar .navbar-toggle-menu { display: none !important; }
+  #dr-hamb-btn { right: 14px !important; width: 44px !important; height: 44px !important; }
+  #dr-hamb-btn span { left: 8px !important; right: 8px !important; height: 3px !important; border-radius: 2px; }
+  #dr-hamb-btn span:nth-child(1) { top: 12px !important; }
+  #dr-hamb-btn span:nth-child(2) { top: 21px !important; }
+  #dr-hamb-btn span:nth-child(3) { top: 30px !important; }
+  a.skip-link { transform: translateY(-150%) !important; border: 0 !important; box-shadow: none !important; }
 
   /* Busca */
   body section.home-section-search div.block_search div.block_content { padding: 0 !important; }
@@ -84,7 +82,7 @@
     display: block !important; background: #024DDF; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .3px;
     text-transform: uppercase; padding: 9px 14px; border: 0; border-radius: 0; position: static; width: auto;
   }
-  section.standard_card .grid_element .image { width: 100%; aspect-ratio: 1 / 1; background: #f4f1ee; overflow: hidden; }
+  section.standard_card .grid_element .image { width: 100%; height: auto !important; aspect-ratio: 1 / 1; background: #f4f1ee; overflow: hidden; }
   section.standard_card .grid_element .image picture, section.standard_card .grid_element .image img { display: block; width: 100%; height: 100%; }
   section.standard_card .grid_element .image img { object-fit: cover !important; background: transparent !important; }
   section.standard_card .grid_element .information { padding: 16px 16px 20px; display: block; }

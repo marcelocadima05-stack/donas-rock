@@ -1,0 +1,30 @@
+{
+  "summary": "Mobile home page '/' (iframe home.html + home-mobile.css v9) tested at 390x844, 412x900, 360x740 and on desktop at 1400x800. Passed: blue header is 72px with the logo at left; search bar is 52px high (white box, 44px input, 60x44 blue icon-only button, 'Pesquisar' span hidden) and is not covered by the fixed header; search for sandy goes to /sandy-junior, carnaval to /riocarnaval, xyz shows 'Nenhum evento encontrado para \"xyz\".'; the search button click also works; the banner is square (390x390) and its arrows, dots and pause/play all work (pause stops autoplay; Rio slide shows the mobile art with MAGIA SEM FIM fully visible); both Experiências cards are stacked with the blue band and INGRESSOS button and go to the right pages; no horizontal overflow; desktop has no regressions. FAILED (this is the user's exact complaint): the hamburger icon is still messy. Two hamburger icons are drawn on top of each other.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Mobile header hamburger (home.html)", "issue": "Two hamburgers overlap. The SVG button .navbar-toggle-menu (styled in home-mobile.css lines 15-23, bars at x~336-360, y~28/36/44) sits under #dr-hamb-btn. That button is injected by the <style id=dr-hamb-style>/<script id=dr-hamb-js> block in home.html (lines ~1367-1410), is absolute-positioned at right:12px with z-index 10002, and draws 3 span bars at x 344-368, y 28/35/42. The two sets of lines are about 8px apart horizontally, which gives the 'messy' look. Clicks reach #dr-hamb-btn and open the drawer correctly. Fix: keep only one icon. Either hide .navbar-toggle-menu svg on mobile and restyle #dr-hamb-btn (e.g. 24px wide, 2.5px bars, gap 7px, right:20px), or hide #dr-hamb-btn's spans and leave the SVG visible. Do not keep both.", "selector": "#dr-hamb-btn, header .navbar-toggle-menu", "priority": "HIGH"},
+      {"component": "Experiências cards (mobile)", "issue": "Card images are 348x220, not square. The aspect-ratio:1/1 on .grid_element .image is overridden, probably by a fixed height from the original CSS. Add height:auto !important (or a padding-top hack) if square is wanted.", "selector": "section.standard_card .grid_element .image", "priority": "LOW"},
+      {"component": "Header top edge (mobile + desktop)", "issue": "A thin light line about 250px wide shows at y=0 at the top-left of the blue header. It comes from a.skip-link, which is placed at y -41.5..0, so its bottom edge/border leaks into view. Hide it with transform:translateY(-100%) plus extra offset, or remove its border/shadow while unfocused.", "selector": "a.skip-link", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile home", "issues": ["The toggle button's aria-expanded stays 'false' after the drawer opens, because the drawer is driven by #dr-hamb-btn and not by .navbar-toggle-menu (minor a11y issue)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: Remove the duplicate hamburger in home.html. #dr-hamb-btn (injected by the dr-hamb-js script, CSS span bars) overlaps the SVG .navbar-toggle-menu. Show only one clean 3-line icon on mobile.",
+    "LOW: Make the Experiências card images actually square on mobile (they are 220px high now).",
+    "LOW: Hide the skip-link edge that shows as a thin line at the top of the header."
+  ],
+  "critical_code_review_comments": [
+    "home.html has two separate mobile menu systems (the original .navbar-toggle-menu and the injected dr-hamb), and home-mobile.css styles only one of them."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "~85% (6/7 requested checks pass; the hamburger check fails)"},
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Content is in iframe [data-testid=home-iframe]; use page.frames to find the frame whose URL contains home.html. Check the hamburger with elementFromPoint at the toggle's centre: if it returns SPAN inside #dr-hamb-btn while the SVG is also visible, both icons are still being drawn."
+}
