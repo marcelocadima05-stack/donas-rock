@@ -164,7 +164,7 @@ html, body {
 }
 </style><link rel=stylesheet href="/mobile-fixes.css?v=20261208m">
 <link rel=stylesheet href="/funil-footer.css?v=1">
-<link rel=stylesheet href="/pagamento-cartao-ui.css?v=1">
+<link rel=stylesheet href="/pagamento-cartao-ui.css?v=2">
 <style id=dr-order-top-only-timer>.order-top{justify-content:flex-end!important;min-height:0!important;height:auto!important;padding:10px 16px!important}</style></head>
  <!-- <body class="" id="Event"> -->
  <body class=accesible id=Event style=font-size:14px>
@@ -656,10 +656,11 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 
   function startReservationCountdown(){
     var KEY = 'dr_reservation_deadline';
-    var MINUTES = 30;
+    var MINUTES = 20;
     var el = document.getElementById('countdown');
     var deadline = 0;
     try { deadline = parseInt(localStorage.getItem(KEY), 10) || 0; } catch(e){}
+    if (deadline > Date.now() + MINUTES * 60 * 1000) { deadline = Date.now() + MINUTES * 60 * 1000; try { localStorage.setItem(KEY, String(deadline)); } catch(e){} }
     if (!deadline || deadline <= Date.now()) {
       deadline = Date.now() + MINUTES * 60 * 1000;
       try { localStorage.setItem(KEY, String(deadline)); } catch(e){}
