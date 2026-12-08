@@ -10,6 +10,7 @@ const FUNNEL_KEYS = [
   "dr_personal",
   "dr_reservation_token",
   "dr_reservation_deadline",
+  "dr_order_cart_snapshot",
 ];
 
 /**

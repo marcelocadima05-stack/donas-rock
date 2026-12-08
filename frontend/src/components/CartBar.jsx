@@ -5,6 +5,17 @@ import { useCart } from "../context/CartContext";
 const BRL = (n) =>
   "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// Canonical signature of a cart's items (order-independent) — used to tell
+// apart "cart is unchanged since the backend order was created" from
+// "cart actually changed", so we don't wipe a valid dr_order_backend_id
+// (and create a duplicate order) just because the buyer clicked "Continuar"
+// again without changing anything (e.g. navigating back and forth).
+const cartSignature = (list) =>
+  (list || [])
+    .map((it) => `${it.venueSlug || ""}|${it.ticketId || it.ticket || ""}|${it.qty || 0}|${it.unit || 0}`)
+    .sort()
+    .join(";");
+
 /**
  * Site-wide cart summary bar. Rendered once at the App level (outside the
  * per-page components) so it survives navigation between the Home page and
@@ -54,10 +65,25 @@ export default function CartBar() {
   const handleContinue = (e) => {
     e.stopPropagation();
     try {
-      // Reset any stale progress from an older/abandoned checkout attempt.
+      const existingOrderId = localStorage.getItem("dr_order_backend_id");
+      if (existingOrderId) {
+        let snapshot = [];
+        try {
+          snapshot = JSON.parse(localStorage.getItem("dr_order_cart_snapshot") || "[]");
+        } catch (_) {}
+        // Same cart as when that order was created — keep it and just
+        // continue, instead of wiping it and creating a duplicate order.
+        if (cartSignature(snapshot) === cartSignature(items)) {
+          navigate("/checkout");
+          return;
+        }
+      }
+      // Cart actually changed (or there was no order yet) — reset any stale
+      // progress from an older/abandoned checkout attempt.
       localStorage.removeItem("dr_insurance");
       localStorage.removeItem("dr_order_backend_id");
       localStorage.removeItem("dr_order_id");
+      localStorage.removeItem("dr_order_cart_snapshot");
     } catch (_) {}
     navigate("/checkout");
   };

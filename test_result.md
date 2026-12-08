@@ -624,3 +624,48 @@ backend_validation_2026:
 agent_communication_testing_2026:
     - agent: "testing"
       message: "Backend validated end-to-end; all 3 transactional emails (reservation, ticket w/ QR, payment reminder) delivered to Emergent email API successfully. Test orders/users cleaned up."
+
+## ---- Testing agent run: duplicate-order fix (CartBar snapshot + drCreateOrder in-flight guard) ----
+frontend:
+  - task: "CartBar Continuar keeps dr_order_backend_id when cart unchanged; clears when changed; drCreateOrder in-flight guard"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/CartBar.jsx, /app/frontend/public/dr-auth.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: true
+        -agent: "testing"
+        -comment: "Verified via Playwright counting POST /api/orders. S1/2 (morumbis, 2x Pista Inteira, full funnel, Confirme a reserva): 1 POST. S3 (same cart, back to CartBar via /sandy-junior, Continuar, funnel, Confirme): 0 extra POSTs, dr_order_backend_id unchanged. S4 (+1 qty via mini-cart, Continuar): id cleared to null, funnel, Confirme: 1 new POST with a different id. Total 2 POSTs as expected."
+  - task: "CamaroteLayout infinite render loop when dr_order_backend_id exists (revisit /sandy-junior/morumbis|nubank-parque after order)"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/pages/CamaroteLayout.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        -working: false
+        -agent: "testing"
+        -comment: "With dr_order_backend_id in localStorage and a non-empty dr_cart, loading /sandy-junior/morumbis triggers 'Maximum update depth exceeded' (console error, repeated). Cause: qty initial state is {} when hasFinishedOrder (line ~49) while cart has items -> push-effect (qty->cart) and sync-effect (cart->qty) ping-pong forever. CartBar flickers (visible/hidden, dr_cart items flip between [] and [2]); Playwright click on Continuar times out; when clicked via JS, URL becomes /checkout but React stays stuck rendering the Sandy page (iframe never mounts). This blocks exactly scenario 3 (browser back / revisit the sector page and press Continuar). Pre-existing interaction, but the new 'keep order id' fix now makes it reachable."
+agent_communication:
+    -agent: "testing"
+    -message: "Fix logic in CartBar/drCreateOrder works (2 POSTs total: 1 for S2+S3, 1 for S4). BUT revisiting /sandy-junior/morumbis (or nubank-parque) while dr_order_backend_id exists causes infinite render loop in CamaroteLayout (hasFinishedOrder initial qty={} vs cart items). Suggested fix: in CamaroteLayout initial qty, only ignore the cart when hasFinishedOrder AND cart signature != dr_order_cart_snapshot (or skip that reset entirely for /sandy-junior/* since CartContext only clears on / and /camarote/*). Test orders created in admin by testing agent (customer 'Mariana Souza Lima', mariana.lima@example.com): ids ce6758d5..., 916b469f..., 0bfb0ccd..., 9302dfe8... — no per-id delete endpoint exists, please remove manually."
+
+## ---- Testing agent re-run: CamaroteLayout infinite loop fix (scenario 3) ----
+frontend:
+  - task: "CamaroteLayout infinite render loop when dr_order_backend_id exists (revisit /sandy-junior/morumbis|nubank-parque after order)"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/CamaroteLayout.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: true
+        -agent: "testing"
+        -comment: "FIXED. Playwright, fresh localStorage, for BOTH /sandy-junior/morumbis and /sandy-junior/nubank-parque: select date, 2x Pista Inteira -> CartBar visible -> Continuar -> checkout (insurance 'Nao') -> pagamento 'Eu aceito' -> identificacao (delivery) -> dados (filled) -> pagamento-final 'Confirme a reserva' => 1 POST /api/orders, id stored. Reload venue URL directly: NO 'Maximum update depth exceeded' (console/pageerror empty), CartBar stable (10 samples all present, no flicker), qty control shows 2, bar total R$936,00. Continuar again -> dr_order_backend_id preserved, funnel to Confirme a reserva => 0 new POSTs, same id. Total POST /api/orders: 1 per venue (2 overall in final run)."
+agent_communication:
+    -agent: "testing"
+    -message: "Loop fix validated on morumbis and nubank-parque; no duplicate orders (1 POST per venue, same id reused). Test orders I created (3 ids, customer Mariana Souza Lima) were deleted by id from DB. Earlier-run orders (ce6758d5..., 916b469f..., 0bfb0ccd..., 9302dfe8...) still remain, delete manually."

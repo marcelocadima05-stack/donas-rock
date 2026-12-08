@@ -1015,7 +1015,14 @@
   // to create an order in the backend. Idempotent: if an order already exists
   // for this session (dr_order_backend_id in localStorage), it just returns
   // a stub instead of creating a duplicate.
+  // In-flight guard: a caller (e.g. a double-click on "Confirme a reserva")
+  // can invoke this twice before the first POST resolves and localStorage is
+  // set — without this, both calls would see no existingId and each would
+  // create its own backend order. Every call while a request is pending
+  // reuses that same pending promise instead of firing a second POST.
+  var drCreateOrderInFlight = null;
   window.drCreateOrder = function(){
+    if (drCreateOrderInFlight) return drCreateOrderInFlight;
     try {
       // Idempotency guard — never create two orders for the same checkout
       var existingId = null;
@@ -1068,7 +1075,7 @@
       // Ensure a stable guest id
       var guestId = null;
       try { guestId = localStorage.getItem('dr_guest_id'); if (!guestId) { guestId = 'g_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('dr_guest_id', guestId); } } catch(e){}
-      return fetch(window.location.origin + '/api/orders', {
+      drCreateOrderInFlight = fetch(window.location.origin + '/api/orders', {
         method:'POST', headers:{'Content-Type':'application/json', 'X-Guest-Id': guestId || ''},
         body: JSON.stringify(payload)
       }).then(function(r){ return r.ok ? r.json() : null; }).then(function(o){
@@ -1077,10 +1084,18 @@
             localStorage.setItem('dr_order_backend_id', o.id);
             localStorage.setItem('dr_order_id', '#'+(o.order_number || o.id.slice(0,8)));
             if (o.reservation_token) localStorage.setItem('dr_reservation_token', o.reservation_token);
+            // Snapshot of the cart this order was created from — lets
+            // CartBar's "Continuar" tell apart "same cart, same order,
+            // just re-entering the funnel" (keep the id) from "cart
+            // actually changed" (needs a new order) instead of always
+            // wiping dr_order_backend_id and creating a duplicate.
+            localStorage.setItem('dr_order_cart_snapshot', JSON.stringify(cart.items || []));
           } catch(e){}
         }
+        drCreateOrderInFlight = null;
         return o;
-      }).catch(function(){ return null; });
+      }).catch(function(){ drCreateOrderInFlight = null; return null; });
+      return drCreateOrderInFlight;
     } catch(e){ return null; }
   };
 

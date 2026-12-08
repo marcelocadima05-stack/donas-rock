@@ -4,6 +4,17 @@ import { useCart } from "../context/CartContext";
 const BRL = (n) =>
   "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// Canonical signature of a cart's items — used to tell apart "the cart
+// still matches what the existing backend order was created from" (still
+// the same in-progress purchase) from "the cart actually changed since
+// then" (a genuinely new/stale session). Mirrors the same helper in
+// CartBar.jsx.
+const cartSignature = (list) =>
+  (list || [])
+    .map((it) => `${it.venueSlug || ""}|${it.ticketId || it.ticket || ""}|${it.qty || 0}|${it.unit || 0}`)
+    .sort()
+    .join(";");
+
 /**
  * Shared layout for a per-camarote page.
  * Props:
@@ -40,15 +51,26 @@ export default function CamaroteLayout({
   // cross-page cart — so coming back here (e.g. after picking tickets on
   // another camarote) keeps the previous selection instead of resetting it.
   // Exception: if a backend order was already created (the buyer finished
-  // a purchase and is now browsing again), that cart is spent — start at
-  // zero instead of resurrecting the old selection.
+  // a purchase and is now browsing again) AND the cart has since diverged
+  // from the cart that order was built from, that cart is spent — start at
+  // zero instead of resurrecting the old selection. If the cart still
+  // matches exactly (e.g. they just navigated back to review/add tickets to
+  // the SAME unfinished purchase), keep pre-filling as usual — otherwise
+  // this would reset to zero, wipe the venue's items from the shared cart,
+  // and ping-pong forever against the effect that syncs the cart back in.
   const [qty, setQty] = useState(() => {
     const existing = {};
-    let hasFinishedOrder = false;
+    let treatAsSpent = false;
     try {
-      hasFinishedOrder = !!localStorage.getItem("dr_order_backend_id");
+      if (localStorage.getItem("dr_order_backend_id")) {
+        let snapshot = [];
+        try {
+          snapshot = JSON.parse(localStorage.getItem("dr_order_cart_snapshot") || "[]");
+        } catch (_) {}
+        treatAsSpent = cartSignature(snapshot) !== cartSignature(items);
+      }
     } catch (_) {}
-    if (!hasFinishedOrder) {
+    if (!treatAsSpent) {
       getVenueItems(venueSlug).forEach((it) => {
         if (it.ticketId) existing[it.ticketId] = it.qty || 0;
       });
