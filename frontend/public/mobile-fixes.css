@@ -201,9 +201,15 @@ html, body {
   #checkout-resume .resume-footer .resume-total,
   .checkout-resume .buy-resume .resume-total {
     padding: 14px 16px !important;
-    border-top: 1px solid #e8ebf1 !important;
+    border-top: 0 !important;
   }
-  .cart { padding-bottom: 24px !important; height: auto !important; }
+  #checkoutCart, .cart { display: block !important; height: auto !important; min-height: 0 !important; padding: 12px 14px 28px !important; }
+  .checkout-process { padding: 0 !important; width: 100% !important; }
+  .main_content { padding-bottom: 0 !important; }
+  main#container { padding-bottom: 0 !important; background: #e8ecf2 !important; }
+  .options-cart { margin: 0 !important; padding: 12px 14px !important; border-radius: 8px 8px 0 0 !important; }
+  .options-cart + #checkout-resume, #checkout-resume { border-radius: 0 0 8px 8px !important; overflow: hidden !important; }
+  #checkout-resume .buy-resume, #checkout-resume .resume-footer { border-radius: 0 0 8px 8px !important; }
 }
 
 /* 13) /identificacao — opções de entrega compactas: ícone + título + "Grátis"
