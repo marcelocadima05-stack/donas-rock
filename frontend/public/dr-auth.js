@@ -1027,6 +1027,8 @@
       var user = JSON.parse(localStorage.getItem('dr_user')||'null');
       if (!cart || !cart.items || !cart.items.length) return null;
       var subtotal = cart.items.reduce(function(s,it){ return s + (it.unit||0)*(it.qty||0); }, 0);
+      var serviceFee = cart.items.reduce(function(s,it){ return s + (it.fee||0)*(it.qty||0); }, 0);
+      serviceFee = Math.round(serviceFee * 100) / 100;
       var qty = cart.items.reduce(function(s,it){ return s + (it.qty||0); }, 0);
       var insurance = (ins && ins.selected) ? (+ins.value || 0) : 0;
       var sessionLabel = cart.items.map(function(it){ return it.day; }).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ');
@@ -1037,10 +1039,11 @@
       var firstWithPoster = cart.items.filter(function(it){ return it.poster; })[0];
       var eventSlug = (cart.items[0] && cart.items[0].venueSlug) || 'rio-carnaval-2027';
       if (cart.items.some(function(it){ return it.venueSlug !== eventSlug; })) eventSlug = 'multi-camarote';
+      var itemEventTitle = (cart.items.filter(function(it){ return it.eventTitle; })[0] || {}).eventTitle;
       var payload = {
         event_slug: eventSlug,
-        event_title: 'Rio Carnaval 2027',
-        event_subtitle: 'Magia Sem Fim',
+        event_title: itemEventTitle || 'Rio Carnaval 2027',
+        event_subtitle: itemEventTitle ? '' : 'Magia Sem Fim',
         venue: venueLabel,
         poster: (firstWithPoster && firstWithPoster.poster) || '/rir-images/slide-1.jpg',
         session_label: sessionLabel,
@@ -1049,10 +1052,10 @@
         half: 0,
         with_insurance: !!(ins && ins.selected),
         subtotal: subtotal,
-        service_fee: 0,
+        service_fee: serviceFee,
         insurance_amount: insurance,
-        total: subtotal + insurance,
-        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, qty: it.qty||0, venue: it.venue||'', poster: it.poster||'', day: it.day||''}; }),
+        total: Math.round((subtotal + serviceFee + insurance) * 100) / 100,
+        items: cart.items.map(function(it){ return {sector: it.sector||'', ticket: it.ticket||'', unit: it.unit||0, fee: it.fee||0, qty: it.qty||0, venue: it.venue||'', poster: it.poster||'', day: it.day||''}; }),
       };
       if (personal) {
         payload.customer_name = ((personal.firstName||'') + ' ' + (personal.lastName||'')).trim();

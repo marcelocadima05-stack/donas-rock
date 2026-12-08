@@ -18,7 +18,7 @@ const BRL = (n) =>
  * leaving the current page.
  */
 export default function CartBar() {
-  const { items, totalQty, totalValue, setTicketQty, removeTicket } = useCart();
+  const { items, totalQty, totalValue, totalFees, setTicketQty, removeTicket } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
@@ -131,6 +131,7 @@ export default function CartBar() {
                       <div style={{ fontSize: 13, color: "#1a1a1a", fontWeight: 600 }}>{it.day}</div>
                       <div style={{ fontSize: 12, color: "#5e6473" }}>
                         {it.sector} - {it.ticket} · {BRL(it.unit)}
+                        {it.fee > 0 ? ` + taxa ${BRL(it.fee)}` : ""}
                       </div>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -207,8 +208,13 @@ export default function CartBar() {
           <div>
             <div style={{ fontSize: 12, color: "#5e6473" }}>Total</div>
             <div data-testid="global-cart-total" style={{ fontWeight: 700, color: "#1a1a1a" }}>
-              {BRL(totalValue)}
+              {BRL(totalValue + totalFees)}
             </div>
+            {totalFees > 0 && (
+              <div data-testid="global-cart-fees" style={{ fontSize: 11, color: "#5e6473" }}>
+                inclui taxa de serviço {BRL(totalFees)}
+              </div>
+            )}
           </div>
           <span
             style={{

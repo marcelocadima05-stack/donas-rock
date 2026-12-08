@@ -118,6 +118,8 @@ export function CartProvider({ children }) {
 
   const totalQty = items.reduce((s, i) => s + (i.qty || 0), 0);
   const totalValue = items.reduce((s, i) => s + (i.unit || 0) * (i.qty || 0), 0);
+  // Taxa de serviço (quando o evento cobra — ex.: Sandy & Junior 20%).
+  const totalFees = items.reduce((s, i) => s + (i.fee || 0) * (i.qty || 0), 0);
 
   return (
     <CartContext.Provider
@@ -130,6 +132,7 @@ export function CartProvider({ children }) {
         removeTicket,
         totalQty,
         totalValue,
+        totalFees,
       }}
     >
       {children}

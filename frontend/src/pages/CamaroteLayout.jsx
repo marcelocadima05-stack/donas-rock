@@ -14,7 +14,24 @@ const BRL = (n) =>
  *  - info: ReactNode — big descriptive block rendered below the selector
  *  - placeholderText: { title, hint }
  */
-export default function CamaroteLayout({ name, slug, hero, dates, info, priceChart, placeholderText }) {
+export default function CamaroteLayout({
+  name,
+  slug,
+  hero,
+  dates,
+  info,
+  priceChart,
+  placeholderText,
+  // "panel" (padrão, camarotes) = lista de datas à esquerda + painel à direita.
+  // "accordion" = datas empilhadas em largura cheia, abrindo os valores logo
+  // abaixo da data escolhida (usado nas páginas do Sandy & Junior).
+  variant = "panel",
+  // Nome do local gravado no carrinho/pedido (default mantém os camarotes).
+  venueLabel,
+  // Rótulo do evento gravado no pedido (usado no e-mail / painel).
+  eventTitle,
+}) {
+  const isAccordion = variant === "accordion";
   const venueSlug = `camarote-${slug}`;
   const { items, getVenueItems, setVenueItems } = useCart();
 
@@ -71,12 +88,14 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, priceCha
         if (c > 0) {
           venueItems.push({
             venueSlug,
-            venue: `Camarote ${name} — Sapucaí`,
+            venue: venueLabel || `Camarote ${name} — Sapucaí`,
+            eventTitle: eventTitle || undefined,
             poster: hero.image || "/rir-images/rio-carnaval-mapa.webp",
             day: d.label,
             sector: d.sector || `Camarote ${name}`,
             ticket: t.label,
             unit: t.price,
+            fee: t.fee || 0,
             qty: c,
             ticketId: t.id,
           });
@@ -109,19 +128,24 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, priceCha
   // inline below the active card on mobile).
   const renderTicketContent = (dateObj) => (
     <>
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1a1a1a" }}>{dateObj.label}</h2>
+      <h2 className="cl-panel-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1a1a1a" }}>{dateObj.label}</h2>
       {dateObj.sector && (
-        <div style={{ marginTop: 18, padding: "10px 14px", background: "#f7f8fb", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13 }}>
+        <div className="cl-panel-venue" style={{ marginTop: 18, padding: "10px 14px", background: "#f7f8fb", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13 }}>
           <strong style={{ color: "#1a1a1a" }}>{dateObj.sector.split("·")[0].trim()}</strong>
           {dateObj.sector.includes("·") && <span style={{ color: "#5e6473" }}>· {dateObj.sector.split("·")[1].trim()}</span>}
         </div>
       )}
-      <div style={{ marginTop: 22 }}>
+      <div className="cl-ticket-list" style={{ marginTop: 22 }}>
         {dateObj.tickets.map((t) => (
           <div key={t.id} className="cl-ticket-row">
-            <div style={{ fontSize: 14, color: "#1a1a1a" }}>{t.label}</div>
+            <div className="cl-ticket-label" style={{ fontSize: 14, color: "#1a1a1a" }}>{t.label}</div>
             <div className="cl-ticket-right">
-              <div className="cl-ticket-price">{BRL(t.price)}</div>
+              <div className="cl-ticket-price">
+                {BRL(t.price)}
+                {t.fee > 0 && (
+                  <div className="cl-ticket-fee">+ taxa {BRL(t.fee)}</div>
+                )}
+              </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <button
                   onClick={() => dec(t.id)}
@@ -147,7 +171,7 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, priceCha
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f1f3f8", fontFamily: '"Averta","Mulish","Helvetica Neue",Arial,sans-serif' }}>
+    <div className={isAccordion ? "cl-accordion" : undefined} style={{ minHeight: "100vh", background: "#f1f3f8", fontFamily: '"Averta","Mulish","Helvetica Neue",Arial,sans-serif' }}>
       <style>{`
         .cl-grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
         .cl-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eef0f4; }
@@ -173,6 +197,26 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, priceCha
           .cl-ticket-price { min-width: 0; text-align: left; }
           .cl-header-nav { gap: 10px; font-size: 12px; padding: 6px 8px; min-height: 44px; display: inline-flex; align-items: center; }
         }
+        .cl-ticket-fee { font-size: 11.5px; font-weight: 500; color: #6b7280; margin-top: 2px; }
+
+        /* ---- Variante "sanfona": datas em largura cheia, valores abaixo ---- */
+        .cl-accordion .cl-grid { grid-template-columns: 1fr !important; max-width: 880px; gap: 0; }
+        .cl-accordion .cl-right-panel { display: none !important; }
+        .cl-accordion .cl-inline-panel { display: block !important; }
+        .cl-accordion .cl-date-card { margin-bottom: 0 !important; border-radius: 8px 8px 0 0 !important; padding: 11px 14px !important; }
+        .cl-accordion .cl-date-card.not-active { margin-bottom: 8px !important; border-radius: 8px !important; }
+        .cl-accordion .cl-date-label { font-size: 13.5px !important; }
+        .cl-accordion .cl-date-sub { font-size: 11.5px !important; }
+        .cl-accordion .cl-date-toggle { width: 24px !important; height: 24px !important; font-size: 15px !important; }
+        .cl-accordion .cl-inline-panel-inner { background: #fff; border: 2px solid #024DDF; border-top: 0; border-radius: 0 0 8px 8px; padding: 14px 18px 6px; margin-bottom: 10px; animation: cl-slide-down .18s ease; }
+        .cl-accordion .cl-panel-title { font-size: 14.5px !important; }
+        .cl-accordion .cl-panel-venue { margin-top: 10px !important; padding: 7px 11px !important; font-size: 12px !important; }
+        .cl-accordion .cl-ticket-list { margin-top: 12px !important; }
+        .cl-accordion .cl-ticket-row { padding: 9px 0; }
+        .cl-accordion .cl-ticket-label { font-size: 13px !important; }
+        .cl-accordion .cl-ticket-price { font-size: 13px; min-width: 96px; }
+        .cl-accordion .cl-qty-btn { width: 32px !important; height: 32px !important; font-size: 17px !important; }
+        @keyframes cl-slide-down { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       {/* Header */}
       <header style={{ background: "#024DDF", color: "#fff", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -241,11 +285,12 @@ export default function CamaroteLayout({ name, slug, hero, dates, info, priceCha
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: 14, color: "#1a1a1a", lineHeight: 1.3 }}>{d.label}</div>
-                      {d.subtitle && <div style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{d.subtitle}</div>}
+                      <div className="cl-date-label" style={{ fontWeight: 700, fontSize: 14, color: "#1a1a1a", lineHeight: 1.3 }}>{d.label}</div>
+                      {d.subtitle && <div className="cl-date-sub" style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{d.subtitle}</div>}
                     </div>
                     <span
                       aria-hidden
+                      className="cl-date-toggle"
                       style={{
                         width: 28, height: 28, borderRadius: "50%",
                         border: "1px solid #c7cbd4", display: "grid", placeItems: "center",

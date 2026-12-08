@@ -508,6 +508,11 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       if (feesBox) feesBox.style.display='none';
       if (feesEl) feesEl.innerHTML='';
     }
+    (function(){
+      var serviceFee=0; try { var cR=localStorage.getItem('dr_cart'); if(cR){ var cD=JSON.parse(cR); (cD.items||[]).forEach(function(it){ serviceFee+=(it.fee||0)*(it.qty||0); }); } } catch(e){}
+      serviceFee=Math.round(serviceFee*100)/100;
+      if (serviceFee>0){ grand+=serviceFee; if(feesBox) feesBox.style.display=''; if(feesEl) feesEl.insertAdjacentHTML('beforeend','<div class="resume-item-detail" data-testid="pc-service-fee"><div>Taxa de serviço (20%)</div><div class="price">'+fmtBRL(serviceFee)+'</div></div>'); }
+    })();
     var delMethod=null;
     try { delMethod = delRaw ? JSON.parse(delRaw) : null; } catch(e){}
     var delBox = document.getElementById('summary-delivery-conainer');

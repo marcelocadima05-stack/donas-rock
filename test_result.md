@@ -590,3 +590,19 @@ agent_communication:
 # from_name verified at runtime = "Donas Rock Ingressos" (EMAIL_FROM_NAME), no "Ticketmaster Brasil" in email_service.py.
 # GET /api/qr/ABC123XYZ.png valid PNG; GET /api/reservations/{token} 200; /tickets-view 200 HTML with QR imgs.
 # TICKET_EMAIL_DELAY_SECONDS=5 was temporarily added then REMOVED from backend/.env; backend restarted (default 240s restored). Both TEST orders deleted by id.
+
+# --- Main agent (08/Dez): seletor sanfona + taxa de serviço 20% (Sandy & Junior) ---
+# CamaroteLayout ganhou variant="accordion" (datas empilhadas, valores expandem abaixo, tudo menor) e props venueLabel/eventTitle + fee por ticket.
+# SandyJuniorNubankParque/Morumbis: variant=accordion, Pacote Open Bar adicionado à venda, cada ticket com fee (20%).
+# CartContext expõe totalFees; CartBar mostra total = valor+taxa e linha "inclui taxa de serviço".
+# dr-auth.js drCreateOrder agora envia service_fee (soma fee*qty), total = subtotal+fee+insurance, item.fee, e event_title do item.
+# Funnel HTML (checkout, pagamento, identificacao, dados, pagamento-final, pagamento-cartao, pix) somam a taxa no total e mostram linha "Taxa de serviço (20%)".
+# PEDIDO AO TESTING: validar POST /api/orders recebendo service_fee>0 e total correto; e-mail de confirmação com a taxa no resumo; e-mail de ingressos (schedule) ok.
+
+# --- Testing agent (backend, service_fee 20% Sandy & Junior) - /app/backend_test_servicefee.py (localhost:8001/api) ---
+# 18/18 PASS. /api/ ok, events=32, venues=8, admin login ok.
+# POST /api/orders (Sandy & Junior, delivered@resend.dev, items[fee=138], subtotal=690, service_fee=138, insurance=0, total=828) -> 200; response AND GET /api/orders/{id} persist service_fee=138.0, total=828.0, subtotal=690.0; items[0].fee=138 preserved (backend does NOT zero/recalculate).
+# E-mail 1 (reserva): email_sent_id=01a2530b-0220-7f0e-9db8-62e52e388ea2, email_error=null; log POST integrations.emergentagent.com/api/v1/email/send 202 Accepted. from_name="Donas Rock Ingressos". _build_html(order) includes "Taxa de serviço" row with R$ 138,00 (verified by building HTML from persisted order; sent body itself not capturable).
+# E-mail 2 (ingressos) with TICKET_EMAIL_DELAY_SECONDS=5: schedule -> scheduled=true; 2nd call -> already_scheduled (idempotent); after delay ticket_email_sent_id=01a2530b-2fea-7159-a4bb-ca6d5fc718de, ticket_email_error=null; 3rd call already_sent. 202 Accepted in log.
+# tickets-view 200; GET /api/qr/{ticket_code}.png -> 200 image/png valid PNG (174x174).
+# TICKET_EMAIL_DELAY_SECONDS line REMOVED from backend/.env and backend restarted (default 240s). TEST order 3a1a1d0e-1b33-416a-9da3-3c9e5acfea6b deleted by id.

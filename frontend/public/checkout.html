@@ -596,6 +596,32 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     if (existing) existing.remove();
     var totalEl = document.getElementById('summary-total');
     var grandTotal = ticketsTotal;
+    // Taxa de serviço (soma de it.fee * qty do carrinho) — mostrada como linha
+    // separada e somada ao total, quando o evento cobra taxa (ex.: Sandy & Junior).
+    var serviceFee = 0;
+    try {
+      var cRaw = localStorage.getItem('dr_cart');
+      if (cRaw) {
+        var cData = JSON.parse(cRaw);
+        (cData.items||[]).forEach(function(it){ serviceFee += (it.fee||0)*(it.qty||0); });
+      }
+    } catch(e){}
+    serviceFee = Math.round(serviceFee*100)/100;
+    var existingFee = document.getElementById('dr-service-fee-row');
+    if (existingFee) existingFee.remove();
+    if (serviceFee > 0) {
+      grandTotal += serviceFee;
+      var rb = document.querySelector('.resume-body');
+      if (rb) {
+        var feeRow = document.createElement('div');
+        feeRow.className = 'resume-item';
+        feeRow.id = 'dr-service-fee-row';
+        feeRow.setAttribute('data-testid','service-fee-row');
+        feeRow.innerHTML = '<div>Taxa de serviço (20%)</div><div class="price">' + fmtBRL(serviceFee) + '</div>';
+        var fi = rb.querySelector('.resume-item');
+        if (fi && fi.nextSibling) rb.insertBefore(feeRow, fi.nextSibling); else rb.appendChild(feeRow);
+      }
+    }
     if (insuranceSelected && ticketsTotal > 0) {
       var ins = insuranceValue();
       grandTotal += ins;

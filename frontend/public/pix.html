@@ -624,6 +624,11 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       var v = +ins.value || 0; grand += v;
       list.insertAdjacentHTML('beforeend', '<div class="detail_item"><div class="item_detail"><span>Ingresso Seguro</span><span>'+fmtBRL(v)+'</span></div></div>');
     }
+    (function(){
+      var serviceFee=0; try { var cR=localStorage.getItem('dr_cart'); if(cR){ var cD=JSON.parse(cR); (cD.items||[]).forEach(function(it){ serviceFee+=(it.fee||0)*(it.qty||0); }); } } catch(e){}
+      serviceFee=Math.round(serviceFee*100)/100;
+      if (serviceFee>0){ grand+=serviceFee; list.insertAdjacentHTML('beforeend','<div class="detail_item" data-testid="pix-service-fee"><div class="item_detail"><span>Taxa de serviço (20%)</span><span>'+fmtBRL(serviceFee)+'</span></div></div>'); }
+    })();
     // 10% PIX discount, same rate/label shown on /pagamento-cartao.
     var PIX_DISCOUNT_RATE = 0.10;
     var pixDiscount = ticketsTotal > 0 ? Math.round(ticketsTotal * PIX_DISCOUNT_RATE * 100) / 100 : 0;

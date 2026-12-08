@@ -3,18 +3,19 @@ import SetoresPrecos from "../components/SetoresPrecos";
 import DetalhesVenda from "../components/DetalhesVenda";
 
 const SETORES = [
-  { slug: "pista-premium", label: "Pista Premium", inteira: 690, meia: 345 },
-  { slug: "cadeira-inferior", label: "Cadeira Inferior", inteira: 590, meia: 295 },
-  { slug: "pista", label: "Pista", inteira: 390, meia: 195 },
-  { slug: "cadeira-superior", label: "Cadeira Superior", inteira: 350, meia: 175 },
-  { slug: "upgrade", label: "Upgrade Entrada Antecipada", inteira: 500, meia: null },
+  { slug: "pista-premium", label: "Pista Premium", inteira: 690, feeInteira: 138, meia: 345, feeMeia: 69 },
+  { slug: "cadeira-inferior", label: "Cadeira Inferior", inteira: 590, feeInteira: 118, meia: 295, feeMeia: 59 },
+  { slug: "pista", label: "Pista", inteira: 390, feeInteira: 78, meia: 195, feeMeia: 39 },
+  { slug: "cadeira-superior", label: "Cadeira Superior", inteira: 350, feeInteira: 70, meia: 175, feeMeia: 35 },
+  { slug: "upgrade", label: "Upgrade Entrada Antecipada", inteira: 500, feeInteira: 100, meia: null, feeMeia: null },
+  { slug: "open-bar", label: "Pacote Open Bar", inteira: 1450, feeInteira: 138, meia: 1105, feeMeia: 69 },
 ];
 
 function ticketsFor(dateId) {
   const tickets = [];
   SETORES.forEach((s) => {
-    tickets.push({ id: `np-${dateId}-${s.slug}-inteira`, label: `${s.label} — Inteira`, price: s.inteira });
-    if (s.meia) tickets.push({ id: `np-${dateId}-${s.slug}-meia`, label: `${s.label} — Meia-entrada`, price: s.meia });
+    tickets.push({ id: `np-${dateId}-${s.slug}-inteira`, label: `${s.label} — Inteira`, price: s.inteira, fee: s.feeInteira });
+    if (s.meia) tickets.push({ id: `np-${dateId}-${s.slug}-meia`, label: `${s.label} — Meia-entrada`, price: s.meia, fee: s.feeMeia });
   });
   return tickets;
 }
@@ -120,6 +121,9 @@ export default function SandyJuniorNubankParque() {
     <CamaroteLayout
       name="Sandy e Junior — Nubank Parque"
       slug="sandy-junior-nubank-parque"
+      variant="accordion"
+      venueLabel="Nubank Parque — São Paulo"
+      eventTitle="Sandy e Junior — Nada É Por Acaso"
       hero={{
         image: "/sandy-junior/banner-sj.gif",
       }}

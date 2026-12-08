@@ -475,6 +475,15 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     } else { delRow.style.display='none'; delEl.innerHTML=''; }
 
     document.getElementById('tickets_qty').textContent = totalQty;
+    (function(){
+      var serviceFee=0; try { var cR=localStorage.getItem('dr_cart'); if(cR){ var cD=JSON.parse(cR); (cD.items||[]).forEach(function(it){ serviceFee+=(it.fee||0)*(it.qty||0); }); } } catch(e){}
+      serviceFee=Math.round(serviceFee*100)/100;
+      if (serviceFee>0){
+        grand+=serviceFee;
+        feesRow.style.display='';
+        feesEl.insertAdjacentHTML('beforeend','<div class="resume-item-detail" data-testid="pf-service-fee"><div>Taxa de serviço (20%)</div><div class="price">'+fmtBRL(serviceFee)+'</div></div>');
+      }
+    })();
     document.getElementById('summary-total').textContent = fmtBRL(grand);
 
     // Billing address line
