@@ -167,11 +167,11 @@ html, body {
 .checkout-actions h1{font-size:16px!important;line-height:1.35!important;margin:14px 0 10px!important}
 .insurance-options{margin:0 0 20px!important}
 .insurance-options li{margin:0 0 8px!important}
-.insurance-header{padding:14px 12px 14px 48px!important;gap:8px!important;align-items:flex-start!important}
-.insurance-header>div:first-child{flex:1 1 auto!important;min-width:0!important;width:auto!important;font-size:13px!important;line-height:1.45!important;text-align:left!important}
-.insurance-options strong{display:block!important;font-size:14px!important;line-height:1.35!important;margin:0 0 4px!important;font-weight:700!important}
-.insurance-price{flex:0 0 auto!important;width:auto!important;white-space:nowrap!important;font-size:14px!important;font-weight:700!important;text-align:right!important}
-.insurance-options li .insurance-header:before{top:14px!important;left:14px!important}
+ul.insurance-options li .insurance-header{display:grid!important;grid-template-columns:auto 1fr!important;grid-template-areas:"radio price" "text text"!important;align-items:center!important;column-gap:10px!important;row-gap:8px!important;padding:12px 14px 14px!important}
+ul.insurance-options li .insurance-header:before{position:static!important;grid-area:radio!important;width:22px!important;height:22px!important;left:auto!important;top:auto!important;box-sizing:border-box!important}
+ul.insurance-options li .insurance-header>div:first-child{grid-area:text!important;min-width:0!important;width:auto!important;font-size:13px!important;line-height:1.45!important;text-align:left!important}
+ul.insurance-options li .insurance-header strong{display:block!important;font-size:14px!important;line-height:1.35!important;margin:0 0 4px!important;font-weight:700!important}
+ul.insurance-options li .insurance-header .insurance-price{grid-area:price!important;justify-self:end!important;white-space:nowrap!important;font-size:15px!important;font-weight:700!important}
 }</style></head>
  <!-- <body class="" id="Event"> -->
  <body class=accesible id=Event style=font-size:14px>
