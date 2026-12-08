@@ -1,0 +1,19 @@
+/* pagamento-final — bloco de aceite de e-mails (somente mobile) */
+@media (max-width: 767px) {
+  html body .buy-resume .resume-footer .resume-actions { padding: 8px 14px 16px !important; }
+  html body .buy-resume .resume-footer .resume-actions .checkbox {
+    display: flex !important; align-items: flex-start !important; gap: 12px !important;
+    margin: 6px 0 16px !important; padding: 14px 14px !important; height: auto !important; min-height: 0 !important;
+    background: #f5f7fb; border: 1px solid #e3e8f1; border-radius: 8px; box-sizing: border-box; overflow: visible !important;
+  }
+  html body .buy-resume .resume-footer .resume-actions .checkbox #optin {
+    position: static !important; float: none !important; flex: 0 0 18px !important;
+    width: 18px !important; height: 18px !important; min-width: 18px !important; min-height: 18px !important;
+    margin: 1px 0 0 0 !important; padding: 0 !important; accent-color: #024DDF; cursor: pointer;
+  }
+  html body .buy-resume .resume-footer .resume-actions .checkbox label[for="optin"] {
+    display: block !important; flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;
+    margin: 0 !important; padding: 0 !important; font-size: 12.5px !important; line-height: 1.5 !important;
+    font-weight: 400 !important; color: #4a5160 !important; text-align: left !important; cursor: pointer;
+  }
+}
