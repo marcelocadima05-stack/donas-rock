@@ -304,12 +304,12 @@ html, body {
   li.payment_method .option-icon,
   li.payment_method .option-value { display: none !important; }
   li.payment_method .option-info { padding: 0 !important; margin: 0 !important; width: 100% !important; }
-  li.payment_method .option-info h2 {
+  ul.checkout-options li.payment_method .option-info h2 {
     font-size: 16px !important; line-height: 1.25 !important; font-weight: 700 !important;
     margin: 0 0 6px !important; padding: 0 !important;
   }
   li.payment_method .option-info h2 i.fa-credit-card { font-size: 15px !important; margin-left: 6px !important; }
-  li.payment_method .option-info p {
+  ul.checkout-options li.payment_method .option-info p {
     font-size: 12.5px !important; line-height: 1.4 !important; margin: 6px 0 0 !important; padding: 0 !important;
   }
   li.payment_method .option-info p:empty { display: none !important; }
@@ -317,4 +317,8 @@ html, body {
   li.payment_method .dr-unavailable-badge {
     font-size: 11.5px !important; padding: 3px 9px !important; line-height: 1.3 !important;
   }
+}
+
+@media (max-width: 767px) {
+  ul.checkout-options { margin-bottom: 12px !important; }
 }
