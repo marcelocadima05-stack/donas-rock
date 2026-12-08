@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 const CSS = `
-#dr-hamb-btn{display:none;position:absolute;top:50%;right:12px;transform:translateY(-50%);width:44px;height:44px;background:transparent;border:0;padding:0;cursor:pointer;z-index:10002;align-items:center;justify-content:center}
+#dr-hamb-btn{display:none;position:absolute;top:50%;right:12px;transform:translateY(-50%);width:44px;height:44px;background:transparent;border:0;padding:0;cursor:pointer;z-index:9999;align-items:center;justify-content:center}
 #dr-hamb-btn span{position:absolute;left:10px;right:10px;height:2px;background:#fff;border-radius:2px}
 #dr-hamb-btn span:nth-child(1){top:14px}
 #dr-hamb-btn span:nth-child(2){top:21px}

@@ -1,0 +1,29 @@
+{
+  "summary": "Mobile hamburger audit (frontend only). Tested 26 public routes at 280x653, 360x800, 390x844 (iOS UA), 412x915 and 460x900 (Android UA, the customer's device), all with is_mobile and has_touch. Every route has exactly 1 #dr-hamb-btn: display flex, 44x44, 12px from the right edge, vertically centred in the 60-61px blue header (#024DDF), 3 white lines (rgb 255,255,255), topmost at its centre point, and no text, logo or image under it. The only horizontal overflow is a pre-existing one, not caused by the menu (see minor). Route x result: / OK (iframe) | /riocarnaval OK (iframe, original menu, 1 button, not duplicated) | /sandy-junior OK (iframe) | /sandy-junior/nubank-parque OK | /sandy-junior/morumbis OK | /camarote/allegria, aura, camisa-10, lounge-carioca, folia-tropical, n1, portela, lounge-viradouro, atmosfera, rio, explode-coracao, bateria-nota-10, nosso all OK (React) | /checkout, /pagamento, /identificacao, /dados, /pagamento-final, /pagamento-cartao, /pix all OK (iframe; they load without cart state and do not redirect) | /meus-pedidos.html OK (opened directly). No public page is missing the hamburger. BEHAVIOUR on /, /sandy-junior, /riocarnaval, /checkout, /pix, /camarote/portela, /camarote/nosso, /sandy-junior/morumbis and /sandy-junior/nubank-parque at 460x900, 412x500 and 390x844: tapping the button opens the drawer (class open, 3 items: Suporte ao Fã, Entrar, Cadastre-se, top 0, full screen height including 412x500) and the overlay (rgba 0,0,0,.5). Tapping x closes it, and so does tapping the overlay. ONE REAL BUG FOUND AND FIXED: on the React pages (camarote and Sandy venues), the x close button of the open drawer was covered by the hamburger button itself, so tapping x did nothing. Only the overlay could close the menu. Cause: #dr-hamb-btn had z-index 10002, the drawer 10001, and the React <header> creates no stacking context, so the button sat above the drawer. In the HTML pages the button is inside .navbar-fixed-top (z-index 1030), which keeps it below the drawer. Fix: in MobileMenu.jsx, #dr-hamb-btn z-index changed from 10002 to 9999 (still above the page, below the overlay and drawer). After the fix, elementFromPoint at the x centre returns #dr-hamb-close and tapping x closes the menu on all React pages. Header on React pages at mobile sizes: .cl-header-nav is display none, so the header shows only the logo and the hamburger. Tapping the logo goes to '/'. DESKTOP at 1440x900 and 1024x768, all 26 routes: #dr-hamb-btn is display none everywhere. On camarote and Sandy venue pages .cl-header-nav is display flex with 'Suporte ao Fã' and 'Entrar / Cadastre-se'. The home and riocarnaval account menu is still display flex. No overflow. MOBILE REGRESSION: on /, /sandy-junior and the 2 Sandy venues the search box and 'Ver mais' are not in the page and the compact cards and banner look fine. On /camarote/portela, choosing a date opens the inline panel and + sets the quantity to 1, which shows in the bottom bar. No JS page errors (the only console errors are Cloudflare beacon / 401 resource noise that has nothing to do with the menu).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MobileMenu.jsx (React /camarote/* and /sandy-junior/* venues)", "issue": "FIXED BY TESTER: the hamburger button (z-index 10002) covered the drawer's x close button (drawer z-index 10001), so x could not be tapped. z-index lowered to 9999.", "selector": "#dr-hamb-btn / [data-testid=mobile-menu-close]", "priority": "HIGH (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/camarote/bateria-nota-10 at 280px width only", "issues": ["Pre-existing and not caused by the menu: the email 'sambaipanema@sambaipanema.com.br' in <strong> inside the info <p> is 285px wide and does not wrap, so the page scrolls sideways (scrollWidth 329 > 280). Fix: add overflow-wrap:anywhere (or word-break:break-word) to the info article in mobile only. At 360px and wider there is no overflow."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional (minor): add overflow-wrap:anywhere to the CamaroteLayout info article in mobile so the long email on /camarote/bateria-nota-10 does not overflow at 280px.",
+    "Optional: close the drawer with the Escape key and lock body scroll while it is open (accessibility nicety, not required)."
+  ],
+  "critical_code_review_comments": [
+    "MobileMenu.jsx: the z-index stacking assumed a parent stacking context like the HTML .navbar (1030). Fixed by setting the button z-index to 9999.",
+    "The same CSS block is copied into 10 HTML files and MobileMenu.jsx (DRY). Acceptable for static HTML, but any future change has to be made 11 times.",
+    "When the drawer is closed it is only moved off-screen (right:-280px), so its links can still receive keyboard focus. Minor accessibility issue."
+  ],
+  "updated_files": ["/app/frontend/src/components/MobileMenu.jsx"],
+  "success_rate": {"backend": "N/A", "frontend": "100% after the 1-line fix (before the fix, x close was broken on the 15 React pages)"},
+  "seed_data_creation": "None. No orders were created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use browser.new_context per viewport (is_mobile, has_touch, UA). The HTML pages are inside an IframePage iframe (get the button via the iframe's content_frame). The funnel routes (/checkout, /pix etc.) load without cart state. React pages use the data-testid values mobile-menu-button, mobile-menu-close, mobile-menu-overlay and mobile-menu-drawer. A naive overlap check that includes wrapper DIVs gives false positives on the HTML headers; check text node rects instead."
+}
