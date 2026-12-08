@@ -1,5 +1,5 @@
 import requests, uuid, time
-BASE="https://bilheteria-web--6y93xql0.preview.emergentagent.com/api"
+BASE="https://venda-ingressos-3--7qjpdc2g.preview.emergentagent.com/api"
 tok=requests.post(BASE+"/admin/login",json={"username":"donas","password":"Seinao10@@"}).json()["token"]
 A={"Authorization":"Bearer "+tok}
 def body(i):
