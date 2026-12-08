@@ -251,3 +251,43 @@ html, body {
     font-size: 13px !important; font-weight: 700 !important;
   }
 }
+
+/* 14) /pagamento-final — checkbox de opt-in: caixinha à esquerda e texto
+       ocupando toda a largura restante (antes o recuo deixava o texto estreito). */
+@media (max-width: 767px) {
+  .resume-actions { padding: 6px 16px 16px !important; }
+  .buy-resume .resume-footer .resume-actions .checkbox,
+  .resume-actions .checkbox {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 4px 0 16px !important;
+  }
+  .resume-actions .checkbox input[type=checkbox],
+  .resume-actions .checkbox #optin {
+    float: none !important;
+    margin: 2px 0 0 !important;
+    flex: 0 0 20px !important;
+  }
+  .resume-actions .checkbox label {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+    text-align: left !important;
+    color: #444 !important;
+  }
+  .resume-actions .checkbox label::before,
+  .resume-actions .checkbox label::after { display: none !important; }
+  .billing-adress { padding-left: 16px !important; padding-right: 16px !important; }
+}
+
+/* 15) Container de resumo vazio (ex.: /pagamento-final) não deve deixar uma faixa branca sobre o rodapé */
+@media (max-width: 767px) {
+  #checkout-resume:not(:has(*)),
+  #checkout-resume[style*="display:none"] { display: none !important; }
+}
