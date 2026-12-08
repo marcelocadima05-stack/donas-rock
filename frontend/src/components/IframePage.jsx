@@ -37,8 +37,11 @@ export default function IframePage({ src, title, testId, subtitle = "Carregando 
         style={{
           position: "fixed",
           inset: 0,
-          width: "100vw",
-          height: "100vh",
+          // 100% (com inset:0) = viewport visível real; 100vh no iOS Safari /
+          // Chrome Android inclui a área da barra de endereço e corta o fim
+          // da página embutida.
+          width: "100%",
+          height: "100%",
           border: 0,
           margin: 0,
           padding: 0,

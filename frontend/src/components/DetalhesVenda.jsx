@@ -36,6 +36,10 @@ export default function DetalhesVenda({
           .dv{font-size:14px;}
           .dv th,.dv td{padding:7px 9px;font-size:13px;}
         }
+        .dv .dv-scroll-hint{display:none;}
+        @media (max-width:600px){
+          .dv .dv-scroll-hint{display:block;font-size:12px;color:#5e6473;margin:0 0 6px;}
+        }
       `}</style>
 
       <p className="dv-note">
@@ -43,6 +47,7 @@ export default function DetalhesVenda({
       </p>
 
       <h3>Valores para compra online:</h3>
+      <div className="dv-scroll-hint" aria-hidden="true">Deslize a tabela para o lado para ver todos os valores →</div>
       <div className="dv-table-wrap">
         <table>
           <thead>
@@ -110,6 +115,7 @@ export default function DetalhesVenda({
       </ul>
 
       <h3>Capacidade total:</h3>
+      <div className="dv-scroll-hint" aria-hidden="true">Deslize a tabela para o lado para ver todos os valores →</div>
       <div className="dv-table-wrap">
         <table>
           <thead>

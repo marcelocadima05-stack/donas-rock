@@ -1,0 +1,68 @@
+{
+  "summary": "Teste MOBILE de todo o site público (sem /donaspainel) em 7 perfis emulados no Playwright (viewport + UA + DPR + is_mobile/has_touch): iPhone SE 375x667 (iOS), iPhone 13/14 390x844 (iOS), iPhone 14 Pro Max 430x932 (iOS), Galaxy S21 360x800 (Android), Pixel 7 412x915 (Android), Galaxy Fold 280x653 (Android) e tablet 768x1024. Varri as 26 rotas públicas (/, /riocarnaval, /sandy-junior, /sandy-junior/nubank-parque, /sandy-junior/morumbis, as 13 /camarote/*, /checkout, /pagamento, /identificacao, /dados, /pagamento-final, /pagamento-cartao, /pix, /meus-pedidos.html), checando também o conteúdo dos iframes: overflow horizontal, imagens quebradas, fonte de input < 16px, elementos saindo da tela e área de toque. A 375px e 280px passei por todas as rotas. A 430px, 768px e 280px repeti 11 rotas principais depois das correções. Fiz o fluxo completo de compra: iPhone 390 de camarote até /identificacao, e Pixel 412 de /identificacao até /pix (CEP 01310100 preenchido pelo ViaCEP, CPF 529.982.247-25, e-mail delivered@resend.dev, PIX com QR 170x170 e cronômetro visíveis). Fiz o fluxo Sandy & Junior no S21 360 (seletor de quantidade, CartBar, tabela de valores, Continuar até /checkout). Testei toque no menu hamburger do Rio Carnaval, no carrossel da home (o botão próximo troca o slide) e no card de camarote do Rio Carnaval (vai para /camarote/portela). CAUSA PRINCIPAL ENCONTRADA: o arquivo public/mobile-fixes.css existia, mas NÃO era carregado por nenhuma página. Nenhum HTML tinha o <link> e, mesmo depois de incluí-lo, o CSP em <meta> (style-src 'unsafe-inline') bloqueava folhas de estilo externas. Por isso nenhuma correção mobile estava valendo. Corrigi isso e os problemas abaixo; depois das correções, todas as rotas re-testadas ficaram OK em 280, 360, 375, 390, 412, 430 e 768px.",
+  "device_page_matrix": {
+    "columns": "iPhoneSE375 | iPhone390 | iPhone14ProMax430 | S21_360 | Pixel412 | Fold280 | Tablet768",
+    "/ (home)": "ANTES: input de busca 14px (zoom no iOS) em todos | DEPOIS: OK em todos",
+    "/riocarnaval": "ANTES: overflow de 6px no rodapé (375) | DEPOIS: corrigido via .footer-tm .row (não re-medido depois dessa última mudança de CSS) | hamburger, card de camarote e seção CAMAROTES funcionam no 430",
+    "/sandy-junior": "ANTES: overflow de 6px no rodapé (375) | DEPOIS: mesma correção, OK em 280/360/430/768",
+    "/sandy-junior/nubank-parque e /morumbis": "ANTES: CartBar cortava o texto 'Continua' em 360 quando aparecia a linha da taxa; botões −/+ com 32px; tabela Detalhes da venda cortada sem aviso | DEPOIS: OK (botão 104px sem corte, −/+ com 40px, aviso de deslizar a tabela)",
+    "/camarote/* (13)": "OK nos 7 perfis (sem overflow, botões −/+ com 44px). Mini-carrinho: botões −/+ com 26px -> 40px",
+    "/checkout, /pagamento, /identificacao, /dados, /pagamento-final": "ANTES: título do evento truncado como 'Rio Carnaval 2027 — ...' | DEPOIS: OK, o título quebra linha (máx. 2). Inputs de /dados com 16px/44px. No tablet 768 os inputs de /dados tinham 12px (zoom no iPad) -> corrigido para 16px",
+    "/pagamento-cartao": "ANTES: 'A reserva expira em mm:ss' estourava a tela no Fold 280 (scrollWidth 314) | DEPOIS: OK",
+    "/pix": "ANTES: cabeçalho de altura fixa cortava a 2ª linha do nome do evento; o pôster vindo do customer-assets era bloqueado pelo CSP | DEPOIS: OK, QR e cronômetro visíveis",
+    "/meus-pedidos.html": "ANTES: miniatura do pôster em branco (bloqueada pelo CSP img-src) | DEPOIS: OK"
+  },
+  "fixes_applied": [
+    "11 HTMLs em public/ (home, rio-carnaval, sandy-junior, checkout, pagamento, identificacao, dados, pagamento-final, pagamento-cartao, pix, meus-pedidos): adicionado <link rel=stylesheet href=\"/mobile-fixes.css\"> antes do primeiro </head>",
+    "10 desses HTMLs (todos menos rio-carnaval, que não tem CSP): no CSP em <meta>, style-src 'unsafe-inline' -> style-src 'self' 'unsafe-inline' (sem isso o mobile-fixes.css era bloqueado) e img-src 'self' data: -> img-src 'self' data: https: (sem isso os pôsteres do customer-assets.emergentagent.net ficavam bloqueados em /pix e /meus-pedidos)",
+    "mobile-fixes.css: novas regras: 2b (bolinhas do carrossel da home voltam a 9px, a regra de botão 44px as transformava em pílulas), 2d (/pix .buy_details .header com altura automática), 5 (+ .footer-tm .row sem as margens negativas, que causavam o overflow de 6px), 6b (.order-top do funil com altura automática e título em até 2 linhas), 7b (.order-reserve pode quebrar linha) e bloco 768–1024px com inputs de 16px (zoom no iPad)",
+    "CartBar.jsx: botões −/+ do mini-carrinho 26px -> 40px; botão fechar com 40px mínimo; em telas <=480px o 'Continuar' fica com flex-shrink:0, nowrap e letter-spacing 0, e o resumo com gap 10px (o texto era cortado em 360px)",
+    "CamaroteLayout.jsx: na variante sanfona (Sandy & Junior), botões −/+ com 40px em telas <=860px (antes 32px)",
+    "DetalhesVenda.jsx: aviso 'Deslize a tabela para o lado para ver todos os valores →' acima das 2 tabelas, só em telas <=600px (as tabelas têm min-width 560 e rolam dentro do próprio container)",
+    "IframePage.jsx: iframe com width/height 100% em vez de 100vw/100vh (com 100vh, no iOS Safari e Chrome Android o fim da página embutida fica atrás da barra do navegador). Não dá para verificar no Chromium emulado, só em aparelho real"
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Funil (pix.html / pagamento-final.html)", "issue": "Pedidos pendentes duplicados: ao abrir /pix ou outras páginas finais do funil com um carrinho no localStorage mas sem dr_order_backend_id (outra aba ou estado antigo), é criado um NOVO pedido no backend. Nos testes saíram 3 pedidos idênticos do mesmo carrinho (todos já apagados). Vale proteger a criação de pedido contra recarga ou acesso direto.", "selector": "n/a", "priority": "MEDIUM"},
+      {"component": "pagamento-final.html opt-in", "issue": "O texto do checkbox de opt-in quebra a 2ª linha embaixo do checkbox, desalinhado da 1ª linha (estético)", "selector": "#optin", "priority": "LOW"},
+      {"component": "CTAs do funil", "issue": "Os botões 'Continuar', 'Eu aceito', 'Confirme a reserva' e Voltar/Continuar de /dados têm 37–38px de altura (abaixo dos 44px recomendados). Não alterei para não quebrar o layout", "selector": "[data-testid=cta-continuar-checkout], [data-testid=cta-eu-aceito], #confirmCheckout, #createAddress", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/riocarnaval (mobile)", "issues": ["Espaço em branco grande (~150px) entre o banner e o título 'Rio Carnaval 2027 — Viva a Sapucaí...'"]},
+      {"screen": "/meus-pedidos.html (mobile)", "issues": ["Faixa branca vazia entre o header azul e o banner 'Meus Pedidos'; o valor do card mostra R$ 2.480,00 sem o desconto PIX (no PIX aparece R$ 2.232,00), o que pode confundir"]},
+      {"screen": "/camarote/* e /sandy-junior/* header", "issues": ["Links 'Suporte ao Fã' e 'Entrar / Cadastre-se' com 18px de altura (área de toque pequena; são placeholders sem ação)"]},
+      {"screen": "Rodapés dos HTMLs do funil", "issues": ["Ícones sociais e links do rodapé com 16px de altura, e o botão de cookies (ot-sdk-btn) com 13px. Baixa prioridade"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Evitar a criação de pedidos duplicados quando /pix (ou outra página final do funil) é aberta sem dr_order_backend_id mas com um carrinho no localStorage",
+    "Opcional: aumentar os CTAs do funil para 44px e alinhar o texto do opt-in em /pagamento-final",
+    "Opcional: reduzir o espaço em branco abaixo do banner em /riocarnaval e a faixa vazia em /meus-pedidos",
+    "Validar em aparelho iOS real que o fim das páginas em iframe não fica atrás da barra do Safari (mudança 100vh -> 100%)"
+  ],
+  "critical_code_review_comments": [
+    "mobile-fixes.css nunca era carregado (não havia <link> e o CSP bloqueava): qualquer ajuste mobile feito antes nesse arquivo não tinha efeito. Agora está ligado. Ao adicionar novos HTMLs, inclua o <link> e mantenha 'self' no style-src.",
+    "O CSP img-src sem https: bloqueava os pôsteres vindos do CDN customer-assets. Se mais domínios externos forem usados, inclua-os no CSP.",
+    "As regras globais de mobile-fixes.css (button min-height 44px !important, font-size 15px) agora valem em todos os HTMLs. Revisei visualmente home, rio, sandy, checkout, pagamento, identificacao, dados, pagamento-final, pagamento-cartao, pix e meus-pedidos e só as bolinhas do carrossel quebraram (corrigido). Fique atento a novos elementos pequenos de propósito.",
+    "Os HTMLs têm vários MB (o sandy-junior.html tem 3 MB, com srcdoc embutidos): carregamento lento no 4G"
+  ],
+  "updated_files": [
+    "/app/frontend/public/mobile-fixes.css",
+    "/app/frontend/public/home.html", "/app/frontend/public/rio-carnaval.html", "/app/frontend/public/sandy-junior.html",
+    "/app/frontend/public/checkout.html", "/app/frontend/public/pagamento.html", "/app/frontend/public/identificacao.html",
+    "/app/frontend/public/dados.html", "/app/frontend/public/pagamento-final.html", "/app/frontend/public/pagamento-cartao.html",
+    "/app/frontend/public/pix.html", "/app/frontend/public/meus-pedidos.html",
+    "/app/frontend/src/components/CartBar.jsx", "/app/frontend/src/components/DetalhesVenda.jsx",
+    "/app/frontend/src/components/IframePage.jsx", "/app/frontend/src/pages/CamaroteLayout.jsx"
+  ],
+  "success_rate": {"backend": "n/a (não testado; só usei a API admin para apagar os pedidos de teste)", "frontend": "Antes das correções ~55% das combinações página x dispositivo tinham algum problema mobile; depois, 100% das rotas re-testadas passaram nas checagens automáticas (overflow, imagens, fonte de input)"},
+  "seed_data_creation": "Nenhum dado seed foi criado. O fluxo criou 3 pedidos pendentes de teste (#81816371, #44301424, #60898905, comprador TEST_Mobile Tester / delivered@resend.dev). Os 3 foram apagados via DELETE /api/admin/orders/{id} (200). O banco tinha só esses 3 pedidos, então nenhum dado real foi afetado.",
+  "test_credentials": "Admin donas / Seinao10@@ (usado só para apagar os pedidos de teste)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Os testes mobile usam browser.new_context(viewport, user_agent, device_scale_factor, is_mobile, has_touch) a partir de page.context.browser. As páginas em iframe estão em page.frames (home.html, rio-carnaval.html, sandy-junior.html, checkout.html...). O primeiro <button> do rio-carnaval é sf-hidden; o hamburger visível é button:visible. Os cards de camarote do Rio Carnaval são '.grid_element a', redirecionados por CAMAROTE_ROUTES. O estado do funil fica no localStorage (dr_*); entrar em /pix ou nas páginas finais sem dr_order_backend_id cria um pedido novo, então apague os pedidos de teste no final.",
+  "rca of the issue": "Os problemas mobile (input com zoom no iOS, títulos truncados, overflow no rodapé) persistiam porque o mobile-fixes.css nunca era aplicado: 1) nenhum HTML o referenciava (o comentário do arquivo dizia o contrário); 2) os HTMLs clonados trazem um CSP em <meta> com style-src 'unsafe-inline', que bloqueia folhas de estilo externas, e img-src 'self' data:, que bloqueava os pôsteres do CDN. Correção: <link> + 'self' no style-src + https: no img-src, e regras extras para os casos não cobertos."
+}

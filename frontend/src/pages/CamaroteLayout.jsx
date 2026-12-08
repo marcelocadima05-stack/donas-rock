@@ -238,6 +238,10 @@ export default function CamaroteLayout({
         .cl-accordion .cl-ticket-label { font-size: 13px !important; }
         .cl-accordion .cl-ticket-price { font-size: 13px; min-width: 96px; }
         .cl-accordion .cl-qty-btn { width: 32px !important; height: 32px !important; font-size: 17px !important; }
+        @media (max-width: 860px) {
+          /* Sandy & Junior no celular: 40px de área de toque nos botões − / + */
+          .cl-accordion .cl-qty-btn { width: 40px !important; height: 40px !important; }
+        }
         @keyframes cl-slide-down { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       {/* Header */}

@@ -131,7 +131,7 @@ export default function CartBar() {
               <button
                 data-testid="global-cart-close"
                 onClick={() => setExpanded(false)}
-                style={{ background: "none", border: 0, fontSize: 20, lineHeight: 1, color: "#5e6473", cursor: "pointer", padding: 4 }}
+                style={{ background: "none", border: 0, fontSize: 22, lineHeight: 1, color: "#5e6473", cursor: "pointer", padding: 4, minWidth: 40, minHeight: 40 }}
               >
                 ×
               </button>
@@ -217,7 +217,8 @@ export default function CartBar() {
         <style>{`
           @media (max-width: 480px) {
             [data-testid="global-cart-bar"] { padding: 10px 14px !important; gap: 8px !important; }
-            [data-testid="global-cart-bar"] [data-testid="global-cart-continue"] { min-width: 0 !important; padding: 12px 18px !important; font-size: 14px !important; min-height: 44px !important; }
+            [data-testid="global-cart-bar"] [data-testid="global-cart-continue"] { min-width: 0 !important; padding: 12px 16px !important; font-size: 14px !important; min-height: 44px !important; flex-shrink: 0 !important; white-space: nowrap !important; letter-spacing: 0 !important; }
+            [data-testid="global-cart-bar"] [data-testid="global-cart-toggle"] { gap: 10px !important; min-width: 0 !important; flex: 1 1 auto !important; }
           }
         `}</style>
         <div
@@ -278,8 +279,9 @@ export default function CartBar() {
 }
 
 const cartQtyBtnStyle = {
-  width: 26,
-  height: 26,
+  // 40px = área de toque mínima confortável no celular (antes 26px).
+  width: 40,
+  height: 40,
   borderRadius: "50%",
   border: "1px solid #d7dae2",
   background: "#fff",

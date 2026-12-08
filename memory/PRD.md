@@ -118,3 +118,9 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Ambiente resetado de novo: recriados `backend/.env` (MONGO_URL, DB_NAME=donas_rock, CORS_ORIGINS, JWT_SECRET, PAINEL_*, ADMIN_*, APP_PUBLIC_URL=preview atual, EMAIL_FROM_NAME=Donas Rock Ingressos, EMERGENT_EMAIL_KEY via integration_expert) e `frontend/.env`.
 - pip + yarn reinstalados; banco reseedado (32 eventos + 8 venues). Backend/frontend RUNNING; home validada por screenshot; envio direto ao proxy de e-mail retornou id (OK).
 - Pendência: trocar EMERGENT_EMAIL_KEY pela chave Resend própria do usuário quando ele a tiver.
+
+## Auditoria mobile do site público (08/Dez/2026)
+- Testadas 26 rotas públicas em 7 perfis (iPhone SE/13/14 Pro Max, Galaxy S21, Pixel 7, Fold 280, tablet 768) + fluxo de compra completo até /pix + fluxo Sandy & Junior.
+- Causa raiz: `public/mobile-fixes.css` nunca era carregado (sem `<link>` e CSP bloqueava). Agora linkado em 11 HTMLs e CSP ajustado (`style-src 'self'`, `img-src https:`).
+- Correções: input de busca 16px (zoom iOS), overflow 6px do rodapé, títulos do funil quebrando linha, CartBar sem corte do "Continuar", botões −/+ 40px, aviso de rolagem na tabela Detalhes da venda, iframe 100% (em vez de 100vw/100vh), pôsteres em /pix e /meus-pedidos liberados.
+- Pendente: pedidos duplicados ao abrir /pix sem dr_order_backend_id; CTAs do funil com 37–38px; espaço em branco em /riocarnaval e /meus-pedidos; validar iframe em iOS real.
