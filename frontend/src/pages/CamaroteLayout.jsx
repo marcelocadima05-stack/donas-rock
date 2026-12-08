@@ -333,14 +333,14 @@ export default function CamaroteLayout({
 
         {/* Quadro "Setores e Preços" (logo abaixo do seletor de valores) */}
         {priceChart && (
-          <div data-testid={`${slug}-price-chart`} style={{ marginTop: 36 }}>
+          <div data-testid={`${slug}-price-chart`} style={{ marginTop: 36, maxWidth: isAccordion ? 880 : undefined }}>
             {priceChart}
           </div>
         )}
 
         {/* Info section */}
         {info && (
-          <article data-testid={`${slug}-info`} style={{ marginTop: 40, color: "#1a1a1a", lineHeight: 1.7, fontSize: 15 }}>
+          <article data-testid={`${slug}-info`} style={{ marginTop: 40, color: "#1a1a1a", lineHeight: 1.7, fontSize: 15, maxWidth: isAccordion ? 880 : undefined }}>
             {info}
           </article>
         )}

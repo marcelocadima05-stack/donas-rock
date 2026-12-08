@@ -99,3 +99,8 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - `CamaroteLayout.jsx` ganhou a prop `priceChart`, renderizada logo abaixo do seletor de valores e acima do bloco `info` (testId `{slug}-price-chart`).
 - Validado por screenshots (desktop 1920/1400 e mobile 390): banner, quadro e tabelas conferem com os prints oficiais.
 - Pendência citada pelo usuário: o texto da seção `INFO` (informações importantes/local) ainda será remodelado.
+
+## Ajuste de largura — SetoresPrecos/DetalhesVenda nas páginas Sandy & Junior (08/Dez/2026)
+- Bug visual reportado pelo usuário com screenshots: nas páginas `/sandy-junior/morumbis` e `/sandy-junior/nubank-parque` (variant "accordion" do `CamaroteLayout`), o quadro azul "SETORES E PREÇOS" e o bloco de texto `DetalhesVenda` abaixo ficavam bem mais largos que a caixa de lista de datas logo acima (que é limitada a 880px via `.cl-accordion .cl-grid`).
+- Corrigido em `CamaroteLayout.jsx`: os wrappers do `priceChart` e do `info` agora recebem `maxWidth: isAccordion ? 880 : undefined`, igualando exatamente à largura da caixa de datas.
+- Validado via `auto_frontend_testing_agent` (desktop 1920x1080 e mobile 390x844, nas duas páginas): os três blocos ficam alinhados com a mesma largura/bordas (880px desktop, 342px mobile), sem overflow horizontal, tabelas legíveis.
