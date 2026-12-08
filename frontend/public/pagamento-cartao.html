@@ -701,3 +701,53 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 })();
 </script>
 <script src="/dr-auth.js" defer></script>
+
+<style id="dr-hamb-style">
+@media (max-width: 860px){
+  #user_data .navbar-menu.navbar-account{display:none!important}
+  #dr-hamb-btn{display:flex!important}
+}
+#dr-hamb-btn{display:none;position:absolute;top:50%;right:12px;transform:translateY(-50%);width:44px;height:44px;background:transparent;border:0;padding:0;cursor:pointer;z-index:10002;align-items:center;justify-content:center}
+#dr-hamb-btn span{position:absolute;left:10px;right:10px;height:2px;background:#fff;border-radius:2px}
+#dr-hamb-btn span:nth-child(1){top:14px}
+#dr-hamb-btn span:nth-child(2){top:21px}
+#dr-hamb-btn span:nth-child(3){top:28px}
+#dr-hamb-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.5);z-index:10000;display:none}
+#dr-hamb-overlay.open{display:block}
+#dr-hamb-drawer{position:fixed;top:0;bottom:0;right:-280px;width:260px;background:#fff;z-index:10001;box-shadow:-2px 0 12px rgba(0,0,0,.2);transition:right .28s ease;display:flex;flex-direction:column;padding:50px 0 20px;box-sizing:border-box}
+#dr-hamb-drawer.open{right:0}
+#dr-hamb-drawer a{display:block;padding:14px 22px;color:#111;font-size:15px;border-bottom:1px solid #eee;text-decoration:none}
+#dr-hamb-close{position:absolute;top:10px;right:10px;width:36px;height:36px;background:transparent;border:0;font-size:26px;line-height:1;color:#111;cursor:pointer}
+</style>
+<script id="dr-hamb-js">
+(function(){
+  function ready(fn){if(document.readyState!=='loading')fn();else document.addEventListener('DOMContentLoaded',fn);}
+  ready(function(){
+    if(document.getElementById('dr-hamb-btn'))return;
+    var navbar=document.querySelector('.navbar')||document.querySelector('header');
+    if(!navbar)return;
+    if(window.getComputedStyle(navbar).position==='static')navbar.style.position='relative';
+    var btn=document.createElement('button');
+    btn.id='dr-hamb-btn';btn.type='button';btn.setAttribute('aria-label','Abrir menu');
+    btn.innerHTML='<span></span><span></span><span></span>';
+    navbar.appendChild(btn);
+    var overlay=document.createElement('div');overlay.id='dr-hamb-overlay';
+    var drawer=document.createElement('nav');drawer.id='dr-hamb-drawer';drawer.setAttribute('aria-label','Menu');
+    drawer.innerHTML='<button id="dr-hamb-close" type="button" aria-label="Fechar menu">\u00d7</button>'
+      +'<a href="javascript:void(0)" data-action="suporte">Suporte ao F\u00e3</a>'
+      +'<a href="javascript:void(0)" data-action="entrar">Entrar</a>'
+      +'<a href="javascript:void(0)" data-action="cadastrar">Cadastre-se</a>';
+    document.body.appendChild(overlay);document.body.appendChild(drawer);
+    function open(){overlay.classList.add('open');drawer.classList.add('open');}
+    function close(){overlay.classList.remove('open');drawer.classList.remove('open');}
+    btn.addEventListener('click',open);
+    overlay.addEventListener('click',close);
+    drawer.querySelector('#dr-hamb-close').addEventListener('click',close);
+    drawer.addEventListener('click',function(ev){
+      var a=ev.target.closest('a[data-action]');if(!a)return;
+      var act=a.getAttribute('data-action');close();
+      if(act==='entrar'||act==='cadastrar'){var l=document.getElementById('ingresar');if(l)l.click();}
+    });
+  });
+})();
+</script>

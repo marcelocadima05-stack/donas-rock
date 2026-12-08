@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "../context/CartContext";
+import MobileMenu from "../components/MobileMenu";
 
 const BRL = (n) =>
   "R$ " + Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -245,12 +246,13 @@ export default function CamaroteLayout({
         @keyframes cl-slide-down { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       {/* Header */}
-      <header style={{ background: "#024DDF", color: "#fff", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <header style={{ background: "#024DDF", color: "#fff", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", position: "relative" }}>
         <a href="/" style={{ color: "#fff", fontSize: 22, fontWeight: 800, fontStyle: "italic", textDecoration: "none" }} data-testid={`${slug}-home-link`}>ticketmaster</a>
         <nav className="cl-header-nav">
           <a href="#" onClick={(e) => e.preventDefault()} style={{ color: "#fff", textDecoration: "none" }}>Suporte ao Fã</a>
           <a href="#" onClick={(e) => e.preventDefault()} style={{ color: "#fff", textDecoration: "none" }}>Entrar / Cadastre-se</a>
         </nav>
+        <MobileMenu />
       </header>
 
       {/* Hero */}
