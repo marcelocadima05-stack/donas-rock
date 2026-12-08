@@ -180,3 +180,28 @@ html, body {
     overflow-x: clip !important;
   }
 }
+
+/* 12) "Resumo da seleção" / total no funil: vira parte da página, logo abaixo
+       do botão Continuar (antes era um cartão flutuante com sombra). */
+@media (max-width: 767px) {
+  .checkout-process .checkout-resume,
+  #checkout-resume {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+  }
+  .checkout-process .checkout-resume .buy-resume,
+  #checkout-resume .buy-resume {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  #checkout-resume .resume-footer .resume-total,
+  .checkout-resume .buy-resume .resume-total {
+    padding: 14px 16px !important;
+    border-top: 1px solid #e8ebf1 !important;
+  }
+  .cart { padding-bottom: 24px !important; height: auto !important; }
+}
