@@ -6,6 +6,8 @@ from pymongo.errors import DuplicateKeyError
 import os
 import logging
 from pathlib import Path
+import re
+from html import escape as html_escape
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 import uuid
@@ -13,6 +15,7 @@ import bcrypt
 import jwt
 from datetime import datetime, timezone, timedelta
 import asyncio as _asyncio_ensure  # noqa: F401
+import email_service as _email_service
 from email_service import send_reservation_email as _send_reservation_email
 from email_service import send_ticket_email as _send_ticket_email
 from email_service import _build_tickets_html as _build_tickets_html_view
@@ -25,6 +28,7 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+_email_service.set_db(db)
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -2792,6 +2796,91 @@ async def admin_test_telegram(_: dict = Depends(require_admin)):
     if not ok:
         raise HTTPException(status_code=400, detail=f"Falha no Telegram: {err}")
     return {"ok": True}
+
+
+# ---------- Admin: E-mail (chave Resend própria) ----------
+class EmailSettingsPayload(BaseModel):
+    provider: str = "emergent"  # "emergent" (chave provisória) | "resend" (chave própria)
+    resend_api_key: str = ""
+    from_email: str = ""
+    from_name: str = ""
+    reply_to: str = ""
+
+
+class EmailTestPayload(BaseModel):
+    to: EmailStr
+
+
+def _mask_key(key: str) -> str:
+    key = (key or "").strip()
+    if not key:
+        return ""
+    return key[:3] + "•" * 8 + key[-4:] if len(key) > 8 else "•" * len(key)
+
+
+@api_router.get("/admin/email")
+async def admin_get_email(_: dict = Depends(require_admin)):
+    doc = await db.settings.find_one({"_id": "email"}, {"_id": 0}) or {}
+    key = doc.get("resend_api_key") or ""
+    return {
+        "provider": doc.get("provider") or "emergent",
+        "has_key": bool(key),
+        "resend_api_key_masked": _mask_key(key),
+        "from_email": doc.get("from_email", ""),
+        "from_name": doc.get("from_name", ""),
+        "reply_to": doc.get("reply_to", ""),
+        "default_from_name": os.environ.get("EMAIL_FROM_NAME") or "Donas Rock Ingressos",
+    }
+
+
+@api_router.post("/admin/email")
+async def admin_set_email(payload: EmailSettingsPayload, _: dict = Depends(require_admin)):
+    if payload.provider not in ("emergent", "resend"):
+        raise HTTPException(status_code=400, detail="Provedor inválido")
+    old = await db.settings.find_one({"_id": "email"}, {"_id": 0}) or {}
+    new_key = (payload.resend_api_key or "").strip()
+    if "•" in new_key:  # campo mascarado devolvido pelo painel: mantém a chave atual
+        new_key = old.get("resend_api_key", "")
+    elif not new_key and payload.provider == "resend":
+        new_key = old.get("resend_api_key", "")
+    from_email = payload.from_email.strip()
+    if payload.provider == "resend":
+        if not new_key:
+            raise HTTPException(status_code=400, detail="Informe a chave API do Resend")
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", from_email):
+            raise HTTPException(status_code=400, detail="Informe o e-mail remetente (do domínio verificado no Resend)")
+    await db.settings.update_one(
+        {"_id": "email"},
+        {"$set": {
+            "provider": payload.provider,
+            "resend_api_key": new_key,
+            "from_email": from_email,
+            "from_name": payload.from_name.strip(),
+            "reply_to": payload.reply_to.strip(),
+        }},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
+@api_router.post("/admin/email/test")
+async def admin_test_email(payload: EmailTestPayload, _: dict = Depends(require_admin)):
+    cfg = await _email_service.refresh_config()
+    brand = _email_service.BRAND_NAME
+    via = "Resend (chave própria)" if _email_service._use_resend() else "chave provisória"
+    html_body = (
+        '<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+        f'<p>Teste de envio de e-mail do painel de {html_escape(brand)}.</p>'
+        f'<p>Enviado via: <strong>{html_escape(via)}</strong>.</p>'
+        f'<p style="font-size:12px;color:#888">Enviado por {html_escape(brand)}.</p></td></tr></table>'
+    )
+    try:
+        msg_id = await _email_service._send_via_emergent(
+            to=str(payload.to), subject=f"Teste de e-mail — {brand}", html_body=html_body
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Falha no envio: {str(exc)[:300]}")
+    return {"ok": True, "id": msg_id, "via": via}
 
 
 # ---------- Admin: Página Inicial (Home) ----------

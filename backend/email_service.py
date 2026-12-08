@@ -27,6 +27,38 @@ SENDER_DISPLAY_NAME = os.environ.get("EMAIL_FROM_NAME") or "Donas Rock Ingressos
 BRAND_NAME = SENDER_DISPLAY_NAME
 
 
+_db = None
+_cfg: Dict[str, Any] = {}
+
+
+def set_db(database) -> None:
+    global _db
+    _db = database
+
+
+async def refresh_config() -> Dict[str, Any]:
+    """Loads the admin-panel email settings (collection settings, _id=email) and
+    updates the brand name used in the templates."""
+    global _cfg, BRAND_NAME
+    doc = None
+    if _db is not None:
+        try:
+            doc = await _db.settings.find_one({"_id": "email"}, {"_id": 0})
+        except Exception as exc:
+            logger.warning("email config load failed: %s", exc)
+    _cfg = doc or {}
+    BRAND_NAME = _from_name()
+    return _cfg
+
+
+def _use_resend() -> bool:
+    return (
+        _cfg.get("provider") == "resend"
+        and bool((_cfg.get("resend_api_key") or "").strip())
+        and bool((_cfg.get("from_email") or "").strip())
+    )
+
+
 def _email_key() -> str:
     key = os.environ.get("EMERGENT_EMAIL_KEY")
     if not key:
@@ -35,21 +67,56 @@ def _email_key() -> str:
 
 
 def _from_name() -> str:
+    if _use_resend() and (_cfg.get("from_name") or "").strip():
+        return _cfg["from_name"].strip()
     return os.environ.get("EMAIL_FROM_NAME") or SENDER_DISPLAY_NAME
+
+
+def _reply_to() -> Optional[str]:
+    return (_cfg.get("reply_to") or "").strip() or os.environ.get("EMAIL_REPLY_TO") or None
+
+
+async def _send_via_resend(
+    *, to: str, subject: str, html_body: str, text_body: Optional[str] = None
+) -> Optional[str]:
+    """Sends through the owner's own Resend account (key set in the admin panel)."""
+    payload: Dict[str, Any] = {
+        "from": f"{_from_name()} <{_cfg['from_email'].strip()}>",
+        "to": [to],
+        "subject": subject,
+        "html": html_body,
+    }
+    if text_body:
+        payload["text"] = text_body
+    reply_to = _reply_to()
+    if reply_to:
+        payload["reply_to"] = reply_to
+    headers = {"Authorization": f"Bearer {_cfg['resend_api_key'].strip()}"}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
+        response = await client.post("https://api.resend.com/emails", headers=headers, json=payload)
+    if response.status_code >= 400:
+        raise RuntimeError(f"Resend send failed: HTTP {response.status_code}: {response.text[:400]}")
+    try:
+        return response.json().get("id")
+    except Exception:
+        return None
 
 
 async def _send_via_emergent(
     *, to: str, subject: str, html_body: str, text_body: Optional[str] = None
 ) -> Optional[str]:
-    """POST to the Emergent managed email proxy. Returns the provider message id."""
+    """Sends via the owner's Resend key when configured in the panel; otherwise
+    via the Emergent managed email proxy. Returns the provider message id."""
     _assert_safe_email(subject, html_body)
+    if _use_resend():
+        return await _send_via_resend(to=to, subject=subject, html_body=html_body, text_body=text_body)
     payload: Dict[str, Any] = {
         "to": [to],
         "subject": subject,
         "html": html_body,
         "from_name": _from_name(),
     }
-    reply_to = os.environ.get("EMAIL_REPLY_TO")
+    reply_to = _reply_to()
     if reply_to:
         payload["contact_email"] = reply_to
     headers = {"X-Email-Key": _email_key()}
@@ -302,6 +369,7 @@ async def send_reservation_email(order: Dict[str, Any]) -> Optional[str]:
     success, or None if the email was skipped (no address). Raises RuntimeError
     on provider failures so the caller can log but never block the HTTP path.
     """
+    await refresh_config()
     customer_email = (order.get("customer_email") or "").strip()
     if not customer_email:
         return None
@@ -398,6 +466,7 @@ async def send_payment_reminder_email(order: Dict[str, Any]) -> Optional[str]:
     message id on success, or None if the email was skipped (no address).
     Raises RuntimeError on provider failures so the caller can log.
     """
+    await refresh_config()
     customer_email = (order.get("customer_email") or "").strip()
     if not customer_email:
         return None
@@ -859,6 +928,7 @@ def _build_tickets_text(order: Dict[str, Any]) -> str:
 async def send_ticket_email(order: Dict[str, Any]) -> Optional[str]:
     """Sends the ticket/voucher email with one card per purchased ticket.
     Returns the provider message id, or None if skipped."""
+    await refresh_config()
     customer_email = (order.get("customer_email") or "").strip()
     if not customer_email:
         return None

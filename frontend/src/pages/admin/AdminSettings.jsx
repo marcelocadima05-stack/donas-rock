@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Key, Send, CheckCircle2, Home as HomeIcon } from "lucide-react";
 import { useAdminAuth, adminHeaders } from "../../context/AdminAuthContext";
+import EmailSettingsCard from "./EmailSettingsCard";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const FONT = '"Averta","Mulish","Helvetica Neue",Helvetica,Arial,sans-serif';
@@ -367,6 +368,8 @@ export default function AdminSettings() {
             </div>
             {tgMsg && <p className="mt-3 text-[13px] text-gray-700">{tgMsg}</p>}
           </Card>
+
+          <EmailSettingsCard />
         </>
       )}
     </div>
