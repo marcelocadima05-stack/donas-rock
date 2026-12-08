@@ -16,9 +16,11 @@
     display: flex !important; align-items: center; justify-content: center;
     width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: transparent; color: #fff; cursor: pointer;
   }
-  header .navbar-toggle-menu svg { display: none !important; }
   header .navbar-toggle-menu::before, header .navbar-toggle-menu::after { content: none !important; display: none !important; }
-  header .navbar .navbar-toggle-menu.sf-hidden { background: linear-gradient(#fff,#fff) center 12px/28px 3px no-repeat, linear-gradient(#fff,#fff) center 20px/28px 3px no-repeat, linear-gradient(#fff,#fff) center 28px/28px 3px no-repeat !important; }
+  header .navbar .navbar-toggle-menu.sf-hidden { background: transparent !important; }
+  header .navbar-toggle-menu svg { display: block !important; width: 32px; height: 32px; fill: none; stroke: #fff; color: #fff; }
+  header .navbar-toggle-menu svg path.navbar-toggle-menu__close { display: none !important; }
+  header .navbar-toggle-menu svg path { stroke: #fff !important; stroke-width: 2.4; stroke-linecap: round; transform: none !important; transition: none !important; animation: none !important; opacity: 1 !important; }
 
   /* Busca */
   body section.home-section-search div.block_search div.block_content { padding: 0 !important; }
@@ -28,16 +30,16 @@
   section.home-section-search .block_search,
   section.home-section-search .search { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   section.home-section-search form.search_box {
-    display: flex !important; align-items: center; width: 100%; height: 66px; margin: 0;
-    background: #fff; border-radius: 6px; padding: 8px; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    display: flex !important; align-items: center; width: 100%; height: 52px; margin: 0;
+    background: #fff; border-radius: 6px; padding: 4px; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18);
   }
   section.home-section-search #inputSearch {
-    flex: 1 1 auto; min-width: 0; height: 50px; border: 0 !important; outline: 0; background: transparent !important;
-    padding: 0 12px; font-size: 17px !important; color: #262626; box-shadow: none !important;
+    flex: 1 1 auto; min-width: 0; height: 44px; min-height: 0 !important; border: 0 !important; outline: 0; background: transparent !important;
+    padding: 0 10px; font-size: 16px !important; color: #262626; box-shadow: none !important;
   }
   section.home-section-search #inputSearch::placeholder { color: #9a9a9a; }
   section.home-section-search #searchEvent {
-    flex: 0 0 70px; width: 70px; height: 50px; min-height: 50px; border: 0; border-radius: 4px;
+    flex: 0 0 60px; width: 60px; height: 44px; min-height: 44px; border: 0; border-radius: 4px;
     background: #024DDF !important; color: #fff; display: flex; align-items: center; justify-content: center; padding: 0;
   }
   section.home-section-search #searchEvent span { display: none !important; }
