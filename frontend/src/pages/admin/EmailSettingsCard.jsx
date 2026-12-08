@@ -47,8 +47,10 @@ export default function EmailSettingsCard() {
         { headers: adminHeaders(token) }
       );
       setMsg("✅ Configuração de e-mail salva. Já vale para os próximos envios.");
+      return true;
     } catch (e) {
       setMsg(`❌ ${e?.response?.data?.detail || "Falha ao salvar"}`);
+      return false;
     }
   };
 
@@ -56,7 +58,7 @@ export default function EmailSettingsCard() {
     setBusy(true);
     setMsg("");
     try {
-      await save();
+      if (!(await save())) return;
       const r = await axios.post(`${API}/admin/email/test`, { to: testTo.trim() }, { headers: adminHeaders(token) });
       setMsg(`✅ E-mail de teste enviado via ${r.data.via}. Confira a caixa de entrada.`);
     } catch (e) {

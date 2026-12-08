@@ -124,3 +124,8 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Causa raiz: `public/mobile-fixes.css` nunca era carregado (sem `<link>` e CSP bloqueava). Agora linkado em 11 HTMLs e CSP ajustado (`style-src 'self'`, `img-src https:`).
 - Correções: input de busca 16px (zoom iOS), overflow 6px do rodapé, títulos do funil quebrando linha, CartBar sem corte do "Continuar", botões −/+ 40px, aviso de rolagem na tabela Detalhes da venda, iframe 100% (em vez de 100vw/100vh), pôsteres em /pix e /meus-pedidos liberados.
 - Pendente: pedidos duplicados ao abrir /pix sem dr_order_backend_id; CTAs do funil com 37–38px; espaço em branco em /riocarnaval e /meus-pedidos; validar iframe em iOS real.
+
+## Config de e-mail no painel (08/Dez/2026)
+- Novo card "Configuração de E-mail" em Configurações do admin (`EmailSettingsCard.jsx`). Rotas: `GET/POST /api/admin/email`, `POST /api/admin/email/test`. Doc `settings._id="email"` (provider emergent|resend, resend_api_key, from_email, from_name, reply_to).
+- `email_service.py`: `refresh_config()` lê o doc a cada envio; se provider=resend com chave+remetente → envia via API do Resend (`https://api.resend.com/emails`), senão via proxy Emergent (EMERGENT_EMAIL_KEY). Nome do remetente customizável só no modo Resend (no modo provisório vale EMAIL_FROM_NAME — guardrail anti-impersonação).
+- Chave nunca retornada completa (mascarada). Testado (iteration_13): 15/15 backend + UI OK. Não testado com chave Resend real.

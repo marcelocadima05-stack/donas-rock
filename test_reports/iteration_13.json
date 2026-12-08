@@ -1,0 +1,26 @@
+{
+  "summary": "Tested the new 'Configuração de E-mail' card (backend + UI). Backend: 15/15 pytest passed. Admin auth guard works (no token -> 401/403). Invalid email on /test -> 422. Invalid provider -> 400. Resend mode without a key or with a bad sender -> 400 with the expected messages. Save works, and GET only ever returns the masked key. Re-saving the masked key keeps the original key. A test send with the fake key fails with Resend HTTP 401 'API key is invalid', which proves the saved key is used. With the provisional key the test send to delivered@resend.dev succeeds (via 'chave provisória', id returned). Regression: GET /admin/payment, /admin/telegram and /admin/home load; POST /api/orders with delivered@resend.dev filled email_sent_id. UI (Playwright 1920x1080): card sits below Telegram, the provisional key is the default and only the note shows; Resend mode shows the 3 fields; error and success messages display; after reload the key shows as re_••••••••abcd; test sends show the 401 error with the fake key and success with the provisional key. PIX, Telegram and Home save buttons are visible. Final state: provider=emergent, key and sender cleared; the test order was deleted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EmailSettingsCard.test()", "issue": "test() calls save(), and save() catches its own errors. If saving fails (e.g. invalid sender), the test send still runs with the OLD config and its message overwrites the save error. The user can then see 'enviado via chave provisória' while 'Resend' is selected. save() should return true/false (or rethrow) and test() should stop when the save fails.", "selector": "[data-testid='email-test']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Configurações > E-mail", "issues": ["The test-send success message does not show the message id returned by the API (optional)", "Success and error messages use the same gray text; only the emoji tells them apart"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_email_settings.py", "/app/test_reports/pytest/pytest_email_settings.xml"],
+  "action_items": ["(Low) In EmailSettingsCard, stop the test send when save() fails"],
+  "critical_code_review_comments": [
+    "email_service uses a module-global _cfg/BRAND_NAME that refresh_config() changes on every send. Two sends at the same moment while the config is being changed could mix settings. Acceptable for now; passing cfg explicitly would be safer.",
+    "Switching back to 'emergent' from the UI keeps the old Resend key and sender in the DB (the masked key is sent back). This is intended, so switching back to Resend is easy.",
+    "_send_via_emergent is now a dispatcher (Resend or Emergent); its name is misleading."
+  ],
+  "updated_files": ["/app/backend/tests/test_email_settings.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "One TEST_ order was created and deleted by id. The email settings doc was restored to provider=emergent with empty fields (it was absent before the tests, which behaves the same).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: pytest tests/test_email_settings.py -p no:xdist (the tests depend on running in order). The PIX settings endpoint is /api/admin/payment. A fake Resend key returns HTTP 401 'API key is invalid'."
+}
