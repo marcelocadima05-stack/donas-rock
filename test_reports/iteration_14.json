@@ -1,0 +1,31 @@
+{
+  "summary": "Mobile-only test of /sandy-junior (iframe sandy-junior.html, style#dr-mobile-sj). Viewports 280x653, 360x800, 390x844 (iOS UA), 412x915, 460x900 (Android UA, customer case), all with is_mobile and has_touch, plus 768x1024, 1024x768 and 1440x900. Mobile banner: the desktop gif shows at full width right under the 60px blue header, display:block, naturalWidth 1920, ratio kept (for example 412x155). The original mobile img has an empty src (naturalWidth 0) and is now hidden. Cards: compact horizontal rows with an 84px thumbnail on the left and the text on the right. Both cards fit in the first screen at every width (bottom of the 2nd card is 467-486px). No overflow: scrollWidth equals innerWidth for the whole document at every mobile width. Tapping COMPRAR INGRESSO for Nubank opens /sandy-junior/nubank-parque, for MorumBIS opens /sandy-junior/morumbis, and tapping the card image works too. Going back works. Desktop is unchanged: at 1024 and 1440 the cards stay in 2 columns with big images and flex-direction column. At 768 the layout is not compact. I found 2 small problems and fixed them in sandy-junior.html (mobile media queries only): (a) the button was 27px tall, below the 30px requirement; (b) at 280px 'COMPRAR INGRESSO' wrapped onto 2 lines and the MorumBIS card was 180px tall.",
+  "viewport_results": {
+    "280x653": "PASS after fix: banner 280x105; cards 123px and 155px tall; button 151x32 on one line; no overflow",
+    "360x800": "PASS: banner 360x135; cards 123 and 139; button 32px tall; no overflow",
+    "390x844 iOS": "PASS: banner 390x146; cards 123 and 123; no overflow",
+    "412x915 Android": "PASS: banner 412x155; cards 123 and 123; no overflow",
+    "460x900 Android (customer)": "PASS: banner 460x173; cards 107 and 123; no overflow",
+    "768x1024": "Not compact (correct). It is 1 column with a 745px image, which comes from the site's original CSS",
+    "1024x768": "Not compact; 2 columns, 321px images",
+    "1440x900": "Not compact; 2 columns, 250px images, banner 1440x540"
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "sandy-junior cards .grid_link (mobile)", "issue": "Button was 27px tall (requirement >=30). FIXED: padding 9px 12px, min-height 32px, nowrap", "selector": "#component-b64d0b53-b9a3-4549-9a8d-af225ff8ac09 .grid_link", "priority": "LOW"},
+      {"component": "sandy-junior cards at <=340px", "issue": "At 280px the button wrapped onto 2 lines and the card was 180px tall. FIXED: new @media (max-width:340px) with a 64px thumbnail and a smaller button padding and font", "selector": "#component-b64d0b53-b9a3-4549-9a8d-af225ff8ac09", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [{"screen": "/sandy-junior at 768px (tablet)", "issues": ["Comes from the site's original CSS, not a regression: the cards are 1 column with images about 745px tall. This was out of scope (mobile only), so I did not change it."]}]
+  },
+  "test_report_links": [],
+  "action_items": ["None required. Optional: decide whether tablet (768-991px) should get a 2-column grid; this is the original behaviour and the user did not ask for it."],
+  "critical_code_review_comments": ["The mobile override uses many !important rules, which is acceptable for a static clone. The CSS sits only inside max-width:767px and max-width:340px, so desktop is not affected."],
+  "updated_files": ["/app/frontend/public/sandy-junior.html (the dr-mobile-sj style only: the .grid_link rule plus a new @media max-width:340px block)"],
+  "success_rate": {"backend": "N/A", "frontend": "100% after the 2 minor fixes"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use browser.new_context per viewport (is_mobile, has_touch, UA) and frame_locator('[data-testid=sandy-junior-iframe]'). The card buttons use href=javascript:void(0) and JS navigates the parent page. Backup of the pre-fix html is at /tmp/sj.bak."
+}
