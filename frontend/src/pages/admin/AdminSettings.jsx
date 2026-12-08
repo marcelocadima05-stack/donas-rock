@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Key, Send, CheckCircle2, Home as HomeIcon } from "lucide-react";
+import { Key, Send, CheckCircle2, Home as HomeIcon, Mail } from "lucide-react";
 import { useAdminAuth, adminHeaders } from "../../context/AdminAuthContext";
 import EmailSettingsCard from "./EmailSettingsCard";
 
@@ -25,6 +25,13 @@ function Card({ icon: Icon, title, subtitle, children }) {
 function Label({ children }) {
   return <span className="text-[13px] font-bold text-gray-700 block mb-1.5">{children}</span>;
 }
+
+const TABS = [
+  { id: "home", label: "Página Inicial", icon: HomeIcon },
+  { id: "pix", label: "Chave PIX", icon: Key },
+  { id: "telegram", label: "Telegram", icon: Send },
+  { id: "email", label: "E-mail", icon: Mail },
+];
 
 const input =
   "w-full border border-gray-300 rounded-md px-3 py-2.5 text-[14px] focus:outline-none focus:border-[var(--tm-blue)]";
@@ -52,6 +59,11 @@ export default function AdminSettings() {
   const [homeMsg, setHomeMsg] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState(() => localStorage.getItem("admin_settings_tab") || "home");
+  const changeTab = (id) => {
+    setTab(id);
+    localStorage.setItem("admin_settings_tab", id);
+  };
 
   useEffect(() => {
     const h = adminHeaders(token);
@@ -154,6 +166,35 @@ export default function AdminSettings() {
         <div className="h-40 bg-white rounded-md animate-pulse" />
       ) : (
         <>
+          <div
+            className="flex gap-1 mb-6 border-b border-gray-300 overflow-x-auto"
+            role="tablist"
+            data-testid="settings-tabs"
+          >
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => changeTab(id)}
+                  data-testid={`settings-tab-${id}`}
+                  className="inline-flex items-center gap-2 whitespace-nowrap font-semibold text-[14px] px-4 py-3 -mb-px border-b-2 transition-colors"
+                  style={{
+                    borderColor: active ? "var(--tm-blue)" : "transparent",
+                    color: active ? "var(--tm-blue)" : "rgb(90,90,90)",
+                    background: "transparent",
+                  }}
+                >
+                  <Icon size={16} /> {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {tab === "home" && (
           <Card
             icon={HomeIcon}
             title="Página Inicial"
@@ -207,7 +248,9 @@ export default function AdminSettings() {
               </span>
             )}
           </Card>
+          )}
 
+          {tab === "pix" && (
           <Card
             icon={Key}
             title="Chave PIX"
@@ -263,7 +306,9 @@ export default function AdminSettings() {
               </span>
             )}
           </Card>
+          )}
 
+          {tab === "telegram" && (
           <Card
             icon={Send}
             title="Configuração do Telegram"
@@ -368,8 +413,9 @@ export default function AdminSettings() {
             </div>
             {tgMsg && <p className="mt-3 text-[13px] text-gray-700">{tgMsg}</p>}
           </Card>
+          )}
 
-          <EmailSettingsCard />
+          {tab === "email" && <EmailSettingsCard />}
         </>
       )}
     </div>
