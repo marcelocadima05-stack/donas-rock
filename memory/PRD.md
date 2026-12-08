@@ -81,6 +81,15 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Home "/" validada por screenshot (iframe home.html, banner Sandy & Junior, Experiências).
 - Detalhe: `POST /api/admin/login` espera `{username, password}` (não `email`).
 
+## Reimportação do GitHub + chave de e-mail temporária (08/Dez/2026, nova sessão — "trazer projeto novamente")
+- Ambiente resetado de novo: `backend/.env`/`frontend/.env` inexistentes, `node_modules` inexistente, backend `FATAL`/`KeyError: MONGO_URL`, frontend `FATAL` (craco not found).
+- Recriados `backend/.env` (MONGO_URL, DB_NAME=donas_rock, CORS_ORIGINS=*, JWT_SECRET, PAINEL_USERNAME=donas/PAINEL_PASSWORD=Seinao10@@, ADMIN_EMAIL=admin@ticketmaster.com.br/ADMIN_PASSWORD=admin123, APP_PUBLIC_URL=preview atual `260322ff-0a02-4838-916b-b53ebc855c06`, EMAIL_FROM_NAME=Donas Rock Ingressos, EMERGENT_EMAIL_KEY obtida via `integration_expert` RESEND_EMAIL_PLAYBOOK) e `frontend/.env` (REACT_APP_BACKEND_URL).
+- `pip install -r requirements.txt` e `yarn install` executados do zero. Banco reseedado via `scripts/seed_events_once.py` (32 eventos + 8 venues). Backend/frontend RUNNING.
+- Validado via `deep_testing_backend_v2`: health/events/venues, login admin + stats, auth de usuário comum, criação de pedido com e-mail 1 (confirmação) disparado de verdade (`email_sent_id` preenchido, 202 do provedor), QR PNG válido, e-mail 2 (ingressos, via `schedule-ticket-email` + chamada direta) e e-mail 3 (lembrete, via `/api/admin/orders/{id}/remind`) ambos disparados de verdade. Nenhuma falha de backend.
+- Home validada por screenshot: banner Sandy & Junior renderizando corretamente.
+- `test_credentials.md` recriado (estava vazio).
+- **Pendência reafirmada pelo usuário**: ele está criando a própria conta Resend; enquanto isso, `EMERGENT_EMAIL_KEY` (gerenciada/temporária da Emergent) é usada como placeholder. Quando ele tiver `RESEND_API_KEY` própria, trocar em `email_service.py`/.env.
+
 ## Páginas de data/setor do Sandy & Junior — banner + Setores e Preços + Detalhes da venda (08/Dez/2026)
 - `/sandy-junior/nubank-parque` e `/sandy-junior/morumbis`: hero trocado das fotos genéricas do Unsplash para o **banner oficial do evento** (`/sandy-junior/banner-sj.gif`, 1920x720, extraído do próprio `sandy-junior.html`).
 - Mapas dos locais extraídos do `sandy-junior.html` e salvos em `/public/sandy-junior/mapa-nubank-parque.png` (retangular) e `mapa-morumbis.png` (oval).
