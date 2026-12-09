@@ -492,7 +492,7 @@ import string
 from datetime import datetime, timezone, timedelta
 
 
-RESPONSIBLE_SELLER = "TICKETMASTER BRASIL LTDA"
+RESPONSIBLE_SELLER = "DONAS ROCK INGRESSOS LTDA"
 RESPONSIBLE_CNPJ = "42.789.521/0001-10"
 PRODUCER_NAME = "Planeta Entretenimento LTDA"
 PRODUCER_CNPJ = "11.942.138/0001-26"
@@ -641,7 +641,7 @@ def _build_ticket_card_html(
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td style="font-size:26px;font-weight:900;color:#0a47e1;letter-spacing:-0.5px;font-family:Arial,Helvetica,sans-serif;">
-          ticketmaster
+          {html.escape(_from_name())}
         </td>
         <td align="right" style="font-size:12px;color:#8a96ad;">{index}/{total}</td>
       </tr>
@@ -877,7 +877,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
       A não utilização do bilhete não dá direito à troca ou reembolso.<br>
       Classificação etária indicativa: 16 Anos.<br>
       Ao comparecer ao evento, você autoriza e cede o uso gratuito de sua imagem, nome e voz, sem limitação, sem que caracterize uso indevido de imagem e sem que deste uso decorra qualquer ônus e/ou indenização.<br>
-      Caso esse evento requeira alvarás específicos, consulte em www.ticketmaster.com.br/alvaras e acompanhe as atualizações de expedição.<br>
+      Caso esse evento requeira alvarás específicos, consulte as atualizações de expedição com a organização do evento.<br>
       O uso abusivo de álcool é prejudicial à saúde e o consumo de drogas é crime.<br>
       Ao adquirir esse ingresso, você está concordando com os Termos de Uso e Política de Privacidade, dispostos no ato da transferência.
     </div>
