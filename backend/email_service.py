@@ -791,6 +791,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
     for it in (order.get("items") or []):
         it_qty = int(it.get("qty") or 0)
         it_unit = float(it.get("unit") or 0)
+        it_fee = float(it.get("fee") or 0)
         label = " - ".join(x for x in [it.get("sector") or "", it.get("ticket") or ""] if x) or sector
         it_venue = (it.get("venue") or "").strip() or venue
         it_poster = (it.get("poster") or "").strip() or poster
@@ -804,6 +805,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
         flat_tickets.extend(
             {
                 "unit": it_unit,
+                "fee": it_fee,
                 "sector_label": label,
                 "venue_label": it_venue,
                 "poster_label": it_poster,
@@ -816,6 +818,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
         flat_tickets = [
             {
                 "unit": unit_price,
+                "fee": unit_fee,
                 "sector_label": sector,
                 "venue_label": venue,
                 "poster_label": poster,
@@ -860,7 +863,7 @@ def _build_tickets_html(order: Dict[str, Any]) -> tuple:
             holder_name=holder_name,
             holder_cpf=holder_cpf,
             unit_price_str=_money(ticket_info["unit"]),
-            service_fee_str=_money(unit_fee),
+            service_fee_str=_money(ticket_info["fee"]),
             purchase_date_str=purchase_date_str,
             locator=locator,
             ticket_code=ticket_code,
