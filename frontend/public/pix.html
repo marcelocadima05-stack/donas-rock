@@ -503,10 +503,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 .dr-pix-title { grid-column: 1 / -1; text-align: center; margin: 0 0 4px; }
 .dr-pix-title h2 { font-size: 2.2rem !important; font-weight: 800 !important; color:#0a47e1 !important; margin:0 0 10px !important; letter-spacing:.2px; line-height:1.15; }
 .dr-pix-title p { font-size: 1.6rem !important; color:#3a4665 !important; margin:0 auto !important; line-height:1.45; max-width: 680px; }
-.dr-print-tickets-btn { display:none; align-items:center; gap:8px; margin:16px auto 0; padding:13px 28px; background:#0a7a3d; color:#fff; border:0; border-radius:999px; font-weight:700; font-size:1.5rem; cursor:pointer; box-shadow:0 4px 14px rgba(10,122,61,.25); transition: background .15s ease, transform .1s ease; }
-.dr-print-tickets-btn:hover { background:#086b34; }
-.dr-print-tickets-btn:active { transform: scale(0.98); }
-.dr-print-tickets-btn svg { flex-shrink:0; }
 
 /* LEFT column: QR — deliberately compact, this is a detail, not the hero */
 .dr-pix-qr { background:#fff; border:2px solid #eaf1fe; border-radius:16px; padding: 18px; box-shadow: 0 4px 14px rgba(10,71,225,0.06); text-align:center; width: 100%; box-sizing: border-box; position: sticky; top: 16px; }
@@ -748,10 +744,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           '<div class="dr-pix-title">'+
             '<h2 id="dr-pix-main-title">Aguardando pagamento</h2>'+
             '<p id="dr-pix-main-subtitle">Escaneie o QR Code ou copie o código para pagar via PIX. Seus ingressos serão emitidos assim que o pagamento for confirmado.</p>'+
-            '<button type="button" id="dr-print-tickets-btn" class="dr-print-tickets-btn" data-testid="print-tickets-button" style="display:none;">'+
-              '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>'+
-              'Imprimir ingressos'+
-            '</button>'+
           '</div>'+
           '<div class="dr-pix-qr">'+
             qrSvgHtml +
@@ -826,27 +818,13 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           });
         }
 
-        // "Imprimir ingressos" — opens a new tab rendering the exact same
-        // ticket/QR cards that were sent by e-mail (shown once the countdown
-        // below reaches zero, see drShowTicketsReady()).
-        var printBtn = document.getElementById('dr-print-tickets-btn');
-        if (printBtn){
-          printBtn.addEventListener('click', function(){
-            var token = null;
-            try { token = localStorage.getItem('dr_reservation_token'); } catch(e){}
-            if (!token) { alert('Não foi possível localizar seus ingressos. Verifique seu e-mail.'); return; }
-            window.open(window.location.origin + '/api/reservations/' + encodeURIComponent(token) + '/tickets-view', '_blank');
-          });
-        }
         window.drShowTicketsReady = function(){
           var title = document.getElementById('dr-pix-main-title');
           var subtitle = document.getElementById('dr-pix-main-subtitle');
-          var btn = document.getElementById('dr-print-tickets-btn');
           var qrBox = document.querySelector('.dr-pix-qr');
           var infoBox = document.querySelector('.dr-pix-info');
           if (title){ title.textContent = 'Ingressos disponíveis para impressão'; title.style.setProperty('color', '#0a7a3d', 'important'); }
-          if (subtitle){ subtitle.textContent = 'Seus ingressos já foram enviados para o seu e-mail. Clique no botão abaixo para abrir e imprimir uma via.'; }
-          if (btn){ btn.style.display = 'inline-flex'; }
+          if (subtitle){ subtitle.textContent = 'Caso já tenha efetuado o pagamento, pedimos que verifique seu e-mail, pois os ingressos serão enviados diretamente para o endereço informado.'; }
           // Once tickets are ready, the QR/prazo/e-mail/how-to cards no longer
           // apply — only the title + print button stay visible up top.
           if (qrBox){ qrBox.style.display = 'none'; }
@@ -876,7 +854,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         window.drRegeneratePix = function(){
           var title = document.getElementById('dr-pix-main-title');
           var subtitle = document.getElementById('dr-pix-main-subtitle');
-          var printBtn2 = document.getElementById('dr-print-tickets-btn');
           var newPixLink2 = document.getElementById('dr-new-pix-link');
           var qrBox2 = document.querySelector('.dr-pix-qr');
           var infoBox2 = document.querySelector('.dr-pix-info');
@@ -884,7 +861,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           var ipaidBtn2 = document.getElementById('dr-ipaid');
           if (title){ title.textContent = 'Aguardando pagamento'; title.style.removeProperty('color'); }
           if (subtitle){ subtitle.textContent = 'Escaneie o QR Code ou copie o código para pagar via PIX. Seus ingressos serão emitidos assim que o pagamento for confirmado.'; }
-          if (printBtn2){ printBtn2.style.display = 'none'; }
           if (newPixLink2){ newPixLink2.style.display = 'none'; }
           if (qrBox2){ qrBox2.style.display = ''; }
           if (infoBox2){ infoBox2.style.display = ''; }
