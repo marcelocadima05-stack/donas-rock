@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only verification of (1) PIX timer 20->15 min and (2) unified tab title/favicon. Both PASS. Titles: 18/18 routes (all requested + /meus-pedidos.html, /pagamento-cartao.html top-level, 3 camarotes) return exactly 'ticketmaster Brasil — Ingressos oficiais'; the inner iframe documents (home.html, rio-carnaval.html, sandy-junior.html, checkout.html, pagamento*.html, identificacao.html, dados.html, pix.html) also have that same title. PIX: badge started at 14:57 about 3s after load, went down 5 seconds in 5 seconds, and the stored dr_pix_deadline was 892.7s from now (= 15 min). Both elements with data-testid=pix-countdown match. 'Ainda não pagou? Gerar novo código PIX' (#dr-new-pix-link) restarted the timer at 14:58 (~15:00, not 20:00). Backend TICKET_EMAIL_DELAY_SECONDS is still 240 (server.py:1758), unchanged. Favicon: home/rio-carnaval/sandy-junior use /favicon-32.png (200 image/png). The funnel pages (checkout, dados, identificacao, pagamento*, pix, meus-pedidos) still carry an inline base64 favicon, but I decoded it and it is pixel-identical to favicon-32.png, so it is the same logo. favicon.ico is also pixel-identical. Regression: /api/, /api/events, /api/venues all 200; every route rendered its iframe or React content.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "React route /meus-pedidos", "issue": "This route does not exist in App.js, so the page is blank (body text length 0, no iframe). The live 'Meus pedidos' nav link (dr-auth.js) goes to /meus-pedidos.html, which works. Only the unused Header.jsx links to /meus-pedidos. This is old and not a regression, but someone who types /meus-pedidos gets a blank page. Suggest adding a Navigate redirect to /meus-pedidos.html, or a route.", "selector": "Header.jsx [data-testid=nav-orders]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: add a route or redirect for /meus-pedidos -> /meus-pedidos.html (it is blank today)",
+    "Optional: fix the outdated comment in pix.html line 899 ('Resets the 20-min countdown'; it is now 15 min)"
+  ],
+  "critical_code_review_comments": [
+    "pix.html: two elements share data-testid='pix-countdown' (#dr-countdown and the mirror #dr-countdown-2). Use unique testids.",
+    "pix.html drRegeneratePix calls tick() again. If it ever runs while the first tick loop is still going (i.e. before expiry), two setTimeout loops run at once. This is harmless today because the link only shows after expiry.",
+    "Funnel HTMLs still use an inline base64 favicon rather than /favicon-32.png. The image is identical, but for consistency you could switch them to /favicon-32.png as well."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (regression 3/3 endpoints 200)", "frontend": "100%"},
+  "seed_data_creation": "None. The schedule-ticket-email call was intercepted/mocked during the PIX test, and no call happened anyway because there was no order id on a direct visit.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Pages are CRA routes that wrap static public/*.html in an iframe, so the tab title comes from index.html. /meus-pedidos.html and pagamento-cartao.html (when reached from meus-pedidos) load top-level, so their own <title> and favicon apply, and both are correct. PIX timer is in pix.html lines 715/727/798/921. window.drShowTicketsReady() forces the expired state, which shows #dr-new-pix-link."
+}
