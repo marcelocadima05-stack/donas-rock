@@ -133,3 +133,7 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 ## Reimportação + chave de e-mail temporária (08/Dez/2026, sessão atual)
 - Ambiente resetado: recriados backend/.env e frontend/.env (APP_PUBLIC_URL/REACT_APP_BACKEND_URL = preview 7195e5dd...), EMERGENT_EMAIL_KEY via integration_expert. pip + yarn reinstalados, banco reseedado (32 eventos + 8 venues). Backend/frontend RUNNING.
 - Painel admin (Configurações → Configuração de E-mail) permite o usuário informar a chave Resend própria; até lá vale a chave provisória da Emergent.
+
+## Reimportação (09/Dez/2026)
+- Recriados backend/.env e frontend/.env; node_modules reinstalado; deps pip OK; banco reseedado (32 eventos + 8 venues).
+- `email_init` (skill email) executado: EMERGENT_EMAIL_KEY gerenciada provisionada. Pendência: chave Resend própria do usuário.
