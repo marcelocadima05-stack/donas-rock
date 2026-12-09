@@ -1949,7 +1949,10 @@ async def admin_stats(_: dict = Depends(require_admin)):
 
     # PIX generated (status starts counting value once the user clicks PIX)
     pix_generated_docs = await db.orders.find(
-        {"payment_stage": {"$in": ["pix_generated", "pix_copied"]}},
+        {"$or": [
+            {"payment_stage": {"$in": ["pix_generated", "pix_copied"]}},
+            {"stage_history.stage": {"$in": ["pix_generated", "pix_copied"]}},
+        ]},
         {"total": 1, "_id": 0},
     ).to_list(10000)
     pix_generated_count = len(pix_generated_docs)
@@ -1957,7 +1960,10 @@ async def admin_stats(_: dict = Depends(require_admin)):
 
     # PIX copied
     pix_copied_docs = await db.orders.find(
-        {"payment_stage": "pix_copied"},
+        {"$or": [
+            {"payment_stage": "pix_copied"},
+            {"stage_history.stage": "pix_copied"},
+        ]},
         {"total": 1, "_id": 0},
     ).to_list(10000)
     pix_copied_count = len(pix_copied_docs)
