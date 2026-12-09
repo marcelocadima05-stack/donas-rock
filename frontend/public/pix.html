@@ -686,7 +686,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     } catch(e){}
 
     var now = new Date();
-    var deadline = new Date(now.getTime() + 15*60*1000); // 15 min
+    var deadline = new Date(now.getTime() + 20*60*1000); // 20 min
     function fmtDateLong(d){
       var months=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
       return d.getDate()+' de '+months[d.getMonth()]+' de '+d.getFullYear()+' '+pad(d.getHours(),2)+':'+pad(d.getMinutes(),2);
@@ -698,7 +698,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     document.getElementById('dr-pay-date').textContent = fmtDateShort(now);
 
     // Always start a fresh countdown when this page loads (regerate PIX -> fresh timer)
-    var endTs = Date.now() + 15*60*1000;
+    var endTs = Date.now() + 20*60*1000;
     try { localStorage.setItem('dr_pix_deadline', String(endTs)); } catch(e){}
     // Re-render the deadline text to reflect the stored timestamp
     document.getElementById('dr-deadline').textContent = fmtDateLong(new Date(endTs));
@@ -769,7 +769,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
                   '<h3>Prazo para pagamento</h3>'+
                   '<p class="date" id="dr-deadline-2">'+deadlineStr+'</p>'+
                 '</div>'+
-                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 15:00</span>'+
+                '<span class="countdown-pill" id="dr-countdown-2" data-testid="pix-countdown">Expira em 20:00</span>'+
               '</div>'+
             '</div>'+
             '<div class="dr-ticket-email-card" data-testid="ticket-email-notice">'+
@@ -870,7 +870,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           if (newPixLink){ newPixLink.style.display = 'block'; }
         };
 
-        // Resets the 15-min countdown and restores the "Aguardando pagamento"
+        // Resets the 20-min countdown and restores the "Aguardando pagamento"
         // state (QR + copy code + how-to), for buyers who haven't actually
         // paid yet and need a fresh PIX code/timer.
         window.drRegeneratePix = function(){
@@ -892,7 +892,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           if (ipaidBtn2){ ipaidBtn2.style.pointerEvents=''; ipaidBtn2.style.opacity=''; }
           var badge2 = document.getElementById('dr-countdown');
           if (badge2){ badge2.style.color = '#0a47e1'; badge2.style.fontSize = '1.15rem'; }
-          endTs = Date.now() + 15*60*1000;
+          endTs = Date.now() + 20*60*1000;
           try { localStorage.setItem('dr_pix_deadline', String(endTs)); } catch(e){}
           var deadlineEl2 = document.getElementById('dr-deadline-2');
           if (deadlineEl2){ deadlineEl2.textContent = fmtDateLong(new Date(endTs)); }
