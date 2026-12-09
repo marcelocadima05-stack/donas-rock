@@ -846,14 +846,26 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
               if (newPixLink.getAttribute('data-busy')) return;
               newPixLink.setAttribute('data-busy','1');
               newPixLink.textContent = 'Gerando novo código PIX...';
+              // Reuse the same standard "Aguarde um momento" spinner overlay
+              // used on /pagamento-cartao and /pagamento-final, so the loading
+              // feel is consistent across the site.
+              if (!document.getElementById('dr-po-style')){
+                var st = document.createElement('style');
+                st.id = 'dr-po-style';
+                st.textContent = '#dr-processing-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.92);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2a44}.dr-po-card{text-align:center}.dr-po-spin{width:88px;height:88px;margin:0 auto 28px;border:6px solid rgba(10,71,225,0.18);border-top-color:#0a47e1;border-radius:50%;animation:dr-spin .9s linear infinite}.dr-po-title{font-size:1.4rem;font-weight:600;color:#222;margin-bottom:10px}.dr-po-sub{font-size:.95rem;color:#5a6480}@keyframes dr-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}';
+                document.head.appendChild(st);
+              }
               var ov = document.createElement('div');
+              ov.id = 'dr-processing-overlay';
               ov.setAttribute('data-testid','pix-regenerating-overlay');
-              ov.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:99999;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;color:#0a47e1;';
-              ov.textContent = 'Gerando novo código PIX...';
+              ov.innerHTML = '<div class="dr-po-card"><div class="dr-po-spin"></div><div class="dr-po-title">Aguarde um momento</div><div class="dr-po-sub">Gerando novo código PIX...</div></div>';
               document.body.appendChild(ov);
               var done = false;
               function reload(){ if (done) return; done = true; window.location.reload(); }
               var t0 = Date.now();
+              // Update the order's stage first so the admin panel immediately
+              // picks this up as a real-time "PIX gerado" activity, then show
+              // the spinner for ~1s before the new PIX code is displayed.
               var p = (window.drUpdateStage ? window.drUpdateStage('pix_generated', true) : Promise.resolve(null));
               Promise.resolve(p).then(function(){
                 setTimeout(reload, Math.max(0, 1000 - (Date.now() - t0)));
