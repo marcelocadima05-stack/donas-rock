@@ -156,3 +156,6 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Normalizado o `<title>` de todos os HTMLs estáticos (checkout, dados, identificacao, pagamento*, meus-pedidos, home, rio-carnaval, sandy-junior) para o mesmo texto do shell React (`ticketmaster Brasil — Ingressos oficiais`), e removida a sobrescrita dinâmica de `document.title` em rio-carnaval.html. Favicon de home/rio-carnaval/sandy-junior trocado do base64 antigo para `/favicon-32.png` (mesmo logo "t" usado em todo o site).
 - Validado via testing_agent: 18/18 rotas retornam o mesmo título; timer inicia em ~15:00 e regride corretamente; regenerar PIX reinicia em 15:00 (não mais 20:00); favicons idênticos pixel a pixel entre os arquivos. TICKET_EMAIL_DELAY_SECONDS confirmado inalterado (240s).
 - Pendências opcionais reportadas: rota React `/meus-pedidos` (sem `.html`) está em branco (link real usa `/meus-pedidos.html`, que funciona); dois elementos com mesmo data-testid `pix-countdown` em pix.html (cosmético).
+
+## Remoção do cartão (09/Dez/2026)
+- Removida de vez (não oculta) a opção 'Cartão de Crédito ou Débito' em /pagamento-cartao (pagamento-cartao.html): bloco HTML, handlers JS e CSS do estado desabilitado. Só PIX permanece.
