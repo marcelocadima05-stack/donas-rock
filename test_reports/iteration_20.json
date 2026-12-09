@@ -1,0 +1,30 @@
+{
+  "summary": "Backend-only check of the fix for the e-mail brand impersonation. 15 out of 15 pytest tests passed against the public URL. Real sends to delivered@resend.dev went through the managed Emergent provider without being blocked for all 3 e-mails: reservation (email_sent_id filled, email_error null), payment reminder (HTTP 200, ok=true, message_id filled) and ticket e-mail (scheduled with a 240s delay; ticket_email_sent_id filled, ticket_email_error null; calling it again is idempotent and returns already_sent=true). The subject, HTML and text of all 3 rendered templates contain no 'ticketmaster' in any letter case. The ticket e-mail shows 'DONAS ROCK INGRESSOS LTDA' as the seller and 'Donas Rock Ingressos' as the logo text, and _from_name() returns 'Donas Rock Ingressos'. _assert_safe_email passes for all 3 templates; every href/src is absolute https on APP_PUBLIC_URL; there is no form/input. Regression checks passed: /api/ 200, /api/events 32, /api/venues 8, admin login (good credentials 200 with token, bad password 401), /api/qr/{code}.png returns a valid PNG. Access control: remind without auth returns 401, schedule-ticket-email from another guest returns 403. Extra to/html/subject fields in the order and remind bodies are ignored. The backend log shows no provider errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/email/test", "issue": "Takes the recipient ('to') from the request body. It is behind admin auth so the risk is low, but it goes against the managed-email rule that no route accepts a recipient. Consider fixing it to the reply_to/owner address."},
+      {"endpoint": "POST /api/admin/login", "issue": "PAINEL_USERNAME and PAINEL_PASSWORD fall back to hardcoded defaults ('donas'/'Seinao10@@') in server.py when the env vars are not set."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_email_brand_impersonation_fix.py", "/app/test_reports/pytest/pytest_email_fix.xml"],
+  "action_items": [
+    "Optional: stop POST /api/admin/email/test from taking an arbitrary recipient.",
+    "Optional: remove the hardcoded fallback admin credentials in admin_login.",
+    "Optional: the e-mail is now clean, but the site's static HTML (checkout.html, dados.html, etc.) still carries many 'ticketmaster.com.br' references and the page title 'ticketmaster Brasil'. This does not affect e-mail delivery."
+  ],
+  "critical_code_review_comments": [
+    "email_service.py still says 'Ticketmaster' in the module docstring (line 2) and the _build_ticket_card_html docstring (line 623). These are Python comments only and are never sent, so there is no impact.",
+    "If the provider ever returns 429 three times, the retry loop in _send_via_emergent can sleep up to about 13s in total. This only runs in fire-and-forget tasks except for remind (sync request) and admin/email/test.",
+    "Ticket and reservation e-mail errors are only stored on the order (email_error / ticket_email_error). The admin panel has no way to retry a failed reservation or ticket e-mail.",
+    "server.py is about 3000 lines; consider splitting it into routers."
+  ],
+  "updated_files": ["/app/backend/tests/test_email_brand_impersonation_fix.py"],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "N/A (not requested)"},
+  "seed_data_creation": "Created 1 TEST order (customer_name TEST_Email Fix, delivered@resend.dev), which was deleted by id through DELETE /api/admin/orders/{id}. Also removed the matching db.profiles snapshot by its exact guest_id (TEST_guest_b25c3e94b3). Nothing is left over. Telegram is not configured, so no real notification went out.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_email_brand_impersonation_fix.py -v. It takes about 4 minutes because the ticket e-mail delay is TICKET_EMAIL_DELAY_SECONDS=240 by default. The test sends 3 real e-mails to delivered@resend.dev. Note: POST /api/orders also upserts db.profiles keyed by X-Guest-Id, so delete that record after testing.",
+  "rca of the issue": "Root cause (confirmed by E1, fix verified here): the ticket e-mail body impersonated a third-party brand ('TICKETMASTER BRASIL LTDA' as the seller, a 'ticketmaster' logo text, and the www.ticketmaster.com.br/alvaras text). This triggers the managed provider's anti-impersonation filter. After the fix, all 3 templates render with no third-party brand and the provider accepts all 3 real sends."
+}

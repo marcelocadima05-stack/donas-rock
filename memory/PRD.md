@@ -137,3 +137,10 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 ## Reimportação (09/Dez/2026)
 - Recriados backend/.env e frontend/.env; node_modules reinstalado; deps pip OK; banco reseedado (32 eventos + 8 venues).
 - `email_init` (skill email) executado: EMERGENT_EMAIL_KEY gerenciada provisionada. Pendência: chave Resend própria do usuário.
+
+## Bug fix: bloqueio de e-mail pelo provedor (09/Dez/2026)
+- Usuário relatou que toda vez que cria uma conta e envia e-mail, recebe bloqueio do provedor (Resend/Emergent).
+- **Causa raiz**: o e-mail de ingressos (`_build_tickets_html` em `backend/email_service.py`) impersonava a marca real "Ticketmaster" no CORPO do e-mail: `RESPONSIBLE_SELLER = "TICKETMASTER BRASIL LTDA"` (exibido como responsável pela venda), texto "ticketmaster" estilizado como logo no cabeçalho de cada card, e menção a "www.ticketmaster.com.br/alvaras" no bloco de informações. Isso viola o guardrail anti-impersonação (G1) do domínio de envio compartilhado da Emergent/Resend — provavelmente o motivo do bloqueio.
+- **Correção**: `RESPONSIBLE_SELLER` agora é "DONAS ROCK INGRESSOS LTDA"; o logo do cabeçalho do ticket agora usa `_from_name()` (dinâmico, hoje "Donas Rock Ingressos"); removida a menção ao domínio ticketmaster.com.br no texto de alvarás.
+- Validado via testing_agent (15/15 pytest): os 3 e-mails reais (confirmação, ingressos, lembrete) enviados a `delivered@resend.dev` com sucesso, sem bloqueio; confirmado que "ticketmaster" não aparece mais em nenhum HTML/texto enviado; regressão de health/events/venues/admin login/QR PNG OK.
+- Itens opcionais reportados pelo testing agent (não bloqueantes): `POST /api/admin/email/test` aceita destinatário arbitrário no body (risco baixo, atrás de auth admin); credenciais padrão do painel hardcoded como fallback em `server.py`; HTMLs estáticos do site (checkout.html, dados.html etc.) ainda citam "ticketmaster.com.br" no título/rodapé — não afeta e-mail.
