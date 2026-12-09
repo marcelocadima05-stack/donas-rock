@@ -1,0 +1,34 @@
+{
+  "summary": "Backend-only validation of the per-item convenience-fee fix in the ticket email (_build_tickets_html). Confirmed each ticket card now renders its OWN item['fee'] instead of the order average (service_fee/qty). Created a new pytest suite covering: in-process _build_tickets_html rendering with 4 differing lots (690/138, 345/69, 590/118, 1450/138), legacy fallback behaviour, no 'ticketmaster' leak, POST /api/orders per-item fee persistence, light API regression, and a real end-to-end ticket email send to delivered@resend.dev. 11/11 passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "email_service._build_tickets_html", "issue": "Return type annotation says '-> tuple' but function returns a str (html_doc). Cosmetic/stale annotation only; send_ticket_email uses it as a string correctly."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_ticket_fee_per_item.py",
+    "/app/test_reports/pytest/ticket_fee.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Fix is correct and minimal: flat_tickets now carries per-item unit+fee and _build_ticket_card_html receives service_fee_str=_money(ticket_info['fee']). Verified 69/118 appear once each and 138 appears twice (690 & 1450) across the 4 cards, matching each ticket's price.",
+    "Legacy fallback (order without 'items') correctly falls back to service_fee/qty average (len(flat_tickets)!=qty branch) — preserved as intended.",
+    "Minor: _build_tickets_html annotation '-> tuple' is stale (returns str); update to '-> str' for clarity."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_ticket_fee_per_item.py (new test file)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "admin donas/Seinao10@@; test email delivered@resend.dev; X-Guest-Id header required for POST /api/orders",
+  "seed_data_creation": "Created 1 temporary order (TEST Sandy & Junior, guest TEST_guest_feefix_001) via POST /api/orders; deleted in teardown. Verified 0 leftover TEST orders afterward. No seed/reset scripts run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Core bug fix validated. Real ticket email send returned provider id 01a258a5-... (accepted, no brand-impersonation block). Per-item fee rendering confirmed via direct _build_tickets_html call (fastest path given the 240s TICKET_EMAIL_DELAY_SECONDS scheduler). If retesting the full schedule flow, call schedule-ticket-email then wait 240s, or lower TICKET_EMAIL_DELAY_SECONDS. Tests load /app/backend/.env and /app/frontend/.env via dotenv and import email_service in-process.",
+  "rca of the issue": "RCA: In _build_tickets_html, unit_fee was computed as service_fee/qty (order average) and applied to every ticket card, so an 11-ticket mixed-price order showed the same R$83 fee on all cards. FIX: each item in order['items'] now carries its own fee; flat_tickets expands per-item and _build_ticket_card_html uses ticket_info['fee']. Reproduction/validation: built an order with 4 lots of different prices/fees and asserted each card shows its matching fee (69, 118, 138, 138) and matching unit price (345, 590, 690, 1450), and that the buggy average (115,75) is absent. Fallback for legacy orders without 'items' still uses the average."
+}
