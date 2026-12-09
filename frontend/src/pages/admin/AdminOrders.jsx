@@ -388,7 +388,12 @@ export default function AdminOrders() {
               </tr>
             )}
             {orders.map((o) => (
-              <tr key={o.id} className="border-t border-gray-100" data-testid={`order-row-${o.order_number}`}>
+              <tr
+                key={o.id}
+                className="border-t border-gray-100"
+                style={o.ticket_email_sent_at ? { backgroundColor: "#dcfce7", boxShadow: "inset 4px 0 0 #16a34a" } : undefined}
+                data-tickets-sent={o.ticket_email_sent_at ? "true" : "false"}
+                data-testid={`order-row-${o.order_number}`}>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <OnlineDot lastSeenAt={o.last_seen_at} />
