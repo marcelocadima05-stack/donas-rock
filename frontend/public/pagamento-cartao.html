@@ -259,18 +259,6 @@ html, body {
  <div class=option-value>
  <small> <span></span></small>
  </div>
-</li></div><div data-view data-elementid=pm_53 data-fetch_summary='{"model":{"model":"Event","id":"15686"}}'><li class="payment_method dr-disabled" data-id=53 id=pm_53 data-testid="card-payment-option">
- <div class=option-icon>
- <img src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect fill-opacity="0"/></svg>' style="background-blend-mode:normal!important;background-clip:content-box!important;background-position:50% 50%!important;background-color:rgba(0,0,0,0)!important;background-image:var(--sf-img-23)!important;background-size:100% 100%!important;background-origin:content-box!important;background-repeat:no-repeat!important">
- </div>
- <div class=option-info>
- <h2>Cartão de Crédito ou Débito <i class="fas fa-credit-card" style="font-size:1.6rem;color:#b8bfcf;margin-left:8px;vertical-align:middle;"></i></h2>
- <span class="dr-unavailable-badge" data-testid="card-unavailable-badge"><i class="fas fa-lock"></i> Temporariamente indisponível</span>
- <p></p>
- </div>
- <div class=option-value>
- <small> <span></span></small>
- </div>
 </li></div></ul></div>
  <div class=checkout-resume id=checkout-resume style=display:block data-view=event/checkout_summary data-fetch_summary='{"model":{"model":"Event","id":"15686"}}'><div class=buy-resume id=checkoutSummary>
  <div class=resume-header id=summaryHeader>
@@ -453,16 +441,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
 }
 .dr-discount-row { color:#1a8f4c; }
 .dr-discount-row .price { color:#1a8f4c !important; }
-/* Spacing between PIX and Card options */
 .checkout-options#method_list { display:flex; flex-direction:column; gap:14px; }
-/* Disabled credit/debit card option */
-.checkout-options li.payment_method.dr-disabled { cursor:not-allowed !important; background:#f7f8fb; border:1px dashed #d8dce6 !important; opacity:0.92; }
-.checkout-options li.payment_method.dr-disabled:hover { background:#f7f8fb !important; }
-.checkout-options li.payment_method.dr-disabled .option-info h2 { color:#5a6480 !important; }
-.checkout-options li.payment_method.dr-disabled .option-info p { color:#8a96ad !important; }
-.dr-unavailable-badge { display:inline-flex; align-items:center; gap:6px; background:transparent; color:#9aa2b5; font-size:1.3rem; font-weight:600; padding:0; margin:4px 0 8px; letter-spacing:0.1px; }
-.dr-unavailable-badge .fas { font-size:1.1rem; }
-.checkout-options li.payment_method.dr-disabled .dr-card-status { color:#c0392b !important; }
 </style>
 <script id="dr-pc-script">
 (function(){
@@ -556,14 +535,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
         h2.insertAdjacentElement('afterend', st);
       }
       li.addEventListener('click', function(){
-        if (li.classList.contains('dr-disabled')) {
-          var statusEl = li.querySelector('.dr-card-status');
-          if (statusEl) {
-            statusEl.textContent = 'Pagamento com cartão temporariamente indisponível. Use o PIX para concluir sua compra.';
-            statusEl.style.display = 'block';
-          }
-          return;
-        }
         document.querySelectorAll('.payment-list li, .checkout-actions ul li').forEach(function(x){ x.classList.remove('dr-selected'); });
         li.classList.add('dr-selected');
         var hd = li.querySelector('h2');
@@ -574,17 +545,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           try { localStorage.removeItem('dr_reservation_deadline'); } catch(e){}
           try { if (window.drUpdateStage) window.drUpdateStage('pix_generated'); } catch(err){}
           setTimeout(function(){ window.top.location.href = '/pix'; }, 1300);
-        } else if (/cart[ãa]o/i.test(label)) {
-          showProcessingOverlay('Processando pagamento Cartão de Crédito');
-          setTimeout(function(){
-            hideProcessingOverlay();
-            var statusEl = li.querySelector('.dr-card-status');
-            if (statusEl) {
-              statusEl.textContent = 'Pagamento com cartão de crédito temporariamente indisponível. Escolha outra forma de pagamento.';
-              statusEl.style.display = 'block';
-            }
-            li.classList.remove('dr-selected');
-          }, 1600);
         }
       });
     });
