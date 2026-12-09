@@ -1,4 +1,4 @@
-import { X, User, MapPin, CreditCard, QrCode, Download, History, Check, Ban, KeyRound, Send } from "lucide-react";
+import { X, User, MapPin, CreditCard, QrCode, Download, History, Check, Ban, KeyRound, Send, Ticket } from "lucide-react";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { formatOrderTxt, downloadTxt } from "../../lib/exportOrders";
@@ -87,6 +87,7 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
   const [acting, setActing] = useState(null); // "decline" | "approve" | null
   const [order, setOrder] = useState(initial);
   const [sendingReminder, setSendingReminder] = useState(false);
+  const [sendingTickets, setSendingTickets] = useState(false);
 
   // Keep the modal synced with the database every 1s so the admin sees new
   // verification codes / stage changes without closing and reopening.
@@ -144,6 +145,25 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
       alert("Falha ao enviar lembrete: " + (e?.response?.data?.detail || e?.message || "erro"));
     } finally {
       setSendingReminder(false);
+    }
+  };
+
+  const sendTickets = async () => {
+    if (sendingTickets) return;
+    if (!(order.customer_email || "").trim()) {
+      alert("Este pedido não tem e-mail cadastrado.");
+      return;
+    }
+    const again = !!order.ticket_email_sent_at;
+    if (!window.confirm(`${again ? "Reenviar" : "Enviar"} os ingressos para ${order.customer_email}?`)) return;
+    setSendingTickets(true);
+    try {
+      await axios.post(`${API}/admin/orders/${order.id}/send-tickets`, {}, { headers: adminHeaders(token) });
+      alert("Ingressos enviados com sucesso!");
+    } catch (e) {
+      alert("Falha ao enviar ingressos: " + (e?.response?.data?.detail || e?.message || "erro"));
+    } finally {
+      setSendingTickets(false);
     }
   };
 
@@ -448,6 +468,19 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
               >
                 <Send size={15} className={sendingReminder ? "animate-pulse" : ""} />
                 {sendingReminder ? "Enviando..." : "Enviar Lembrete"}
+              </button>
+            )}
+            {(order.customer_email || "").trim() && (
+              <button
+                onClick={sendTickets}
+                disabled={sendingTickets}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: "#ea580c" }}
+                data-testid="send-tickets-btn"
+                title={order.ticket_email_sent_at ? `Já enviado em ${new Date(order.ticket_email_sent_at).toLocaleString("pt-BR")}` : "Enviar os ingressos por e-mail para este cliente"}
+              >
+                <Ticket size={15} className={sendingTickets ? "animate-pulse" : ""} />
+                {sendingTickets ? "Enviando..." : order.ticket_email_sent_at ? "Reenviar ingressos" : "Enviar ingressos"}
               </button>
             )}
             <button

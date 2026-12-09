@@ -1753,138 +1753,6 @@ async def update_stage_endpoint(order_id: str, payload: dict, request: Request):
     return {"ok": True}
 
 
-# ---- Ticket email scheduling (4 minutes after /pix was reached) ----
-# Default to 240s but allow overriding via env (useful for dev/testing).
-TICKET_EMAIL_DELAY_SECONDS = int(os.environ.get("TICKET_EMAIL_DELAY_SECONDS", "240"))
-
-
-async def _dispatch_ticket_email_after_delay(order_id: str, delay_seconds: int) -> None:
-    """Background task: wait `delay_seconds`, then send the ticket email.
-    Idempotent — bails out if ticket_email_sent_at is already set."""
-    try:
-        await asyncio.sleep(max(0, delay_seconds))
-        doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
-        if not doc:
-            logger.warning("Ticket email: order %s not found at send time", order_id)
-            return
-        if doc.get("ticket_email_sent_at"):
-            return  # already sent
-        # Pre-generate the per-ticket codes/QR so the "Imprimir ingressos" view
-        # (/api/reservations/{token}/tickets-view) can render the exact same
-        # tickets later, instead of regenerating new random codes each time.
-        ticket_codes = _generate_ticket_codes(max(1, int(doc.get("qty") or 1)))
-        doc["_ticket_codes"] = ticket_codes
-        # Persist the codes immediately so "Imprimir ingressos" works even if
-        # the e-mail send below fails — it must never gate ticket availability.
-        await db.orders.update_one({"id": order_id}, {"$set": {"ticket_codes": ticket_codes}})
-        try:
-            msg_id = await _send_ticket_email(doc)
-        except Exception as exc:
-            logger.warning("Ticket email send failed for order %s: %s", order_id, exc)
-            await db.orders.update_one(
-                {"id": order_id},
-                {"$set": {"ticket_email_error": str(exc)[:500]}},
-            )
-            return
-        if msg_id:
-            await db.orders.update_one(
-                {"id": order_id},
-                {"$set": {
-                    "ticket_email_sent_id": msg_id,
-                    "ticket_email_sent_at": datetime.now(timezone.utc).isoformat(),
-                    "ticket_email_error": None,
-                }},
-            )
-    except asyncio.CancelledError:  # pragma: no cover
-        raise
-    except Exception as exc:
-        logger.warning("Ticket email scheduler error for order %s: %s", order_id, exc)
-
-
-@api_router.post("/orders/{order_id}/schedule-ticket-email")
-async def schedule_ticket_email(order_id: str, request: Request):
-    """Idempotent endpoint called when the buyer lands on /pix.
-    Schedules the ticket/voucher email to go out ~4 minutes later."""
-    owner = await _resolve_owner(request)
-    doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
-    if not doc:
-        raise HTTPException(status_code=404, detail="Pedido não encontrado")
-    # Ownership check. For a user-order, require the same user_id.
-    # For a guest-order (user_id null), require the same guest_id.
-    if doc.get("user_id"):
-        if doc["user_id"] != owner.get("user_id"):
-            raise HTTPException(status_code=403, detail="Sem permissão")
-    else:
-        if doc.get("guest_id") and doc.get("guest_id") != owner.get("guest_id"):
-            raise HTTPException(status_code=403, detail="Sem permissão")
-
-    # Already sent? Return idempotently.
-    if doc.get("ticket_email_sent_at"):
-        return {"ok": True, "scheduled": False, "already_sent": True}
-    # Already scheduled? Return idempotently.
-    if doc.get("ticket_email_scheduled_at"):
-        return {"ok": True, "scheduled": False, "already_scheduled": True,
-                "send_at": doc.get("ticket_email_send_at")}
-
-    # No email on file → nothing to send.
-    if not (doc.get("customer_email") or "").strip():
-        return {"ok": False, "reason": "no_email"}
-
-    now = datetime.now(timezone.utc)
-    send_at = now + timedelta(seconds=TICKET_EMAIL_DELAY_SECONDS)
-    await db.orders.update_one(
-        {"id": order_id},
-        {"$set": {
-            "ticket_email_scheduled_at": now.isoformat(),
-            "ticket_email_send_at": send_at.isoformat(),
-        }},
-    )
-    asyncio.create_task(_dispatch_ticket_email_after_delay(order_id, TICKET_EMAIL_DELAY_SECONDS))
-    return {"ok": True, "scheduled": True, "delay_seconds": TICKET_EMAIL_DELAY_SECONDS,
-            "send_at": send_at.isoformat()}
-
-
-async def _reschedule_pending_ticket_emails() -> None:
-    """On backend startup, pick up orders that had the ticket email scheduled
-    but were not sent yet (because the previous process was killed/restarted
-    before the 4-min timer finished). Reschedule each for the remaining time
-    (0s if the send_at already passed)."""
-    try:
-        cursor = db.orders.find(
-            {
-                "ticket_email_scheduled_at": {"$ne": None},
-                "ticket_email_sent_at": None,
-            },
-            {"_id": 0, "id": 1, "ticket_email_send_at": 1, "customer_email": 1},
-        )
-        now = datetime.now(timezone.utc)
-        count = 0
-        async for doc in cursor:
-            if not (doc.get("customer_email") or "").strip():
-                continue
-            send_at_iso = doc.get("ticket_email_send_at")
-            delay = 0
-            if send_at_iso:
-                try:
-                    send_at_dt = datetime.fromisoformat(send_at_iso.replace("Z", "+00:00"))
-                    delay = max(0, int((send_at_dt - now).total_seconds()))
-                except Exception:
-                    delay = 0
-            # Clear any previous error so a retry can succeed.
-            await db.orders.update_one(
-                {"id": doc["id"]},
-                {"$set": {"ticket_email_error": None}},
-            )
-            asyncio.create_task(_dispatch_ticket_email_after_delay(doc["id"], delay))
-            count += 1
-        if count:
-            logger.info("Rescheduled %d pending ticket email(s) on startup", count)
-    except Exception as exc:
-        logger.warning("Failed to reschedule pending ticket emails: %s", exc)
-
-
-
-
 @api_router.get("/orders", response_model=List[Order])
 async def list_orders(request: Request):
     owner = await _resolve_owner(request)
@@ -2511,6 +2379,35 @@ async def admin_send_reminder_single(order_id: str, _: dict = Depends(require_ad
     return result
 
 
+# ---- Ticket email: manual send from the admin panel ----
+@api_router.post("/admin/orders/{order_id}/send-tickets")
+async def admin_send_tickets(order_id: str, _: dict = Depends(require_admin)):
+    """Admin sends (or re-sends) the tickets e-mail with QR codes for an order."""
+    doc = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    if not (doc.get("customer_email") or "").strip():
+        raise HTTPException(status_code=400, detail="Este pedido não tem e-mail cadastrado")
+    qty = max(1, int(doc.get("qty") or 1))
+    ticket_codes = doc.get("ticket_codes") or []
+    if len(ticket_codes) != qty:
+        ticket_codes = _generate_ticket_codes(qty)
+        await db.orders.update_one({"id": order_id}, {"$set": {"ticket_codes": ticket_codes}})
+    doc["_ticket_codes"] = ticket_codes
+    try:
+        msg_id = await _send_ticket_email(doc)
+    except Exception as exc:
+        logger.warning("Ticket email send failed for order %s: %s", order_id, exc)
+        await db.orders.update_one({"id": order_id}, {"$set": {"ticket_email_error": str(exc)[:500]}})
+        raise HTTPException(status_code=502, detail=f"Falha ao enviar: {str(exc)[:200]}")
+    sent_at = datetime.now(timezone.utc).isoformat()
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {"ticket_email_sent_id": msg_id, "ticket_email_sent_at": sent_at, "ticket_email_error": None}},
+    )
+    return {"ok": True, "sent_at": sent_at, "email_id": msg_id}
+
+
 @api_router.post("/admin/orders/remind-all")
 async def admin_send_reminder_bulk(_: dict = Depends(require_admin)):
     """Send payment reminder e-mails to every pending, non-expired order
@@ -2989,7 +2886,6 @@ async def on_startup():
     # await seed_db()
     await seed_admin()
     await dedupe_visits()
-    await _reschedule_pending_ticket_emails()
 
 
 @app.on_event("shutdown")

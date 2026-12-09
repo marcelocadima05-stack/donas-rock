@@ -685,32 +685,6 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       });
     } catch(e){}
 
-    // === Schedule ticket email (sent ~4 minutes after we land on /pix) ===
-    // Fire-and-forget. Backend is idempotent — safe to call multiple times.
-    function scheduleTicketEmail(orderBackendId) {
-      if (!orderBackendId) return;
-      try {
-        var guestId = '';
-        try { guestId = localStorage.getItem('dr_guest_id') || ''; } catch(e){}
-        fetch(window.location.origin + '/api/orders/' + encodeURIComponent(orderBackendId) + '/schedule-ticket-email', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Guest-Id': guestId,
-          },
-        }).catch(function(){});
-      } catch(e){}
-    }
-    // Reuse the SAME promise that ensureOrderCreated() uses — no duplicate order.
-    try {
-      ensureOrderCreated().then(function(o){
-        var id = (o && o.id) || null;
-        if (!id) {
-          try { id = localStorage.getItem('dr_order_backend_id'); } catch(e){}
-        }
-        if (id) scheduleTicketEmail(id);
-      });
-    } catch(e){}
     var now = new Date();
     var deadline = new Date(now.getTime() + 15*60*1000); // 15 min
     function fmtDateLong(d){
