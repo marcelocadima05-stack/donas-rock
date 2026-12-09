@@ -1,0 +1,18 @@
+{
+  "summary": "Verified the fix that keeps PIX GERADO and PIX COPIADOS stats counted once a stage is reached (based on stage_history). Backend: 3/3 pytest tests pass. A single order was taken through generated -> copied -> generated, then copied 3x, generated 3x and alternated 2x. It counts exactly once in both cards (count 1, total = order total), and the copied card never drops to 0 after a regenerate. payment_stage reflects the latest stage. ui_status=gerado returns the order and ui_status=copiado does not. Two orders (A copied then regenerated, B only generated) give copied=1/total A and generated=2/total A+B. An order that was copied and then switched to card_processing stays counted. UI: on /donaspainel/pedidos the row badge shows GERADO while the PIX COPIADOS card includes the order (R$ 2.991,30 = 777 test order + 2214,30 from the real BRENO order, which was also copied then regenerated). All test orders were deleted by id.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_pix_stats_sticky.py", "/app/test_reports/pytest/pytest_pix_sticky.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Stats are now history-based (ever reached). The ui_status filters 'gerado'/'copiado' are still based on the current stage, as intended. As a result the card counts and the filtered row counts can differ, which is expected behaviour.",
+    "Stats load all matching docs with to_list(10000) and sum them in Python. A $group aggregation would scale better as the order count grows.",
+    "POST /orders/{id}/stage uses asyncio.create_task, so the stage is persisted asynchronously. Clients and tests need a short delay before reading the stats."
+  ],
+  "updated_files": ["/app/backend/tests/test_pix_stats_sticky.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None kept. Temporary TEST_QA Sticky orders were created and deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run test_pix_stats_sticky.py with -p no:xdist. The tests compare stats before and after (deltas), so running them in parallel would interfere. Stage updates are async, so the tests sleep 1.5s after each stage POST."
+}
