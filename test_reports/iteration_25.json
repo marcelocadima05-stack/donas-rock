@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only test of the new standard spinner overlay on the 'Ainda não pagou? Gerar novo código PIX' click on /pix.html. Tested two ways: /pix.html on its own at desktop 1920x1080, and the /pix React iframe route at mobile 390x844. Everything requested passed. 1) Clicking generate-new-pix-link shows data-testid=pix-regenerating-overlay within 1s. It contains .dr-po-spin (88x88, 50% radius, top border #0a47e1, other borders rgba(10,71,225,.18), animation dr-spin), the title 'Aguarde um momento' (#222) and the subtitle 'Gerando novo código PIX...' (#5a6480), on a rgba(255,255,255,.92) backdrop with z-index 99999. Its CSS string is byte-identical to the overlay on pagamento-cartao.html and pagamento-final.html. 2) The page reloaded 1.16s after the click. Afterwards the overlay is gone, the title is back to 'Aguardando pagamento', the QR and copy cards are visible again and the countdown is reset to 'Expira em 19:58'. 3) The POST /api/orders/{id}/stage call with body {\"stage\":\"pix_generated\",\"regenerated\":true} fired 0.02s after the click, before the reload. This was checked with a fake dr_order_backend_id and that route intercepted and mocked in Playwright, so no real order was touched. 4) Regression checks: a fresh order's countdown starts at 'Expira em 19:58' (20 minutes). The expired subtitle matches the required text exactly. No 'Imprimir ingressos' button is visible. The generate link is visible when expired.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "observations": [
+    "After regeneration the order number and QR SVG were the same as before. The order number is kept in localStorage dr_order_id, and the PIX payload is built from the admin PIX key, the amount and the txid, so the same order produces the same code. The countdown and timer are fresh. If the user expects a different PIX code each time, the txid would need to change on every regeneration. This is a product decision, not a bug.",
+    "After the reload, the normal on-load drUpdateStage('pix_generated') call (regenerated:false) also fires, so each regeneration sends 2 stage POSTs. iteration_24 already covered the backend handling of this, so it should be harmless.",
+    "The existing 'Imprimir resumo da compra' link from the original Ticketmaster markup is still visible in the order details area. It is not the removed 'Imprimir ingressos' button."
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "pix.html duplicates the dr-processing-overlay style string from pagamento-cartao.html and pagamento-final.html. Consider moving it into a shared helper in dr-auth.js, e.g. window.drShowProcessingOverlay(title, sub)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None. The stage endpoint was mocked with Playwright route.fulfill using the fake order id TEST_fakeorder123. No real orders were created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To test the regenerate flow without touching real data: set localStorage dr_order_backend_id to a fake id, intercept **/api/orders/** with page.route, call window.drShowTicketsReady(), then click [data-testid=generate-new-pix-link]. On the /pix React route, use the frame whose url contains pix.html."
+}

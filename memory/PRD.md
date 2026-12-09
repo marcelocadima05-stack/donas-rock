@@ -159,3 +159,11 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 
 ## Remoção do cartão (09/Dez/2026)
 - Removida de vez (não oculta) a opção 'Cartão de Crédito ou Débito' em /pagamento-cartao (pagamento-cartao.html): bloco HTML, handlers JS e CSS do estado desabilitado. Só PIX permanece.
+
+## Envio manual de ingressos + ajustes PIX (09/Dez/2026, sessão atual)
+- Envio automático de ingressos (4min após PIX) removido; envio agora é manual, via botão "Enviar ingressos" no modal "Exibir" do pedido no painel admin. Linha do pedido fica verde após envio (persistido em ticket_email_sent_at).
+- Timer do PIX para o cliente aumentado de 15 para 20 minutos (apenas frontend; expiração real do backend continua 30min).
+- Mensagem de PIX expirado alterada para: "Caso já tenha efetuado o pagamento, pedimos que verifique seu e-mail, pois os ingressos serão enviados diretamente para o endereço informado." Botão "Imprimir ingressos" removido; "Ainda não pagou? Gerar novo código PIX" mantido.
+- Bug fix: estatísticas "PIX gerado"/"PIX copiados" do painel agora contam por histórico (stage_history), não pelo status atual — regenerar PIX depois de copiar não derruba mais o contador de copiados; cada pedido conta uma vez por métrica. Filtro "COPIADO" na lista de pedidos continua pelo status atual (última atividade).
+- UX: clique em "Gerar novo código PIX" (página expirada) agora mostra o overlay padrão "Aguarde um momento" (spinner circular, mesmo estilo de /pagamento-cartao e /pagamento-final) em vez do texto azul antigo, enquanto atualiza o stage no backend (tempo real no painel) e recarrega com um PIX novo em ~1s.
+- Testado via testing_agent (iteration_24 e iteration_25): estatísticas históricas 3/3 pytest OK; overlay/reload/stage-update 100% frontend OK; regressões de 20min, legenda expirada e botão imprimir removido confirmadas.
