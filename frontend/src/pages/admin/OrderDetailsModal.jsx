@@ -413,7 +413,7 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
               <ol className="space-y-2 py-1" data-testid="stage-history">
                 {order.stage_history.map((h, idx) => {
                   const col = STAGE_COLORS[h.stage] || { bg: "#e5e7eb", fg: "#374151" };
-                  const label = STAGE_LABELS[h.stage] || h.stage;
+                  const label = h.regenerated ? "Novo PIX gerado" : (STAGE_LABELS[h.stage] || h.stage);
                   const when = h.at
                     ? new Date(h.at).toLocaleString("pt-BR")
                     : "";

@@ -842,7 +842,24 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
             newPixLink.setAttribute('data-testid', 'generate-new-pix-link');
             newPixLink.textContent = 'Ainda não pagou? Gerar novo código PIX';
             newPixLink.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;padding:0;font-size:1.2rem;color:#8a96ad;text-decoration:underline;cursor:pointer;';
-            newPixLink.addEventListener('click', function(){ window.drRegeneratePix(); });
+            newPixLink.addEventListener('click', function(){
+              if (newPixLink.getAttribute('data-busy')) return;
+              newPixLink.setAttribute('data-busy','1');
+              newPixLink.textContent = 'Gerando novo código PIX...';
+              var ov = document.createElement('div');
+              ov.setAttribute('data-testid','pix-regenerating-overlay');
+              ov.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:99999;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;color:#0a47e1;';
+              ov.textContent = 'Gerando novo código PIX...';
+              document.body.appendChild(ov);
+              var done = false;
+              function reload(){ if (done) return; done = true; window.location.reload(); }
+              var t0 = Date.now();
+              var p = (window.drUpdateStage ? window.drUpdateStage('pix_generated', true) : Promise.resolve(null));
+              Promise.resolve(p).then(function(){
+                setTimeout(reload, Math.max(0, 1000 - (Date.now() - t0)));
+              });
+              setTimeout(reload, 3000);
+            });
             titleWrap.appendChild(newPixLink);
           }
           if (newPixLink){ newPixLink.style.display = 'block'; }

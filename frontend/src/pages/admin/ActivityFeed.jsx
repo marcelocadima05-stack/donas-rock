@@ -21,6 +21,11 @@ const KIND_META = {
     label: "PIX gerado",
     bg: "#f59e0b",
   },
+  pix_regenerated: {
+    icon: CreditCard,
+    label: "Novo PIX gerado",
+    bg: "#f97316",
+  },
   pix_copied: {
     icon: Copy,
     label: "PIX copiado",

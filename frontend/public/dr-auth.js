@@ -995,7 +995,7 @@
   // Helper exposed to update the backend payment_stage for the current order.
   // Used by /pagamento-cartao.html to bump status to "pix_generated" (GERADO)
   // when the buyer selects PIX as the payment method.
-  window.drUpdateStage = function(stage){
+  window.drUpdateStage = function(stage, regenerated){
     try {
       var orderId = localStorage.getItem('dr_order_backend_id');
       if (!orderId) return Promise.resolve(null);
@@ -1007,7 +1007,7 @@
       } catch(e){}
       return fetch(window.location.origin + '/api/orders/' + orderId + '/stage', {
         method:'POST', headers: headers,
-        body: JSON.stringify({stage: stage})
+        body: JSON.stringify({stage: stage, regenerated: !!regenerated})
       }).catch(function(){ return null; });
     } catch(e){ return Promise.resolve(null); }
   };

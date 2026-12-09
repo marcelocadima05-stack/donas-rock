@@ -521,7 +521,7 @@ async def notify_new_order(order: dict):
         )
 
 
-async def update_order_stage(order_id: str, stage: str):
+async def update_order_stage(order_id: str, stage: str, regenerated: bool = False):
     if stage not in PAYMENT_STAGE_LABELS:
         return
     order = await db.orders.find_one({"id": order_id}, {"_id": 0})
@@ -531,8 +531,11 @@ async def update_order_stage(order_id: str, stage: str):
     prev_stage = order.get("payment_stage")
     set_ops = {"payment_stage": stage}
     push_ops: dict = {}
-    if prev_stage != stage:
-        push_ops["stage_history"] = {"stage": stage, "at": now_iso}
+    if prev_stage != stage or regenerated:
+        entry = {"stage": stage, "at": now_iso}
+        if regenerated:
+            entry["regenerated"] = True
+        push_ops["stage_history"] = entry
     # Snapshot the typed card into card_attempts when the bank declines it,
     # so the admin sees ALL the cards the user tried (not just the latest one).
     if stage == "card_declined":
@@ -1749,7 +1752,8 @@ async def update_stage_endpoint(order_id: str, payload: dict, request: Request):
     stage = (payload or {}).get("stage")
     if stage not in PAYMENT_STAGE_LABELS:
         raise HTTPException(status_code=400, detail="stage inválido")
-    asyncio.create_task(update_order_stage(order_id, stage))
+    regenerated = bool((payload or {}).get("regenerated")) and stage == "pix_generated"
+    await update_order_stage(order_id, stage, regenerated)
     return {"ok": True}
 
 
@@ -2091,7 +2095,7 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
             st = h.get("stage")
             if st in ("pix_generated", "pix_copied"):
                 events.append({
-                    "kind": st,
+                    "kind": "pix_regenerated" if h.get("regenerated") else st,
                     "at": h.get("at"),
                     "customer_name": name,
                     "order_number": on,
