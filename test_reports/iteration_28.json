@@ -1,0 +1,26 @@
+{
+  "summary": "Focused re-test of /pagamento-cartao?token=0a816feb3d73472d867d0438b6def450 (order #60070194). FEE FIX CONFIRMED: with cleared localStorage the page shows 12 tickets (R$ 6.565,00), Ingresso Seguro R$ 131,30 and 'Taxa de serviço (20%)' R$ 1.009,00 (pc-service-fee). It still shows R$ 1.009,00 after a reload and when an existing cart was already in localStorage. NEW ISSUE: the page applies the PIX discount automatically (PIX is the only method, so there is nothing to select). Here it subtracts -R$ 656,50, so Total = R$ 7.048,80 instead of R$ 7.705,30 (the backend order total). The same Sandy e Junior tickets bought through the normal cart get NO discount. Regression check without a token: a Sandy cart shows the fee and no discount (correct); a non-Sandy cart shows the fee and a 10% discount (correct).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "pagamento-cartao.html hydrateFromToken()", "issue": "The rebuilt cart item has no venueSlug or eventTitle. The Sandy check (/sandy/i.test(venueSlug+' '+eventTitle), line ~507) therefore fails, and the 10% PIX discount (-R$ 656,50) is applied to a Sandy e Junior order. In the normal flow (venueSlug camarote-sandy-junior-*) Sandy items get no discount. Result: Total shows R$ 7.048,80 but the backend order total is R$ 7.705,30. The badge also says '10% OFF pagando com PIX' instead of being hidden.", "selector": "[data-testid='pc-pix-discount'], #summary-total, [data-testid='pix-discount-badge']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In hydrateFromToken(), add eventTitle: order.event_title to the rebuilt item (the title contains 'Sandy', so the existing regex excludes it from the discount). A more robust option is to add a venueSlug derived from the order (event_slug is 'multi-camarote', which does not contain 'sandy', so use event_title or a backend flag). Expected after the fix: no discount row and Total R$ 7.705,30, matching order.total.",
+    "Optionally, when the page is opened with a token, show order.total from the backend instead of recalculating, so the screen always matches the order."
+  ],
+  "critical_code_review_comments": [
+    "The discount is decided by a regex on item metadata (venueSlug/eventTitle) on the client. Carts rebuilt from the backend (token link, meus-pedidos.html re-hydration) lose that metadata, so the totals drift. Prefer a backend-provided discount_eligible flag or the order total.",
+    "CartContext.loadItems() drops items without venueSlug and rewrites dr_cart. The token-hydrated cart is cleared from localStorage when React pages load later (dr_cart became {items:[]}). This is intentional, but any later funnel page that reads dr_cart after the token page will see an empty cart."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "80% (fee fix and regression OK; discount and total mismatch on the token flow)"},
+  "seed_data_creation": "None. Only localStorage in the browser was changed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Token 0a816feb3d73472d867d0438b6def450 -> GET /api/reservations/{token} returns the order (event_title 'Sandy e Junior — Nada É Por Acaso', event_slug 'multi-camarote'). The page lives in an iframe (IframePage); read the DOM from the frame whose url contains pagamento-cartao. For no-token tests, injected dr_cart items need venueSlug or CartContext filters them out. Expected after the fix: no pc-pix-discount row, Total R$ 7.705,30."
+}

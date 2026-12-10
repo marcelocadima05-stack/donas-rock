@@ -590,7 +590,9 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
           ticket: (order.sector_name || '').split(' - ').slice(1).join(' - ') || order.sector_name || '',
           unit: order.qty > 0 ? (order.subtotal / order.qty) : order.subtotal,
           fee: order.qty > 0 ? ((order.service_fee || 0) / order.qty) : (order.service_fee || 0),
-          qty: order.qty || 1
+          qty: order.qty || 1,
+          eventTitle: order.event_title || '',
+          venueSlug: order.event_slug || ''
         }],
         event_meta: {
           slug: order.event_slug, title: order.event_title,
