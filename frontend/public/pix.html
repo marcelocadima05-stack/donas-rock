@@ -681,6 +681,37 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       });
     } catch(e){}
 
+    // Poll the order's own status so that if the admin confirms payment
+    // (sends the tickets e-mail) WHILE the buyer is still looking at this
+    // page, it flips to the "Pagamento confirmado" screen in real time —
+    // no PIX/QR code is shown anymore once that happens.
+    function checkPaymentConfirmed(){
+      if (window.__drPaid) { try { clearInterval(window.__drPayCheckInterval); } catch(e){} return; }
+      var orderId = null, guestId = '', tok = '';
+      try {
+        orderId = localStorage.getItem('dr_order_backend_id');
+        guestId = localStorage.getItem('dr_guest_id') || '';
+        tok = localStorage.getItem('dr_token') || '';
+      } catch(e){}
+      if (!orderId) return;
+      var headers = {'X-Guest-Id': guestId};
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      fetch(window.location.origin + '/api/orders/' + orderId, {headers: headers})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(o){
+          if (!o) return;
+          if (o.status === 'paid' || o.ticket_email_sent_at) {
+            var rt = o.reservation_token;
+            if (!rt) { try { rt = localStorage.getItem('dr_reservation_token'); } catch(e){} }
+            if (window.drShowPaymentConfirmed) window.drShowPaymentConfirmed(rt);
+            try { clearInterval(window.__drPayCheckInterval); } catch(e){}
+          }
+        })
+        .catch(function(){});
+    }
+    checkPaymentConfirmed();
+    window.__drPayCheckInterval = setInterval(checkPaymentConfirmed, 4000);
+
     var now = new Date();
     var deadline = new Date(now.getTime() + 20*60*1000); // 20 min
     function fmtDateLong(d){
@@ -711,6 +742,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     var advice = document.querySelector('.advice.PENDING h1');
     var ipaidBtn = document.getElementById('ipaid');
     function tick(){
+      if (window.__drPaid) return;
       var diff = endTs - Date.now();
       var badge = document.getElementById('dr-countdown');
       if (!badge) return;
@@ -883,6 +915,45 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
             titleWrap.appendChild(newPixLink);
           }
           if (newPixLink){ newPixLink.style.display = 'block'; }
+        };
+
+        // Called once the admin confirms the PIX was really paid (by sending
+        // the tickets e-mail from the admin panel). Overrides whatever state
+        // the page was in (waiting or expired) with a final "Pagamento
+        // confirmado" screen + a real "Imprimir ingressos" button.
+        window.drShowPaymentConfirmed = function(reservationToken){
+          if (document.getElementById('dr-print-tickets-btn')) return; // already shown
+          window.__drPaid = true;
+          var title = document.getElementById('dr-pix-main-title');
+          var subtitle = document.getElementById('dr-pix-main-subtitle');
+          var qrBox = document.querySelector('.dr-pix-qr');
+          var infoBox = document.querySelector('.dr-pix-info');
+          var newPixLink3 = document.getElementById('dr-new-pix-link');
+          var copyBtn = document.getElementById('dr-copy-code');
+          var ipaidBtn3 = document.getElementById('dr-ipaid');
+          if (title){ title.textContent = 'Pagamento confirmado!'; title.style.setProperty('color', '#0a7a3d', 'important'); }
+          if (subtitle){ subtitle.textContent = 'Seu pagamento foi confirmado e os ingressos já foram enviados para o seu e-mail.'; }
+          if (qrBox){ qrBox.style.display = 'none'; }
+          if (infoBox){ infoBox.style.display = 'none'; }
+          if (newPixLink3){ newPixLink3.style.display = 'none'; }
+          if (copyBtn){ copyBtn.style.pointerEvents='none'; copyBtn.style.opacity='.5'; }
+          if (ipaidBtn3){ ipaidBtn3.style.pointerEvents='none'; ipaidBtn3.style.opacity='.5'; }
+          var titleWrap2 = document.getElementById('dr-pix-main-title') ? document.getElementById('dr-pix-main-title').parentElement : null;
+          if (titleWrap2){
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'dr-print-tickets-btn';
+            btn.setAttribute('data-testid', 'print-tickets-button');
+            btn.textContent = 'Imprimir ingressos';
+            btn.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin:14px auto 0;padding:12px 30px;background:#0a7a3d;color:#fff;border:0;border-radius:999px;font-size:1.3rem;font-weight:700;cursor:pointer;';
+            btn.addEventListener('click', function(){
+              var rt = reservationToken;
+              if (!rt) { try { rt = localStorage.getItem('dr_reservation_token'); } catch(e){} }
+              if (!rt) { alert('Não foi possível localizar seus ingressos. Atualize a página e tente novamente.'); return; }
+              window.open(window.location.origin + '/api/reservations/' + encodeURIComponent(rt) + '/tickets-view', '_blank');
+            });
+            titleWrap2.appendChild(btn);
+          }
         };
 
         // Resets the 20-min countdown and restores the "Aguardando pagamento"

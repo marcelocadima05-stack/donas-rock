@@ -1605,20 +1605,24 @@ async def get_reservation_tickets_view(token: str):
 """
     anchor = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f6;padding:24px 0;">\n  <tr><td align="center">'
     html_body = html_body.replace(anchor, anchor + "\n    " + print_bar, 1)
-    pending_notice = (
-        '<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" '
-        'style="max-width:720px;width:100%;margin:0 auto 24px;font-family:Arial,Helvetica,sans-serif;">'
-        '<tr><td style="padding:14px 18px;background:#fff8e6;border:1px solid #f0d998;border-radius:8px;'
-        'font-size:12px;color:#7a5c00;line-height:1.5;">'
-        '<strong>Atenção:</strong> este ingresso só é válido na entrada do evento se o pagamento tiver sido '
-        'efetivamente confirmado. Ingressos com pagamento pendente ou não identificado não garantem acesso ao evento.'
-        '</td></tr></table>'
-    )
-    tail_anchor = "</td></tr>\n</table>\n</body></html>"
-    if tail_anchor in html_body:
-        html_body = html_body.replace(tail_anchor, pending_notice + tail_anchor, 1)
-    else:
-        html_body = html_body.replace("</body></html>", pending_notice + "</body></html>", 1)
+    # Only show the "payment not yet confirmed" disclaimer when it's actually
+    # true — once the admin has sent the tickets e-mail (= confirmed payment),
+    # this link always reflects a real, paid order.
+    if not doc.get("ticket_email_sent_at"):
+        pending_notice = (
+            '<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" '
+            'style="max-width:720px;width:100%;margin:0 auto 24px;font-family:Arial,Helvetica,sans-serif;">'
+            '<tr><td style="padding:14px 18px;background:#fff8e6;border:1px solid #f0d998;border-radius:8px;'
+            'font-size:12px;color:#7a5c00;line-height:1.5;">'
+            '<strong>Atenção:</strong> este ingresso só é válido na entrada do evento se o pagamento tiver sido '
+            'efetivamente confirmado. Ingressos com pagamento pendente ou não identificado não garantem acesso ao evento.'
+            '</td></tr></table>'
+        )
+        tail_anchor = "</td></tr>\n</table>\n</body></html>"
+        if tail_anchor in html_body:
+            html_body = html_body.replace(tail_anchor, pending_notice + tail_anchor, 1)
+        else:
+            html_body = html_body.replace("</body></html>", pending_notice + "</body></html>", 1)
     return Response(content=html_body, media_type="text/html")
 
 
@@ -2411,10 +2415,21 @@ async def admin_send_tickets(order_id: str, _: dict = Depends(require_admin)):
         await db.orders.update_one({"id": order_id}, {"$set": {"ticket_email_error": str(exc)[:500]}})
         raise HTTPException(status_code=502, detail=f"Falha ao enviar: {str(exc)[:200]}")
     sent_at = datetime.now(timezone.utc).isoformat()
-    await db.orders.update_one(
-        {"id": order_id},
-        {"$set": {"ticket_email_sent_id": msg_id, "ticket_email_sent_at": sent_at, "ticket_email_error": None}},
-    )
+    set_ops = {"ticket_email_sent_id": msg_id, "ticket_email_sent_at": sent_at, "ticket_email_error": None}
+    # Sending the tickets is the admin's manual confirmation that the PIX was
+    # actually paid — mark the order "paid" too (same effect as the separate
+    # "Marcar como PAGO" button), so /pix.html can show the customer a
+    # "Pagamento confirmado" screen and the admin dashboard's "PAGO" filter
+    # and revenue totals pick this order up.
+    was_already_paid = doc.get("status") == "paid"
+    if not was_already_paid:
+        set_ops["status"] = "paid"
+        set_ops["paid_at"] = sent_at
+        if not doc.get("payment_method"):
+            set_ops["payment_method"] = "manual"
+    await db.orders.update_one({"id": order_id}, {"$set": set_ops})
+    if not was_already_paid:
+        asyncio.create_task(update_order_stage(order_id, "paid"))
     return {"ok": True, "sent_at": sent_at, "email_id": msg_id}
 
 
