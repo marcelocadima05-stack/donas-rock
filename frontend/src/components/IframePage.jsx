@@ -8,6 +8,11 @@ import { useEffect, useState } from "react";
 export default function IframePage({ src, title, testId, subtitle = "Carregando o último endereço utilizado", showLoader = true }) {
   const [loaded, setLoaded] = useState(!showLoader);
   const [v] = useState(() => Date.now());
+  // Forward the current page's query string (e.g. ?token=xxx from an email
+  // link) into the iframe, so pages like pagamento-cartao.html that read
+  // their own window.location.search still receive it.
+  const [search] = useState(() => window.location.search || "");
+  const iframeSrc = `${src}${search ? `${search}&v=${v}` : `?v=${v}`}`;
 
   useEffect(() => {
     document.body.style.margin = "0";
@@ -27,7 +32,7 @@ export default function IframePage({ src, title, testId, subtitle = "Carregando 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1f3f8" }}>
       <iframe
-        src={`${src}?v=${v}`}
+        src={iframeSrc}
         title={title}
         data-testid={testId}
         onLoad={() => {
