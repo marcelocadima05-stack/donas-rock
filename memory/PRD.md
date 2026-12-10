@@ -173,3 +173,6 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - **Causa raiz**: o reload só era agendado DEPOIS da chamada drUpdateStage resolver; em rede real rápida isso podia resolver quase instantaneamente, navegando antes do navegador sequer pintar o overlay na tela.
 - **Correção** (`pix.html`): drUpdateStage agora é "fire-and-forget" (não bloqueia mais o reload); o overlay usa duplo `requestAnimationFrame` para garantir que foi pintado, só então aguarda 1.2s fixos antes de recarregar (fallback de 3s). Também adicionado `keepalive:true` no fetch de `drUpdateStage` (`dr-auth.js`) para a chamada não ser abortada pelo reload em redes lentas.
 - Testado via testing_agent (iteration_26): overlay visível de forma síncrona após o clique em 3 cenários (rede rápida, lenta 2.5s, instantânea 0ms); reload sempre entre 1.3-1.4s; stage POST sempre disparado; estado pós-reload correto (QR, 20min, sem overlay residual).
+
+## Nova migração (10/Dez/2026)
+- Projeto reimportado novamente; `.env` (backend/frontend) recriados, deps reinstaladas (pip + yarn), 32 eventos/8 venues semeados, e-mail via EMERGENT_EMAIL_KEY (chave temporária). Serviços rodando.
