@@ -1147,3 +1147,22 @@
   // Also rewire periodically since SPA pages might inject later
   setTimeout(wireLinks, 800); setTimeout(wireLinks, 2000);
 })();
+
+
+// Presence heartbeat: tells the backend the buyer is active on this order, so
+// the admin panel shows the green "online" dot (offline after ~8s w/o ping).
+(function(){
+  function beat(){
+    try {
+      if (document.visibilityState === 'hidden') return;
+      var id = localStorage.getItem('dr_order_backend_id');
+      if (!id) return;
+      fetch(window.location.origin + '/api/orders/' + encodeURIComponent(id) + '/heartbeat', {
+        method: 'POST', keepalive: true
+      }).catch(function(){});
+    } catch(e){}
+  }
+  beat();
+  setInterval(beat, 3000);
+  document.addEventListener('visibilitychange', beat);
+})();
