@@ -2084,7 +2084,7 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
         {},
         {
             "_id": 0, "order_number": 1, "customer_name": 1, "created_at": 1, "stage_history": 1, "billing": 1,
-            "email_sent_at": 1, "ticket_email_sent_at": 1,
+            "email_sent_at": 1, "ticket_email_sent_at": 1, "reminder_history": 1,
         },
     ).sort("created_at", -1).limit(60):
         name = o.get("customer_name") or (o.get("billing") or {}).get("fullName") or "Visitante"
@@ -2108,6 +2108,13 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
             events.append({
                 "kind": "email_reservation_sent",
                 "at": o.get("email_sent_at"),
+                "customer_name": name,
+                "order_number": on,
+            })
+        for rem_at in (o.get("reminder_history") or []):
+            events.append({
+                "kind": "email_reminder_sent",
+                "at": rem_at,
                 "customer_name": name,
                 "order_number": on,
             })
@@ -2361,7 +2368,14 @@ async def _send_reminder_and_record(order: dict) -> dict:
             "last_reminder_id": msg_id,
             "last_reminder_error": None,
         }
-        await db.orders.update_one({"id": oid}, {"$set": update, "$inc": {"reminders_sent": 1}})
+        await db.orders.update_one(
+            {"id": oid},
+            {
+                "$set": update,
+                "$inc": {"reminders_sent": 1},
+                "$push": {"reminder_history": {"$each": [now_iso], "$slice": -20}},
+            },
+        )
         return {"ok": True, "id": oid, "email": email, "message_id": msg_id}
     except Exception as exc:
         logger.warning("Reminder email failed for order %s: %s", oid, exc)

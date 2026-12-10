@@ -36,6 +36,11 @@ const KIND_META = {
     label: "E-mail de reserva enviado",
     bg: "#0ea5e9",
   },
+  email_reminder_sent: {
+    icon: Mail,
+    label: "Lembrete de pagamento enviado",
+    bg: "#7c3aed",
+  },
   email_tickets_sent: {
     icon: Ticket,
     label: "E-mail de ingressos enviado",
