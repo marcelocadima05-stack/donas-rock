@@ -862,14 +862,22 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
               document.body.appendChild(ov);
               var done = false;
               function reload(){ if (done) return; done = true; window.location.reload(); }
-              var t0 = Date.now();
-              // Update the order's stage first so the admin panel immediately
-              // picks this up as a real-time "PIX gerado" activity, then show
-              // the spinner for ~1s before the new PIX code is displayed.
-              var p = (window.drUpdateStage ? window.drUpdateStage('pix_generated', true) : Promise.resolve(null));
-              Promise.resolve(p).then(function(){
-                setTimeout(reload, Math.max(0, 1000 - (Date.now() - t0)));
+              // Fire the backend stage update in the background right away
+              // (so the admin panel picks this up as a real-time "PIX
+              // gerado" activity) without making the visible loading time
+              // depend on how fast that network call resolves.
+              try { if (window.drUpdateStage) window.drUpdateStage('pix_generated', true); } catch(e){}
+              // Wait for two painted frames before starting the countdown to
+              // reload, so the browser has definitely rendered the overlay
+              // first — otherwise a very fast resolve could skip the paint
+              // entirely and jump straight to the new QR code with no
+              // visible loading at all.
+              requestAnimationFrame(function(){
+                requestAnimationFrame(function(){
+                  setTimeout(reload, 1200);
+                });
               });
+              // Absolute safety net in case requestAnimationFrame never fires.
               setTimeout(reload, 3000);
             });
             titleWrap.appendChild(newPixLink);
