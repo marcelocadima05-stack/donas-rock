@@ -190,3 +190,7 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Fix 2: `hydrateFromToken()` em `pagamento-cartao.html` não incluía a taxa de serviço (`fee`) no item reconstruído — total ficava R$ 1.009,00 a menos. Corrigido incluindo `fee: service_fee/qty`.
 - Fix 3: o mesmo item reconstruído não tinha `eventTitle`/`venueSlug`, então a detecção de "evento Sandy e Junior" (que não tem desconto PIX) falhava e aplicava -10% indevido. Corrigido incluindo `eventTitle`/`venueSlug` vindos do pedido.
 - Validado via `testing_agent` em 3 rodadas (iteration_27/28/29.json) — 100% confirmado: Total bate exatamente com `order.total` do backend (R$ 7.705,30), sem desconto espúrio, e regressão (checkout normal sem token, Rio Carnaval com desconto, outro evento com desconto) continua ok.
+
+## Melhoria de layout: e-mail de lembrete de pagamento (10/Dez/2026)
+- `_build_reminder_html()` em `email_service.py` reescrito: antes concatenava session_label+sector_name numa única linha gigante ("·"/"|"). Agora reutiliza o helper `_build_order_items_summary_html()` (já usado no e-mail de confirmação de reserva) — lista os ingressos agrupados por dia/sessão, um por linha, com valor alinhado à direita, seguido de um bloco de totais (Ingressos, Taxa de serviço, Ingresso Seguro, Total) no mesmo estilo visual do e-mail de confirmação.
+- Validado via `testing_agent` (iteration_30.json, 100%): HTML renderiza corretamente, botão "Pagar agora" funcional, envio real via POST /admin/orders/{id}/remind retorna 200.
