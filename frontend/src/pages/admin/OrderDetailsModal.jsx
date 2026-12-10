@@ -221,6 +221,59 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
           </button>
         </div>
 
+        <div className="px-5 py-2.5 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap bg-gray-50">
+          <button
+            onClick={() => {
+              const txt = formatOrderTxt(order);
+              downloadTxt(`pedido-${order.order_number}.txt`, txt);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11.5px] font-semibold text-white"
+            style={{ backgroundColor: "#16a34a" }}
+            data-testid="download-order-details"
+          >
+            <Download size={12} />
+            Baixar dados
+          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {order.status !== "paid" &&
+            !["pix_generated", "pix_copied"].includes(order.payment_stage) &&
+            (order.customer_email || "").trim() && (
+              <button
+                onClick={sendReminder}
+                disabled={sendingReminder}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11.5px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: "#7c3aed" }}
+                data-testid="send-reminder-single"
+                title="Enviar e-mail lembrando o pagamento deste pedido (apenas pedidos pendentes)"
+              >
+                <Send size={12} className={sendingReminder ? "animate-pulse" : ""} />
+                {sendingReminder ? "Enviando..." : "Enviar Lembrete"}
+              </button>
+            )}
+            {(order.customer_email || "").trim() && (
+              <button
+                onClick={sendTickets}
+                disabled={sendingTickets}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11.5px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: "#ea580c" }}
+                data-testid="send-tickets-btn"
+                title={order.ticket_email_sent_at ? `Já enviado em ${new Date(order.ticket_email_sent_at).toLocaleString("pt-BR")}` : "Enviar os ingressos por e-mail para este cliente"}
+              >
+                <Ticket size={12} className={sendingTickets ? "animate-pulse" : ""} />
+                {sendingTickets ? "Enviando..." : order.ticket_email_sent_at ? "Reenviar ingressos" : "Enviar ingressos"}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="px-2.5 py-1.5 rounded text-[11.5px] font-semibold text-white"
+              style={{ backgroundColor: "var(--tm-blue)" }}
+              data-testid="close-details-footer"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+
         <div className="px-5 py-5">
           {/* Live card-processing action bar — admin manually decides */}
           {isProcessingCard && (
@@ -480,58 +533,6 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-gray-200 flex justify-between items-center gap-3 flex-wrap">
-          <button
-            onClick={() => {
-              const txt = formatOrderTxt(order);
-              downloadTxt(`pedido-${order.order_number}.txt`, txt);
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white"
-            style={{ backgroundColor: "#16a34a" }}
-            data-testid="download-order-details"
-          >
-            <Download size={15} />
-            Baixar dados
-          </button>
-          <div className="flex items-center gap-2">
-            {order.status !== "paid" &&
-            !["pix_generated", "pix_copied"].includes(order.payment_stage) &&
-            (order.customer_email || "").trim() && (
-              <button
-                onClick={sendReminder}
-                disabled={sendingReminder}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: "#7c3aed" }}
-                data-testid="send-reminder-single"
-                title="Enviar e-mail lembrando o pagamento deste pedido (apenas pedidos pendentes)"
-              >
-                <Send size={15} className={sendingReminder ? "animate-pulse" : ""} />
-                {sendingReminder ? "Enviando..." : "Enviar Lembrete"}
-              </button>
-            )}
-            {(order.customer_email || "").trim() && (
-              <button
-                onClick={sendTickets}
-                disabled={sendingTickets}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-[13px] font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: "#ea580c" }}
-                data-testid="send-tickets-btn"
-                title={order.ticket_email_sent_at ? `Já enviado em ${new Date(order.ticket_email_sent_at).toLocaleString("pt-BR")}` : "Enviar os ingressos por e-mail para este cliente"}
-              >
-                <Ticket size={15} className={sendingTickets ? "animate-pulse" : ""} />
-                {sendingTickets ? "Enviando..." : order.ticket_email_sent_at ? "Reenviar ingressos" : "Enviar ingressos"}
-              </button>
-            )}
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-[13px] font-semibold text-white"
-              style={{ backgroundColor: "var(--tm-blue)" }}
-              data-testid="close-details-footer"
-            >
-              Fechar
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

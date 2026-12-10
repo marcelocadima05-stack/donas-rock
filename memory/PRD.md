@@ -180,3 +180,6 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 ## Melhoria do painel: pedidos (10/Dez/2026)
 - Tabela `/donaspainel/pedidos`: coluna "Evento / Sessão" agora mostra só o nome do evento (sem a lista de todas as sessões/ingressos escolhidos).
 - Modal "Exibir" (`OrderDetailsModal.jsx`): "Dados pessoais" agora mostra Nome completo, CPF, Data de nascimento (corrigido bug: campo era `b.birth`, dado real salvo é `b.dob`) e E-mail. Endereço agora usa as chaves reais salvas pelo checkout (`zipcode`, `province`, `addressLine2` — antes usava `cep`/`state`/`apartment` que não existiam, então o endereço não aparecia). Nova seção "Evento e ingressos" mostra evento, local, sessão/setor e o detalhamento item a item (dia, setor, ingresso, qtd, valor) — esse detalhamento foi tirado da tabela e preservado só no modal. Histórico de transições virou uma timeline vertical com linha conectora e marcador verde no estágio "pago".
+
+## Ajuste modal pedidos (10/Dez/2026, mesma sessão)
+- `OrderDetailsModal.jsx`: botões "Baixar dados", "Enviar Lembrete", "Enviar ingressos" e "Fechar" movidos do rodapé (exigia rolar a tela toda) para logo abaixo do cabeçalho do pedido, menores e alinhados, visíveis sem scroll.
