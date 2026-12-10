@@ -527,6 +527,8 @@ async def update_order_stage(order_id: str, stage: str, regenerated: bool = Fals
     order = await db.orders.find_one({"id": order_id}, {"_id": 0})
     if not order:
         return
+    if order.get("status") == "paid" and stage in ("pix_generated", "pix_copied"):
+        return
     now_iso = datetime.now(timezone.utc).isoformat()
     prev_stage = order.get("payment_stage")
     set_ops = {"payment_stage": stage}

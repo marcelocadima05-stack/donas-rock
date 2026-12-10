@@ -207,3 +207,7 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 
 ## Lembrete de e-mail no feed "Atividade em tempo real" (10/Dez/2026)
 - `_send_reminder_and_record` agora guarda `reminder_history` (até 20 timestamps); `/api/admin/activity` emite `email_reminder_sent` (consulta separada, não limitada aos 60 pedidos mais novos); `ActivityFeed.jsx` exibe "Lembrete de pagamento enviado". Validado (iteration_33.json). Lembretes enviados antes do fix não aparecem (sem histórico).
+
+## "Ingressos baixados" no feed (10/Dez/2026)
+- Novo `POST /api/reservations/{token}/tickets-downloaded` (guarda `tickets_download_history`), chamado pelos botões "Imprimir ingressos" de `pix.html` e `meus-pedidos.html`; `/api/admin/activity` emite `tickets_downloaded`; `ActivityFeed.jsx` mostra "Ingressos baixados". Validado (iteration_34.json).
+- Fix extra: `update_order_stage` ignora `pix_generated`/`pix_copied` em pedidos já pagos (antes abrir /pix de um pedido pago registrava "PIX gerado" falso).

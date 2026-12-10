@@ -1,0 +1,17 @@
+{
+  "summary": "Feature VERIFIED: clicking 'Imprimir ingressos' on /meus-pedidos and on /pix records a 'Ingressos baixados' event in the admin 'Atividade em tempo real' feed. Backend (pytest 4/4): POST /api/reservations/{token}/tickets-downloaded -> 200 {ok:true}; invalid token -> 404; GET /api/admin/activity first event kind 'tickets_downloaded' with correct order_number/customer_name and recent 'at'; 2 calls -> 2 separate events; tickets-view still returns 200. UI: I made a TEST_ order (guest TEST_guest_ticketsdl, delivered@resend.dev) and marked it paid. On /meus-pedidos the order card showed PAGO plus order-print-tickets-button. Clicking it sent the POST and opened /api/reservations/{token}/tickets-view in a new tab. On /pix (with localStorage dr_order_backend_id set) the page switched to the 'Pagamento confirmado' view, and print-tickets-button sent the POST and opened the new tab. In the /donaspainel dashboard, the activity-tickets_downloaded items showed 'Ingressos baixados' with the green Download icon, 'TEST_Download Cliente • 78269493' and '18s atrás' (4 events in total). I deleted the TEST order by id: DELETE returned 200 and a follow-up GET returned 404.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "pix.html -> drUpdateStage('pix_generated')", "issue": "Opening /pix for an order that is already PAID still calls drUpdateStage('pix_generated'). This changed payment_stage from 'paid' to 'pix_generated', added a stage_history entry and put a misleading 'PIX gerado' event in the feed (seen in the test: status=paid, payment_stage=pix_generated). This bug existed before this change. Skip the pix_generated stage update when the order is paid or ticket_email_sent_at is set."},
+    {"endpoint": "POST /api/reservations/{token}/tickets-downloaded", "issue": "Anyone can call it with no auth or rate limit, and every click adds an entry (the list keeps the last 20). Feed spam is possible but low risk, because the token is secret."}
+  ]},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_tickets_downloaded_activity.py", "/app/test_reports/pytest/pytest_tickets_downloaded.xml"],
+  "action_items": ["(Optional) In pix.html, don't send the 'pix_generated' stage update when the order is already paid, so payment_stage isn't overwritten and the feed doesn't show a fake 'PIX gerado'."],
+  "critical_code_review_comments": ["fetch with keepalive before window.open works; both POSTs were seen in the browser", "admin_activity download query sorts by created_at with limit 30, not by the latest download, so downloads on older orders may not show once there are more than 30 orders with downloads"],
+  "updated_files": ["/app/backend/tests/test_tickets_downloaded_activity.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "One TEST_ order (TEST_Download Cliente, delivered@resend.dev, guest TEST_guest_ticketsdl) was created via POST /api/orders, marked paid and deleted by id. No real or seed data was changed (I did not use the BRENO GOUVEIA order).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_tickets_downloaded_activity.py creates its own TEST order (marked paid) and deletes it in teardown. Set KEEP_TEST_ORDER=1 to keep it for UI checks, then delete it by id. For /meus-pedidos set localStorage dr_guest_id=TEST_guest_ticketsdl. For /pix also set dr_order_backend_id and dr_reservation_token."
+}
