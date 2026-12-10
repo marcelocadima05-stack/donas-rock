@@ -1,0 +1,19 @@
+{
+  "summary": "Tested the buyer presence heartbeat feature (online/offline dot in admin Pedidos panel). Backend: 5 pytest cases all passed (POST /api/orders/{id}/heartbeat returns 200 {ok,at} for real id, 404 for unknown id, last_seen_at updated in GET /api/admin/orders, online->offline transition after 12s). Frontend e2e: opening buyer page /meus-pedidos (with localStorage dr_order_backend_id set) fired the heartbeat (last_seen age ~2.4s), admin panel /donaspainel/pedidos showed GREEN dot (online-dot-online) while buyer active, and RED dot (online-dot-offline) once the buyer page was closed and last_seen went stale (>8s). Feature works as intended.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_order_heartbeat.py", "/app/test_reports/pytest/heartbeat_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "POST /api/orders/{id}/heartbeat is unauthenticated/unthrottled; any client can bump last_seen_at of any order id (presence spoofing / minor DoS). Low risk for this feature but worth noting.",
+    "dr-auth.js heartbeat IIFE is clean; uses keepalive + visibilitystate guard correctly. No issues found."
+  ],
+  "updated_files": ["/app/backend/tests/test_order_heartbeat.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Admin painel donas / Seinao10@@; used existing order e039ede1-e997-47a3-a390-d920fe7b3afa (BRENO GOUVEIA) for testing (no data created/modified, heartbeat only updates last_seen_at which is the feature under test).",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Heartbeat/online-dot feature verified working end-to-end. OnlineDot threshold is 8s. Buyer pages load /dr-auth.js (iframe HTML like meus-pedidos.html, pix.html) which beats every 3s. Admin list polls every 1s. Backend tests in test_order_heartbeat.py; run with REACT_APP_BACKEND_URL exported from frontend/.env.",
+  "rca of the issue": "Original bug: no buyer page called the heartbeat so last_seen_at stayed null -> OnlineDot always rendered red. Fix (verified): a 'Presence heartbeat' IIFE appended to /app/frontend/public/dr-auth.js POSTs to /api/orders/{dr_order_backend_id}/heartbeat every 3s and on visibilitychange (only when visible and id present). Confirmed the dot now turns green when the buyer tab is open and red when closed/stale."
+}

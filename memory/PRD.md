@@ -200,3 +200,7 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 - Criada rota React dedicada `/meus-pedidos` (`pages/MeusPedidos.jsx`, IframePage src=/meus-pedidos.html) — antes não existia, o link "Meus pedidos" do menu (dentro dos iframes) navegava só o iframe, sem target="_top", então a URL do navegador ficava presa na página anterior (ex: /pix). Corrigido em `dr-auth.js` (href="/meus-pedidos" + target="_top"); também habilitado quando só há `dr_guest_id` (antes exigia `dr_reservation_token`).
 - Card do pedido simplificado: mostra só nome do evento, quantidade de ingressos, data de criação e total — removidas as linhas de venue/sessão/setor (ficavam concatenadas e bagunçadas).
 - Validado via `testing_agent` (iteration_31.json, 100%): navegação top-level funciona, botão abre nova aba com QR codes, pedido real #85234215 (guest g_m9i0gx93jtfmxgwclxu).
+
+## Bolinha online/offline do cliente no painel (10/Dez/2026)
+- API `POST /api/orders/{id}/heartbeat` e `OnlineDot` (admin) já existiam, mas nenhuma página do comprador chamava o heartbeat → bolinha sempre vermelha. Adicionado em `dr-auth.js` (carregado em todo o funil) um ping a cada 3s (só com aba visível, usando `dr_order_backend_id`). Verde = visto há ≤ 8s; vermelho caso contrário. Validado (iteration_32.json, 100%).
+- Obs. (baixo risco): o endpoint de heartbeat é público/sem throttle.
