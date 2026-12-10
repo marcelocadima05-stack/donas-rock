@@ -1,0 +1,16 @@
+{
+  "summary": "Verified PIX regenerate overlay timing fix on /pix.html (mobile 390x844, standalone). With fake localStorage dr_order_backend_id='TEST_fakeorder123' and all **/api/orders/** intercepted via page.route (no real data touched), ran 3 scenarios: default fast mock, stage POST delayed 2.5s, stage POST instant 0ms. In all three: overlay (data-testid=pix-regenerating-overlay) present & visible synchronously in the same JS tick as click(), full-screen 390x844 with spinner + 'Aguarde um momento / Gerando novo código PIX...', still present at 300/700/1000ms samples, reload navigation at 1.318s / 1.349s / 1.335s after click (within 1.0-3.5s window; delayed 2.5s network call did NOT hold back reload). Stage POST {stage:pix_generated, regenerated:true} fired ~1ms after click (fire-and-forget). After reload: title 'Aguardando pagamento', QR visible, countdown 'Expira em 19:58', no leftover overlay, generate-new-pix-link absent. Fix confirmed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Fire-and-forget drUpdateStage + reload at ~1.2s: on a real slow network the regenerated:true POST may be aborted by the page reload before reaching the server (browser cancels in-flight fetch on navigation). Consider fetch(..., {keepalive:true}) or navigator.sendBeacon in drUpdateStage so the admin 'PIX gerado' regenerated activity is reliably recorded. Not verified against real backend (mocked)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None. Only fake localStorage order id; all /api/orders/** requests mocked.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Timing verified via page.evaluate JS click + framenavigated timestamp. Note each pix.html load also fires a stage POST {pix_generated, regenerated:false} (pre-existing behavior)."
+}

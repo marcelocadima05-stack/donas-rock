@@ -1005,8 +1005,11 @@
         var raw = localStorage.getItem('dr_token');
         if (raw) headers['Authorization'] = 'Bearer ' + raw;
       } catch(e){}
+      // keepalive lets this request survive a page reload/navigation that
+      // follows right after (e.g. /pix.html's "Gerar novo código PIX" flow
+      // reloads ~1.2s after firing this call without waiting for it).
       return fetch(window.location.origin + '/api/orders/' + orderId + '/stage', {
-        method:'POST', headers: headers,
+        method:'POST', headers: headers, keepalive: true,
         body: JSON.stringify({stage: stage, regenerated: !!regenerated})
       }).catch(function(){ return null; });
     } catch(e){ return Promise.resolve(null); }
