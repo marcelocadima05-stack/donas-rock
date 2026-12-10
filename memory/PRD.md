@@ -183,3 +183,10 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 
 ## Ajuste modal pedidos (10/Dez/2026, mesma sessão)
 - `OrderDetailsModal.jsx`: botões "Baixar dados", "Enviar Lembrete", "Enviar ingressos" e "Fechar" movidos do rodapé (exigia rolar a tela toda) para logo abaixo do cabeçalho do pedido, menores e alinhados, visíveis sem scroll.
+
+## Bug fix: link "Pagar agora" do e-mail de lembrete abria tela zerada (10/Dez/2026)
+- Causa raiz: `IframePage.jsx` montava o iframe com `src={src}?v=${v}`, descartando o `?token=` da URL da página. `pagamento-cartao.html` (hydrateFromToken) nunca via o token e não reidratava o `dr_cart` — tela mostrava 0 ingressos / R$ 0,00.
+- Fix 1: `IframePage.jsx` agora repassa `window.location.search` da página para o `src` do iframe.
+- Fix 2: `hydrateFromToken()` em `pagamento-cartao.html` não incluía a taxa de serviço (`fee`) no item reconstruído — total ficava R$ 1.009,00 a menos. Corrigido incluindo `fee: service_fee/qty`.
+- Fix 3: o mesmo item reconstruído não tinha `eventTitle`/`venueSlug`, então a detecção de "evento Sandy e Junior" (que não tem desconto PIX) falhava e aplicava -10% indevido. Corrigido incluindo `eventTitle`/`venueSlug` vindos do pedido.
+- Validado via `testing_agent` em 3 rodadas (iteration_27/28/29.json) — 100% confirmado: Total bate exatamente com `order.total` do backend (R$ 7.705,30), sem desconto espúrio, e regressão (checkout normal sem token, Rio Carnaval com desconto, outro evento com desconto) continua ok.

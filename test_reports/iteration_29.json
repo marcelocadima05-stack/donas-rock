@@ -1,0 +1,22 @@
+{
+  "summary": "Re-teste focado (3a iteracao) do link 'Pagar agora' do e-mail /pagamento-cartao?token=0a816feb3d73472d867d0438b6def450 para o pedido Sandy e Junior (#60070194). Confirmado que o bug do desconto PIX indevido foi CORRIGIDO. hydrateFromToken() agora inclui eventTitle='Sandy e Junior — Nada É Por Acaso' e venueSlug='multi-camarote' no item reconstruido, fazendo /sandy/i.test() identificar como Sandy e NAO aplicar o desconto de 10%. Total final bate exatamente R$ 7.705,30 (= order.total do backend). Regressao OK: carrinhos Rio Carnaval e evento generico (nao-Sandy) continuam recebendo os 10% normalmente.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "pagamento-cartao.html: o item reconstruido em hydrateFromToken() usa eventTitle/venueSlug do pedido do backend; a deteccao /sandy/i.test(venueSlug+' '+eventTitle) funciona porque event_title contem 'Sandy'. Observacao: a logica de desconto depende de string matching ('sandy'); seria mais robusto usar um flag explicito (ex: order.pix_discount_eligible) vindo do backend em vez de regex sobre titulo/slug. Nao bloqueante."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "Nenhum dado criado no backend. Apenas localStorage do navegador manipulado para testes de regressao (carrinhos ficticios Rio Carnaval e generico), sem persistencia no servidor.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Fix confirmado em /app/frontend/public/pagamento-cartao.html. Resultados verificados visualmente (summary renderiza dentro do iframe IframePage, entao selecionar #summary-total no page de topo nao funciona; usar frame = page.frames[-1] ou frame_locator). CASO SANDY (token): FRESH e WARM cache -> Total R$ 7.705,30, Ingresso Seguro R$ 131,30, Taxa de servico (20%) R$ 1.009,00, SEM linha/badge de desconto PIX. REGRESSAO: Rio Carnaval cart -> -R$ 200,00 (total R$ 2.200,00) badge visivel; Generico cart -> -R$ 50,00 (total R$ 550,00) badge visivel. Tudo correto.",
+  "rca of the issue": "RCA: No fluxo do link do e-mail, hydrateFromToken() reconstruia o dr_cart a partir do pedido do backend mas NAO preenchia eventTitle/venueSlug. A logica de desconto PIX (linha ~507) soma no drDiscBase todo item que NAO casa com /sandy/i; sem eventTitle/venueSlug o item Sandy nao era detectado como Sandy, entrava no drDiscBase e recebia -10% (-R$ 656,50), mostrando R$ 7.048,80 em vez de R$ 7.705,30. MITIGACAO (ja aplicada por E1): incluir eventTitle: order.event_title e venueSlug: order.event_slug no item reconstruido (linhas 594-595). Verificado: localStorage dr_cart agora contem eventTitle='Sandy e Junior — Nada É Por Acaso', drHasSandy=true, drDiscBase=0, discount=0. CONFIRMADO RESOLVIDO."
+}
