@@ -12,6 +12,7 @@ import Dados from "./pages/Dados";
 import PagamentoFinal from "./pages/PagamentoFinal";
 import PagamentoCartao from "./pages/PagamentoCartao";
 import Pix from "./pages/Pix";
+import MeusPedidos from "./pages/MeusPedidos";
 import CamaroteAllegria from "./pages/CamaroteAllegria";
 import CamaroteAura from "./pages/CamaroteAura";
 import CamaroteCamisa10 from "./pages/CamaroteCamisa10";
@@ -65,6 +66,7 @@ function App() {
               <Route path="/pagamento-final" element={<PagamentoFinal />} />
               <Route path="/pagamento-cartao" element={<PagamentoCartao />} />
               <Route path="/pix" element={<Pix />} />
+              <Route path="/meus-pedidos" element={<MeusPedidos />} />
               <Route path="/camarote/allegria" element={<CamaroteAllegria />} />
               <Route path="/camarote/aura" element={<CamaroteAura />} />
               <Route path="/camarote/camisa-10" element={<CamaroteCamisa10 />} />

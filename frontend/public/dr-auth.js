@@ -1132,9 +1132,9 @@
         var hasReservation = /\/meus-pedidos\.html$/.test(window.location.pathname);
         if (!hasReservation) { try { hasReservation = !!localStorage.getItem('dr_reservation_token'); } catch(e){} }
         if (hasReservation) {
-          n.setAttribute('href', '/meus-pedidos.html');
+          n.setAttribute('href', '/meus-pedidos');
+          n.setAttribute('target', '_top');
           n.setAttribute('data-testid', 'nav-meus-pedidos');
-          n.removeAttribute('target');
         } else {
           // No confirmed reservation yet on this browser — link stays inert.
           n.setAttribute('href', 'javascript:void(0)');

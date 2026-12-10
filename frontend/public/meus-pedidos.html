@@ -547,18 +547,18 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
     var status = order.status || 'pending';
     var label = STATUS_LABEL[status] || status;
     var cls = STATUS_CLASS[status] || '';
-    var hasTickets = !!(order.ticket_codes && order.ticket_codes.length);
     var ctaHTML = '';
     if (status === 'pending') {
       ctaHTML = '<button type="button" class="dr-order-cta dr-order-cta-pay" data-testid="order-pay-button">Pagar agora '+
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button>';
     } else if (status === 'paid') {
-      ctaHTML = hasTickets
-        ? '<button type="button" class="dr-order-cta dr-order-cta-view" data-testid="order-view-tickets-button">Ver ingressos</button>'
-        : '<span class="dr-order-cta-disabled">Ingressos sendo preparados</span>';
+      // The backend generates ticket_codes on-demand if they don't exist yet
+      // (GET /api/reservations/{token}/tickets-view), so a paid order can
+      // always offer the print button — no need to wait for "preparation".
+      ctaHTML = '<button type="button" class="dr-order-cta dr-order-cta-view" data-testid="order-print-tickets-button">Imprimir ingressos</button>';
     }
     var card = document.createElement('div');
-    var clickable = (status === 'pending') || (status === 'paid' && hasTickets);
+    var clickable = (status === 'pending') || (status === 'paid');
     card.className = 'dr-order-card' + (clickable ? ' dr-order-clickable' : '') + (status === 'expired' ? ' dr-order-dimmed' : '');
     card.setAttribute('data-testid', 'order-card-' + order.id);
     card.innerHTML =
@@ -576,7 +576,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       '</div>' +
       '<div class="dr-order-action">'+ctaHTML+'</div>';
     if (status === 'pending') card.addEventListener('click', function(){ goToPayment(order); });
-    else if (status === 'paid' && hasTickets) card.addEventListener('click', function(){ goToTickets(order); });
+    else if (status === 'paid') card.addEventListener('click', function(){ goToTickets(order); });
     return card;
   }
 
