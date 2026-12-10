@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend testing of (1) 'Imprimir ingressos' button for paid orders and (2) the new React route /meus-pedidos with top-level navigation. Both fixes work. Pedido real #85234215 (guest g_m9i0gx93jtfmxgwclxu) confirmed via GET /api/orders (status=paid, reservation_token 2c030685..., 0 ticket_codes before the test).",
+  "tests_executed": [
+    "PASS: /pix with dr_guest_id + dr_reservation_token -> 'Meus pedidos' link in iframe has href='/meus-pedidos', target='_top', data-testid='nav-meus-pedidos'",
+    "PASS: clicking it changes the TOP URL to {frontend}/meus-pedidos (no longer stuck on /pix); iframe data-testid='meus-pedidos-iframe' loads meus-pedidos.html",
+    "PASS: card shows badge PAGO, Pedido #85234215, R$ 1.866,60, 4 ingressos; 'Ingressos sendo preparados' text no longer present",
+    "PASS: data-testid='order-print-tickets-button' ('Imprimir ingressos') is shown; clicking it opens a NEW TAB at {backend}/api/reservations/2c030685af094199873a4c1f1bedb145/tickets-view (HTTP 200, title 'Seus ingressos — Ticketmaster Brasil', 4 QR images, 'Pagamento confirmado!')",
+    "PASS: going straight to {frontend}/meus-pedidos shows the same order with 1 print button"
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "dr-auth.js wireLinks()", "issue": "If localStorage has only dr_guest_id and no dr_reservation_token (e.g. user opens a new browser / token cleared but guest has orders), the 'Meus pedidos' link inside the iframe stays href='javascript:void(0)' and does nothing. Tested on /pix with only dr_guest_id: link inert. Consider also enabling the link when dr_guest_id exists (or always enable it, since /meus-pedidos has an empty state).", "selector": "a 'Meus pedidos' (no data-testid in this state)", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/meus-pedidos order card", "issues": ["The event thumbnail at the left of the card is an empty light-blue box (no image)", "The ticket summary line repeats the venue for every item ('Nubank Parque — São Paulo · Nubank Parque · São Paulo - Pista Premium — Inteira | ...'), making it long and hard to read; show just the sector/type per item"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: enable the 'Meus pedidos' iframe link when dr_guest_id exists, not only when dr_reservation_token exists",
+    "Optional: fix the empty event thumbnail and shorten the repeated venue text in the meus-pedidos card"
+  ],
+  "critical_code_review_comments": [
+    "goToTickets builds the URL from window.location.origin; this works because frontend and backend share the same host here, but it does not follow the REACT_APP_BACKEND_URL convention",
+    "The React Header <Link to='/meus-pedidos' data-testid='nav-orders'> only renders when a user is logged in; guests reach the page only through the iframe menu link"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100% of the requested scenarios"},
+  "seed_data_creation": "None. Note: opening tickets-view (as asked) makes the backend create ticket_codes on demand for the real order #85234215. This is how it is meant to work, but it does change that record.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The /meus-pedidos route and print button were checked in iteration 31. The link only works when localStorage has dr_reservation_token. Order token: 2c030685af094199873a4c1f1bedb145."
+}

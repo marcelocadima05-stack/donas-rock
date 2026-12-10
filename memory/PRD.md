@@ -194,3 +194,9 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 ## Melhoria de layout: e-mail de lembrete de pagamento (10/Dez/2026)
 - `_build_reminder_html()` em `email_service.py` reescrito: antes concatenava session_label+sector_name numa única linha gigante ("·"/"|"). Agora reutiliza o helper `_build_order_items_summary_html()` (já usado no e-mail de confirmação de reserva) — lista os ingressos agrupados por dia/sessão, um por linha, com valor alinhado à direita, seguido de um bloco de totais (Ingressos, Taxa de serviço, Ingresso Seguro, Total) no mesmo estilo visual do e-mail de confirmação.
 - Validado via `testing_agent` (iteration_30.json, 100%): HTML renderiza corretamente, botão "Pagar agora" funcional, envio real via POST /admin/orders/{id}/remind retorna 200.
+
+## Página "Meus Pedidos" (10/Dez/2026, mesma sessão)
+- Botão "Imprimir ingressos" agora aparece sempre para pedidos PAGOS (antes mostrava texto estático "Ingressos sendo preparados" quando ticket_codes ainda não existiam; o endpoint /api/reservations/{token}/tickets-view já gera os códigos sob demanda).
+- Criada rota React dedicada `/meus-pedidos` (`pages/MeusPedidos.jsx`, IframePage src=/meus-pedidos.html) — antes não existia, o link "Meus pedidos" do menu (dentro dos iframes) navegava só o iframe, sem target="_top", então a URL do navegador ficava presa na página anterior (ex: /pix). Corrigido em `dr-auth.js` (href="/meus-pedidos" + target="_top"); também habilitado quando só há `dr_guest_id` (antes exigia `dr_reservation_token`).
+- Card do pedido simplificado: mostra só nome do evento, quantidade de ingressos, data de criação e total — removidas as linhas de venue/sessão/setor (ficavam concatenadas e bagunçadas).
+- Validado via `testing_agent` (iteration_31.json, 100%): navegação top-level funciona, botão abre nova aba com QR codes, pedido real #85234215 (guest g_m9i0gx93jtfmxgwclxu).

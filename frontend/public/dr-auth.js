@@ -1131,6 +1131,7 @@
       if (txt === 'meus pedidos' && n.tagName === 'A') {
         var hasReservation = /\/meus-pedidos\.html$/.test(window.location.pathname);
         if (!hasReservation) { try { hasReservation = !!localStorage.getItem('dr_reservation_token'); } catch(e){} }
+        if (!hasReservation) { try { hasReservation = !!localStorage.getItem('dr_guest_id'); } catch(e){} }
         if (hasReservation) {
           n.setAttribute('href', '/meus-pedidos');
           n.setAttribute('target', '_top');

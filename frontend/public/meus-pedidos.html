@@ -566,9 +566,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
       '<div class="dr-order-info">' +
         '<div class="dr-order-top-row"><span class="dr-order-badge '+cls+'">'+escapeHTML(label)+'</span><span class="dr-order-number">Pedido #'+escapeHTML(order.order_number||'')+'</span></div>' +
         '<h3 class="dr-order-title">'+escapeHTML(order.event_title||'')+'</h3>' +
-        '<div class="dr-order-meta">'+escapeHTML(order.venue||'')+'</div>' +
-        '<div class="dr-order-meta">'+escapeHTML(order.session_label||'')+'</div>' +
-        '<div class="dr-order-meta dr-order-qty">'+(order.qty||0)+' ingresso(s) · '+escapeHTML(order.sector_name||'')+'</div>' +
+        '<div class="dr-order-meta dr-order-qty">'+(order.qty||0)+' ingresso(s)</div>' +
         '<div class="dr-order-bottom-row">' +
           '<div class="dr-order-date">Criado em '+fmtDate(order.created_at)+'</div>' +
           '<div class="dr-order-total">'+fmtBRL(order.total)+'</div>' +
