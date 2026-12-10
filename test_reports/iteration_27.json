@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only retest of the email 'Pagar agora' deep-link bug on /pagamento-cartao?token=. PRIMARY BUG IS FIXED: the IframePage.jsx change now forwards the parent page query string into the iframe, so hydrateFromToken() in pagamento-cartao.html receives the token, fetches GET /api/reservations/{token}, rebuilds dr_cart/dr_insurance/dr_personal and the screen now renders 12 tickets with Total > R$ 0,00 (no longer the zeroed R$ 0,00 screen). Regression WITHOUT token (normal checkout funnel) still works. However I found a numeric discrepancy: the hydrated total is short by the service fee (R$ 1.009,00).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Email 'Pagar agora' link -> /pagamento-cartao?token= hydration", "issue": "Total shown is R$ 1.009,00 short of the real order total. Order #60070194 has subtotal=6565.0, service_fee=1009.0, insurance=131.3, total=7705.30. hydrateFromToken() in pagamento-cartao.html rebuilds dr_cart as a single aggregated item with unit=subtotal/qty=547.08 and NO 'fee' field, and does not use order.service_fee from the reservation response. The summary therefore computes grand = tickets(6565) + insurance(131.3) = 6696.30 (no PIX), and 6039.80 with PIX 10% discount, instead of the expected 7705.30 (or 7048.80 with PIX). The 'Taxa de serviço (20%)' line is entirely missing on the token-hydrated screen. In the normal funnel (without token) the per-item 'fee' is present and 'Taxa de serviço (20%)' renders correctly, so this gap only affects the email-link path. This undercharges the customer by the service fee amount.", "affected_selectors": ["[data-testid=\"pc-service-fee\"]", "[data-testid=\"pc-item\"]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "FIX (business logic): In /app/frontend/public/pagamento-cartao.html hydrateFromToken(), carry the service fee into the rebuilt cart. The reservation response includes order.service_fee (=1009.0). Set the aggregated item's fee so the 20% service fee is included, e.g. item.fee = order.qty>0 ? (order.service_fee/order.qty) : order.service_fee (the summary multiplies fee*qty). Without this the email-link payment screen shows R$ 6.696,30 / R$ 6.039,80 instead of R$ 7.705,30 / R$ 7.048,80 — undercharge of R$ 1.009,00.",
+    "MINOR: history.replaceState('/pagamento-cartao') runs inside the iframe, so the top-window browser address bar still shows ?token= after hydration. Functionally harmless (re-hydration is idempotent), but requirement #5 (clean parent URL) is only partially met. If a truly clean parent URL is desired, clean it from the React route (PagamentoCartao/App) on the top window."
+  ],
+  "critical_code_review_comments": [
+    "IframePage.jsx fix is correct and minimal: const [search] = useState(() => window.location.search || \"\"); iframeSrc preserves ?token= and appends &v= cache-buster. Verified both frames load correctly.",
+    "The token-hydration path in pagamento-cartao.html diverges from the normal funnel on fee handling — service_fee is returned by the API but dropped when rebuilding the cart, causing the total mismatch."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "90%"},
+  "test_credentials": "Admin panel donas/Seinao10@@; reservation_token 0a816feb3d73472d867d0438b6def450 for order f7dcc7a4-b288-4e29-9506-5fc22c915b77.",
+  "seed_data_creation": "None. For the no-token regression I only wrote a throwaway dr_cart to the test browser's localStorage (not to DB). No DB records created or modified.",
+  "retest_needed": true,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Primary deep-link zeroed-screen bug is RESOLVED via IframePage.jsx forwarding the query string. Open item: hydrateFromToken() in public/pagamento-cartao.html omits the service fee (order.service_fee), so email-link total is R$1009 low vs the stored order total. Re-verify at /pagamento-cartao?token=0a816feb3d73472d867d0438b6def450 (clear localStorage first) — after fix the summary should include 'Taxa de serviço (20%)' R$ 1.009,00 and Total R$ 7.705,30 (no PIX) / R$ 7.048,80 (PIX).",
+  "rca of the issue": "Reported bug (zeroed payment screen from email link): RCA was IframePage rendered the iframe with src=`${src}?v=${v}` and discarded the parent ?token= query string, so the HTML's hydrateFromToken() never saw the token and dr_cart stayed empty. FIXED by forwarding window.location.search into the iframe src. Reproduced the fixed behaviour in-browser: 12 items render, Total R$ 6.039,80 (PIX) shown. Newly found secondary defect: service_fee dropped during hydration -> total understated by R$ 1.009,00."
+}
