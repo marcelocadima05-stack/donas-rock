@@ -204,3 +204,6 @@ Trazer o projeto do GitHub (`marcelocadima05-stack/donas-rock`) e manter o funil
 ## Bolinha online/offline do cliente no painel (10/Dez/2026)
 - API `POST /api/orders/{id}/heartbeat` e `OnlineDot` (admin) já existiam, mas nenhuma página do comprador chamava o heartbeat → bolinha sempre vermelha. Adicionado em `dr-auth.js` (carregado em todo o funil) um ping a cada 3s (só com aba visível, usando `dr_order_backend_id`). Verde = visto há ≤ 8s; vermelho caso contrário. Validado (iteration_32.json, 100%).
 - Obs. (baixo risco): o endpoint de heartbeat é público/sem throttle.
+
+## Lembrete de e-mail no feed "Atividade em tempo real" (10/Dez/2026)
+- `_send_reminder_and_record` agora guarda `reminder_history` (até 20 timestamps); `/api/admin/activity` emite `email_reminder_sent` (consulta separada, não limitada aos 60 pedidos mais novos); `ActivityFeed.jsx` exibe "Lembrete de pagamento enviado". Validado (iteration_33.json). Lembretes enviados antes do fix não aparecem (sem histórico).

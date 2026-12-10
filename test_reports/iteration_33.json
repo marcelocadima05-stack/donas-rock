@@ -1,0 +1,19 @@
+{
+  "summary": "Bug fix VERIFIED: reminder e-mails now appear in 'Atividade em tempo real'. Backend: created a TEST_ order (customer_email delivered@resend.dev sandbox, no real person), POST /api/admin/orders/{id}/remind -> 200 ok; GET /api/admin/activity?limit=30 first event = kind 'email_reminder_sent' with correct order_number/customer_name and 'at' < 60s; 2nd remind -> 2 distinct events with different timestamps; order doc reminders_sent=2 and reminder_history has 2 entries; /admin/activity w/o token -> 401/403. 4/4 pytest passed. Frontend: logged in /donaspainel (donas), dashboard card shows 'Lembrete de pagamento enviado' (purple Mail icon) 'TEST_Lembrete Cliente • 94717663' '20s atrás'. Live polling verified: with dashboard open, a 3rd remind via API appeared within 5s without reload (count 2 -> 3, '5s atrás'). TEST order deleted afterwards; feed confirmed clean.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "GET /api/admin/activity", "issue": "Only scans the 60 most recently CREATED orders (sort created_at desc, limit 60). Reminders sent to older pending orders (the typical reminder target) will NOT appear in the feed once there are >60 newer orders. Consider a separate query on orders with reminder_history sorted by last_reminder_at, or an activity_events collection."},
+    {"endpoint": "_send_reminder_and_record", "issue": "Reminders sent before this fix only have last_reminder_at (no reminder_history) so they never appear in the feed; optional: fall back to last_reminder_at when reminder_history is empty. Failed reminders also overwrite last_reminder_at (not shown in feed, fine)."}
+  ]},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": [
+    {"screen": "Dashboard funnel", "issues": ["'Pedidos criados' conv badge can exceed 100% (showed '200% conv.' with 1 visit / 2 orders) - consider clamping or different label (pre-existing, unrelated)."]}
+  ]},
+  "test_report_links": ["/app/backend/tests/test_reminder_activity_feed.py", "/app/test_reports/pytest/pytest_reminder_activity.xml"],
+  "action_items": ["(Optional) Make /admin/activity include reminder events for orders older than the 60 most recent created orders."],
+  "critical_code_review_comments": ["admin_activity limit-60-by-created_at window can hide reminder/ticket/pix events for older orders", "server.py is ~2900 lines - should be split into routers"],
+  "updated_files": ["/app/backend/tests/test_reminder_activity_feed.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "One TEST_ order created via POST /api/orders (TEST_Lembrete Cliente, delivered@resend.dev) and deleted by id via DELETE /api/admin/orders/{id} at the end. No seed/prod data modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_reminder_activity_feed.py creates its own TEST_ order and deletes it in fixture teardown (set KEEP_TEST_ORDER=1 to keep it for UI checks, then delete by id). ActivityFeed polls every 3s; items have data-testid activity-<kind>."
+}

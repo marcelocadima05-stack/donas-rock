@@ -2111,19 +2111,26 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
                 "customer_name": name,
                 "order_number": on,
             })
-        for rem_at in (o.get("reminder_history") or []):
-            events.append({
-                "kind": "email_reminder_sent",
-                "at": rem_at,
-                "customer_name": name,
-                "order_number": on,
-            })
         if o.get("ticket_email_sent_at"):
             events.append({
                 "kind": "email_tickets_sent",
                 "at": o.get("ticket_email_sent_at"),
                 "customer_name": name,
                 "order_number": on,
+            })
+
+    # Payment reminders (separate query: reminded orders are often older than the 60 newest)
+    async for o in db.orders.find(
+        {"reminder_history.0": {"$exists": True}},
+        {"_id": 0, "order_number": 1, "customer_name": 1, "billing": 1, "reminder_history": 1},
+    ).sort("last_reminder_at", -1).limit(30):
+        name = o.get("customer_name") or (o.get("billing") or {}).get("fullName") or "Visitante"
+        for rem_at in (o.get("reminder_history") or []):
+            events.append({
+                "kind": "email_reminder_sent",
+                "at": rem_at,
+                "customer_name": name,
+                "order_number": o.get("order_number") or "",
             })
 
     # Sort desc by ISO timestamp (lexicographic works fine)
