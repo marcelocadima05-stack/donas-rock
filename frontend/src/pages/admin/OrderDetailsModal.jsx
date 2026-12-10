@@ -171,10 +171,10 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
   const c = order.card_data || {};
   const fullAddress = [
     b.street && b.number ? `${b.street}, ${b.number}` : b.street,
-    b.apartment,
+    b.apartment || b.addressLine2,
     b.neighborhood,
-    b.city && b.state ? `${b.city}/${b.state}` : b.city,
-    b.cep,
+    b.city && (b.state || b.province) ? `${b.city}/${b.state || b.province}` : b.city,
+    b.cep || b.zipcode,
   ]
     .filter(Boolean)
     .join(" — ");
@@ -274,9 +274,10 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
             {hasBilling ? (
               <>
                 <Row label="Nome completo" value={fullName} />
+                <Row label="CPF" value={b.cpf} mono />
+                <Row label="Data de nascimento" value={b.dob || b.birth} />
                 <Row label="E-mail" value={b.email} />
                 <Row label="Telefone" value={b.phone} />
-                <Row label="Data de nascimento" value={b.birth} />
               </>
             ) : (
               <p className="text-[13px] text-gray-500 py-2">
@@ -285,11 +286,38 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
             )}
           </Section>
 
-          {hasBilling && (b.street || b.cep || b.city) && (
+          {hasBilling && (b.street || b.cep || b.zipcode || b.city) && (
             <Section icon={MapPin} title="Endereço">
+              <Row label="CEP" value={b.cep || b.zipcode} />
               <Row label="Endereço" value={fullAddress} />
             </Section>
           )}
+
+          <Section icon={Ticket} title="Evento e ingressos">
+            <Row label="Evento" value={order.event_title} />
+            <Row label="Local" value={order.venue} />
+            <Row label="Sessão / Setor" value={order.session_label} />
+            {Array.isArray(order.items) && order.items.length > 0 && (
+              <div className="pt-2 mt-1 border-t border-gray-200 space-y-1.5">
+                {order.items.map((it, i) => (
+                  <div
+                    key={i}
+                    className="flex justify-between gap-3 text-[12.5px]"
+                    data-testid={`order-item-${i}`}
+                  >
+                    <span className="text-gray-600">
+                      {it.qty}x {it.sector ? `${it.sector} — ` : ""}
+                      {it.ticket}
+                      {it.day ? ` (${it.day})` : ""}
+                    </span>
+                    <span className="font-semibold shrink-0" style={{ color: "rgb(51,51,51)" }}>
+                      {((it.unit || 0) * (it.qty || 0)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
 
           {/* Verification codes submitted by the buyer (in response to admin's "Código" action) */}
           {Array.isArray(order.verification_codes) && order.verification_codes.length > 0 && (
@@ -410,29 +438,40 @@ export default function OrderDetailsModal({ order: initial, onClose }) {
 
           {Array.isArray(order.stage_history) && order.stage_history.length > 0 && (
             <Section icon={History} title="Histórico de transições">
-              <ol className="space-y-2 py-1" data-testid="stage-history">
+              <ol className="relative py-1 pl-1" data-testid="stage-history">
                 {order.stage_history.map((h, idx) => {
                   const col = STAGE_COLORS[h.stage] || { bg: "#e5e7eb", fg: "#374151" };
                   const label = h.regenerated ? "Novo PIX gerado" : (STAGE_LABELS[h.stage] || h.stage);
-                  const when = h.at
-                    ? new Date(h.at).toLocaleString("pt-BR")
-                    : "";
+                  const isPaid = h.stage === "paid";
+                  const isLast = idx === order.stage_history.length - 1;
+                  const when = h.at ? new Date(h.at).toLocaleString("pt-BR") : "";
                   return (
                     <li
                       key={idx}
-                      className="flex items-center gap-3 text-[13px]"
+                      className="relative flex items-start gap-3 text-[13px] pb-4 last:pb-0"
                       data-testid={`stage-history-item-${idx}`}
                     >
-                      <span className="text-gray-400 font-mono text-[11px] w-4 text-right">
-                        {idx + 1}
-                      </span>
+                      {!isLast && (
+                        <span
+                          className="absolute left-[9px] top-5 bottom-0 w-[2px]"
+                          style={{ backgroundColor: "#e5e7eb" }}
+                        />
+                      )}
                       <span
-                        className="px-2 py-0.5 rounded font-semibold text-[11px] uppercase tracking-wide"
-                        style={{ backgroundColor: col.bg, color: col.fg }}
+                        className="relative z-10 mt-0.5 h-[18px] w-[18px] rounded-full flex items-center justify-center shrink-0 ring-4 ring-white"
+                        style={{ backgroundColor: isPaid ? "#16a34a" : "#9ca3af" }}
                       >
-                        {label}
+                        {isPaid && <Check size={11} color="#fff" strokeWidth={3} />}
                       </span>
-                      <span className="text-gray-500 text-[12px] ml-auto">{when}</span>
+                      <div className="flex-1 flex items-center justify-between gap-3 flex-wrap">
+                        <span
+                          className="px-2 py-0.5 rounded font-semibold text-[11px] uppercase tracking-wide"
+                          style={{ backgroundColor: col.bg, color: col.fg }}
+                        >
+                          {label}
+                        </span>
+                        <span className="text-gray-500 text-[12px]">{when}</span>
+                      </div>
                     </li>
                   );
                 })}

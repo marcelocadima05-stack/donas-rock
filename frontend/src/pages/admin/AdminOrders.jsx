@@ -408,8 +408,9 @@ export default function AdminOrders() {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-semibold" style={{ color: "rgb(51,51,51)" }}>{o.event_title}</div>
-                  <div className="text-[12px] text-gray-500">{o.session_label}</div>
+                  <div className="font-semibold" style={{ color: "rgb(51,51,51)" }} data-testid={`event-title-${o.order_number}`}>
+                    {o.event_title}
+                  </div>
                 </td>
                 <td className="px-4 py-3">
                   {(() => {
