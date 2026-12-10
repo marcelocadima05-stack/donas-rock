@@ -388,6 +388,9 @@ def _build_reminder_html(order: Dict[str, Any], payment_url: str) -> str:
     session_label = html.escape((order.get("session_label") or "").strip())
     sector_name = html.escape((order.get("sector_name") or "").strip())
     qty = int(order.get("qty") or 0)
+    subtotal = _money(order.get("subtotal"))
+    service_fee = _money(order.get("service_fee"))
+    insurance_amount = _money(order.get("insurance_amount"))
     total = _money(order.get("total"))
     order_number = html.escape(str(order.get("order_number") or ""))
 
@@ -395,8 +398,10 @@ def _build_reminder_html(order: Dict[str, Any], payment_url: str) -> str:
     if event_subtitle:
         event_line = f"{event_title} &mdash; {event_subtitle}"
 
-    session_block = ""
-    if session_label or sector_name or qty:
+    # Clean per-day/per-ticket breakdown (same helper used by the confirmation
+    # email) instead of one long concatenated session_label + sector_name line.
+    items_summary_html = _build_order_items_summary_html(order)
+    if not items_summary_html:
         detail_parts = []
         if session_label:
             detail_parts.append(session_label)
@@ -404,42 +409,77 @@ def _build_reminder_html(order: Dict[str, Any], payment_url: str) -> str:
             detail_parts.append(sector_name)
         if qty:
             detail_parts.append(f"{qty} ingresso(s)")
-        session_block = f'<p style="margin:0 0 8px 0;color:#1f2a44;font-size:14px;">{" &middot; ".join(detail_parts)}</p>'
+        items_summary_html = f'<div style="font-size:13px;color:#4b5a7a;line-height:1.5;">{" &middot; ".join(detail_parts)}</div>'
+
+    insurance_row = ""
+    if (order.get("with_insurance") or 0) and float(order.get("insurance_amount") or 0) > 0:
+        insurance_row = (
+            '<tr><td style="padding:6px 0;color:#4b5a7a;font-size:13px;">Ingresso Seguro</td>'
+            f'<td style="padding:6px 0;color:#4b5a7a;font-size:13px;text-align:right;">R$ {insurance_amount}</td></tr>'
+        )
+    service_row = ""
+    if float(order.get("service_fee") or 0) > 0:
+        service_row = (
+            '<tr><td style="padding:6px 0;color:#4b5a7a;font-size:13px;">Taxa de servi&ccedil;o</td>'
+            f'<td style="padding:6px 0;color:#4b5a7a;font-size:13px;text-align:right;">R$ {service_fee}</td></tr>'
+        )
 
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head><meta charset="utf-8"><title>Lembrete de pagamento</title></head>
-<body style="margin:0;padding:0;background:#f1f3f8;font-family:Helvetica,Arial,sans-serif;color:#1f2a44;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f3f8;padding:24px 0;">
+<body style="margin:0;padding:0;background:#eef1f6;font-family:Arial,Helvetica,sans-serif;color:#1f2a44;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:28px 0;">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:12px;overflow:hidden;">
-<tr><td style="background:#024DDF;padding:24px;text-align:center;">
-<h1 style="margin:0;font-size:22px;color:#fff;font-weight:700;">Lembrete de pagamento</h1>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(10,71,225,0.08);">
+<tr><td style="background:#024DDF;padding:26px 32px;text-align:center;">
+<h1 style="margin:0;font-size:21px;color:#fff;font-weight:700;">Lembrete de pagamento</h1>
 <p style="margin:6px 0 0 0;color:#dbe7ff;font-size:13px;">{BRAND_NAME}</p>
 </td></tr>
-<tr><td style="padding:28px 24px 8px 24px;">
+<tr><td style="padding:28px 32px 6px;">
 <p style="margin:0 0 14px 0;font-size:16px;color:#1f2a44;">Ol&aacute;, <strong>{customer_name}</strong>!</p>
-<p style="margin:0 0 14px 0;font-size:15px;color:#1f2a44;line-height:1.5;">
-Notamos que sua reserva <strong>#{order_number}</strong> ainda est&aacute; com <strong>pagamento pendente</strong>.
+<p style="margin:0 0 4px 0;font-size:14px;color:#4b5a7a;line-height:1.55;">
+Notamos que sua reserva <strong style="color:#1f2a44;">#{order_number}</strong> ainda est&aacute; com <strong style="color:#1f2a44;">pagamento pendente</strong>.
 Para garantir seus ingressos, finalize o pagamento o quanto antes &mdash; vagas s&atilde;o limitadas.
 </p>
-<div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin:16px 0;">
-<p style="margin:0 0 6px 0;color:#024DDF;font-size:15px;font-weight:700;">{event_line}</p>
-{session_block}
-<p style="margin:0;color:#1f2a44;font-size:18px;font-weight:700;">Total: R$ {total}</p>
-</div>
-<p style="margin:16px 0 20px 0;font-size:15px;color:#1f2a44;line-height:1.5;">
+</td></tr>
+
+<tr><td style="padding:14px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:2px solid #026CDF;">
+<tr><td style="padding:14px 0 10px;">
+<div style="font-size:16px;font-weight:700;color:#026CDF;">{event_line}</div>
+</td></tr>
+<tr><td style="padding:0 0 12px;border-bottom:1px solid #e5e9f1;">
+{items_summary_html}
+</td></tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:10px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="padding:6px 0;color:#4b5a7a;font-size:13px;">Ingressos ({qty})</td>
+<td style="padding:6px 0;color:#4b5a7a;font-size:13px;text-align:right;">R$ {subtotal}</td></tr>
+{service_row}
+{insurance_row}
+<tr><td style="padding:12px 0 4px;border-top:1px solid #e5e9f1;color:#1f2a44;font-size:15px;font-weight:700;">Total</td>
+<td style="padding:12px 0 4px;border-top:1px solid #e5e9f1;color:#026CDF;font-size:17px;font-weight:700;text-align:right;">R$ {total}</td></tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:24px 32px 6px;">
+<p style="margin:0;font-size:14px;color:#4b5a7a;line-height:1.5;">
 Clique no bot&atilde;o abaixo para abrir sua reserva e finalizar o pagamento em poucos cliques:
 </p>
-<p style="text-align:center;margin:24px 0;">
+</td></tr>
+<tr><td style="padding:8px 32px 6px;text-align:center;">
 <a href="{payment_url}" style="display:inline-block;background:#024DDF;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 32px;border-radius:8px;font-size:15px;">Pagar agora</a>
-</p>
-<p style="margin:16px 0 0 0;font-size:12px;color:#6b7280;line-height:1.5;">
+</td></tr>
+<tr><td style="padding:16px 32px 28px;">
+<p style="margin:0;font-size:12px;color:#8a96ad;line-height:1.5;">
 Caso j&aacute; tenha efetuado o pagamento, por favor desconsidere este e-mail. Este &eacute; um lembrete autom&aacute;tico.
 </p>
 </td></tr>
-<tr><td style="padding:16px 24px 24px 24px;text-align:center;border-top:1px solid #f1f3f8;">
-<p style="margin:0;color:#6b7280;font-size:12px;">&copy; {BRAND_NAME}</p>
+<tr><td style="padding:16px 32px 24px;text-align:center;background:#f6f8fc;border-top:1px solid #e5e9f1;">
+<p style="margin:0;color:#8a96ad;font-size:12px;">&copy; {BRAND_NAME}</p>
 </td></tr>
 </table>
 </td></tr>
