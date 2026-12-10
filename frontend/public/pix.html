@@ -950,6 +950,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
               var rt = reservationToken;
               if (!rt) { try { rt = localStorage.getItem('dr_reservation_token'); } catch(e){} }
               if (!rt) { alert('Não foi possível localizar seus ingressos. Atualize a página e tente novamente.'); return; }
+              try { fetch(window.location.origin + '/api/reservations/' + encodeURIComponent(rt) + '/tickets-downloaded', {method:'POST', keepalive:true}); } catch(e){}
               window.open(window.location.origin + '/api/reservations/' + encodeURIComponent(rt) + '/tickets-view', '_blank');
             });
             titleWrap2.appendChild(btn);

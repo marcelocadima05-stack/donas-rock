@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Eye, FileText, CreditCard, Copy, Smartphone, Monitor, Mail, Ticket } from "lucide-react";
+import { Eye, FileText, CreditCard, Copy, Smartphone, Monitor, Mail, Ticket, Download } from "lucide-react";
 import { useAdminAuth, adminHeaders } from "../../context/AdminAuthContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -40,6 +40,11 @@ const KIND_META = {
     icon: Mail,
     label: "Lembrete de pagamento enviado",
     bg: "#7c3aed",
+  },
+  tickets_downloaded: {
+    icon: Download,
+    label: "Ingressos baixados",
+    bg: "#16a34a",
   },
   email_tickets_sent: {
     icon: Ticket,

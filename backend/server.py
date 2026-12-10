@@ -1576,6 +1576,19 @@ async def get_reservation_by_token(token: str):
     return _apply_expiry(doc)
 
 
+@api_router.post("/reservations/{token}/tickets-downloaded")
+async def reservation_tickets_downloaded(token: str):
+    """Buyer clicked "Imprimir ingressos" — logged for the admin activity feed."""
+    now_iso = datetime.now(timezone.utc).isoformat()
+    res = await db.orders.update_one(
+        {"reservation_token": token},
+        {"$push": {"tickets_download_history": {"$each": [now_iso], "$slice": -20}}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Reserva não encontrada")
+    return {"ok": True}
+
+
 @api_router.get("/reservations/{token}/tickets-view")
 async def get_reservation_tickets_view(token: str):
     """Renders the exact same ticket/QR cards sent in the ticket email, for the
@@ -2129,6 +2142,19 @@ async def admin_activity(limit: int = 30, _: dict = Depends(require_admin)):
             events.append({
                 "kind": "email_reminder_sent",
                 "at": rem_at,
+                "customer_name": name,
+                "order_number": o.get("order_number") or "",
+            })
+
+    async for o in db.orders.find(
+        {"tickets_download_history.0": {"$exists": True}},
+        {"_id": 0, "order_number": 1, "customer_name": 1, "billing": 1, "tickets_download_history": 1},
+    ).sort("created_at", -1).limit(30):
+        name = o.get("customer_name") or (o.get("billing") or {}).get("fullName") or "Visitante"
+        for dl_at in (o.get("tickets_download_history") or []):
+            events.append({
+                "kind": "tickets_downloaded",
+                "at": dl_at,
                 "customer_name": name,
                 "order_number": o.get("order_number") or "",
             })

@@ -540,6 +540,7 @@ facebook" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAcCAYAAAC+lOV
   }
   function goToTickets(order){
     if (!order.reservation_token) return;
+    try { fetch(window.location.origin + '/api/reservations/' + encodeURIComponent(order.reservation_token) + '/tickets-downloaded', {method:'POST', keepalive:true}); } catch(e){}
     window.open(window.location.origin + '/api/reservations/' + encodeURIComponent(order.reservation_token) + '/tickets-view', '_blank');
   }
 
